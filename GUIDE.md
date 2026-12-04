@@ -12,8 +12,9 @@
 | 每 3 分钟轮询一次他的公开持仓 | 给你他的止损价（平台不公开） |
 | 识别新开仓 / 平仓 / 加减仓三类事件 | 提前告诉你「他准备开」 |
 | 推送方向、均价、现价、杠杆、仓位、浮盈 | 判断这个信号值不值得跟 |
-| 首次启动只记录不推送，避免刷屏 | 自动下单、自动跟单 |
-| 状态去重，同一仓位不重复推 | 覆盖币安以外的所有平台 |
+| Hyperliquid 还能推到「逐笔成交 + 已实现盈亏」 | 自动下单、自动跟单 |
+| 首次启动只记录不推送，避免刷屏 | 只覆盖 Hyperliquid / 币安 / OKX 三家 |
+| 状态去重，同一仓位不重复推 | 币安、OKX 拿不到成交流水 |
 
 **核心认知**：信号天然滞后。你收到的是「他 3 分钟前开了」，不是「现在进场」。它只能当**验证输入和情绪锚**，不能当入场触发。
 
@@ -25,14 +26,16 @@
 
 | 平台 | 接口 | 关键字段 |
 |---|---|---|
+| Hyperliquid | `POST https://api.hyperliquid.xyz/info` | `szi`（正多负空）`entryPx` `leverage` `liquidationPx` `unrealizedPnl` `marginUsed` |
 | 币安 | `/bapi/futures/v1/friendly/future/copy-trade/lead-data/positions?portfolioId=xxx` | `entryPrice` `markPrice` `leverage` `positionAmount` `notionalValue` `unrealizedProfit` `positionSide` |
 | OKX | `/api/v5/copytrading/public-current-subpositions?instType=SWAP&uniqueCode=xxx` | `openAvgPx` `markPx` `lever` `subPos` `margin` `upl` `uplRatio` `posSide` |
 
-三个必须知道的接口事实：
+四个必须知道的接口事实：
 
 1. **都没有止损 / 止盈字段**。止损只能自己按结构位定，或把「平仓」事件当止损信号。
-2. **方向可能缺失**。OKX 常返 `net`，币安可能返 `BOTH`，程序用「(现价 − 均价) × 浮盈 的符号」推断，推不出的显示「方向待定」。
+2. **方向可能缺失**。OKX 常返 `net`，币安可能返 `BOTH`，程序用「(现价 − 均价) × 浮盈 的符号」推断，推不出的显示「方向待定」。Hyperliquid 的 `szi` 自带正负号，方向确定。
 3. **币安会返回大量空仓**。某账号 48 条记录里只有 4 条真在仓，程序按 `positionAmount ≠ 0` 过滤。
+4. **只有 Hyperliquid 给成交流水**（最近 2000 笔，含 `closedPnl` 与 `fee`）。币安、OKX 没有交易记录端点，只能靠持仓差分。
 
 ---
 
@@ -182,8 +185,39 @@ rm /opt/talksignal/state.json
 
 - 不给止损价：平台不公开，别指望
 - 信号滞后：轮询间隔决定了最少滞后 3 分钟
-- 只接两家：币安、OKX
+- 只接三家：Hyperliquid、币安、OKX
+- 币安 / OKX 没有成交流水，交易记录是持仓差分推出来的
 - 不做自动交易：这是故意的，不是没做
+
+---
+
+## 10. 三源监控（trader_watch.py）
+
+初代 `monitor.py` 只接币安和 OKX，且只推事件。`trader_watch.py` 是它之后的重写版：
+
+| 能力 | monitor.py | trader_watch.py |
+|---|---|---|
+| 平台 | 币安 / OKX | **Hyperliquid / 币安 / OKX** |
+| 成交记录 | 无（只有持仓差分） | Hyperliquid 拉真实成交流水（含已实现盈亏、手续费） |
+| 事件落盘 | 只有 state | state + `data/journal-YYYY-MM.jsonl` 全量留痕 |
+| 推送通道 | 只有 Bark | Bark + 可选 Telegram |
+| 推送失败 | 丢掉 | 入 `data/push_queue.jsonl`，`--replay` 补发 |
+| 碎单噪音 | 全推 | 低于 `min_notify_notional` 的成交不推 |
+| 启停 | 无 | `traders[].enabled` |
+
+常用命令：
+
+```bash
+python trader_watch.py --once            # 打印持仓报告
+python trader_watch.py --fills 30        # 看最近 30 笔成交
+python trader_watch.py --loop            # 常驻（Windows 也可直接双击 start_watch.bat）
+python trader_watch.py --test            # 自检推送
+python trader_watch.py --replay          # 补发队列
+```
+
+Hyperliquid 的地址怎么找：hyperbot.network 上 `/trader/0x...` 那串地址就是，直接填进 `traders[].address`。**不打 hyperbot 自己的接口**（它前端是 SPA，API 404/500），数据走 Hyperliquid 官方 `info` 接口，本机可直连，不依赖代理。
+
+币安交易员只需要带单页链接：`https://www.binance.com/zh-CN/copy-trading/lead-details/<portfolioId>`。`portfolio_id` 留空时程序会自动从 `link` 里抠。
 
 ---
 

@@ -1,6 +1,9 @@
 config.json
 state.json
+state_watch.json
+data/
 logs/
+plans/
 __pycache__/
 *.pyc
 .venv/

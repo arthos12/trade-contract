@@ -1,22 +1,36 @@
 {
   "bark_key": "",
   "bark_server": "https://api.day.app",
+  "bark_group": "交易信号",
+  "channels": ["bark"],
+  "telegram": { "bot_token": "", "chat_id": "" },
   "proxy": "",
   "poll_seconds": 180,
   "sound": "alarm",
+  "min_notify_notional": 100000,
+  "account_equity": 10000,
   "traders": [
+    {
+      "name": "龙王",
+      "platform": "hyperliquid",
+      "address": "0x----------------------------------------",
+      "link": "https://hyperbot.network/trader/0x----------------------------------------",
+      "enabled": true
+    },
     {
       "name": "熬鹰",
       "platform": "binance",
       "portfolio_id": "",
       "unique_code": "",
-      "link": ""
+      "link": "",
+      "enabled": true
     },
     {
       "name": "TONY",
       "platform": "okx",
       "unique_code": "",
-      "link": ""
+      "link": "",
+      "enabled": true
     }
   ]
 }
