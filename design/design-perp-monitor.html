@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>设计稿 · 合约监控（Hyperliquid 交易员）· 仪表盘 1:1 仿真</title>
+<style>
+  /* ===== 与 investment-dashboard.html 完全一致的设计系统 v2.1 token ===== */
+  :root, :root[data-theme="dark"] {
+    --bg-base: #0f1419; --bg-card: #1a2029; --bg-hover: #242833; --border: #2a3441;
+    --text-primary: #e6edf3; --text-secondary: #abbbc7; --text-dim: #8b98a5;
+    --accent-blue: #3b82f6; --accent-green: #22c55e; --accent-red: #ef4444;
+    --accent-purple: #a855f7; --accent-yellow: #eab308; --accent-indigo: #818cf8;
+    --accent-blue-bg: rgba(59,130,246,0.15); --accent-green-bg: rgba(34,197,94,0.20);
+    --accent-purple-bg: rgba(168,85,247,0.20); --accent-red-bg: rgba(239,68,68,0.15);
+    --accent-indigo-bg: rgba(129,140,248,0.16); --accent-yellow-bg: rgba(234,179,8,0.15);
+    --grad-primary: linear-gradient(135deg,#3b82f6,#8b5cf6);
+    --up: #ef4444; --down: #22c55e;
+    --sidebar-w: 210px;
+    --sidebar-bg: linear-gradient(180deg,#080d20 0%,#101734 100%);
+    --header-bg: rgba(15,20,25,0.72);
+  }
+  :root[data-theme="light"] {
+    --bg-base: #edf2f6; --bg-card: #ffffff; --bg-hover: #e9eef4; --border: #d5dce6;
+    --text-primary: #1a2029; --text-secondary: #5a728a; --text-dim: #728aa0;
+    --accent-blue: #3b82f6; --accent-green: #16a34a; --accent-red: #dc2626;
+    --accent-purple: #9333ea; --accent-yellow: #ca8a04; --accent-indigo: #6366f1;
+    --accent-blue-bg: rgba(59,130,246,0.12); --accent-green-bg: rgba(22,163,74,0.12);
+    --accent-purple-bg: rgba(147,51,234,0.12); --accent-red-bg: rgba(220,38,38,0.10);
+    --accent-indigo-bg: rgba(99,102,241,0.12); --accent-yellow-bg: rgba(202,138,4,0.12);
+    --up: #dc2626; --down: #16a34a;
+    --sidebar-bg: linear-gradient(180deg,#0b1230 0%,#141b3d 100%);
+    --header-bg: rgba(237,242,246,0.72);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif; background:var(--bg-base); color:var(--text-primary); }
+  .mono { font-family:"SF Mono",Consolas,"Roboto Mono",monospace; }
+  .pos { color:var(--up) !important; } .neg { color:var(--down) !important; }
+
+  /* ===== 顶部说明条（设计稿专有，非应用部分） ===== */
+  .spec-strip { display:flex; align-items:center; gap:10px; padding:9px 20px; background:#fffbeb; border-bottom:1px solid #fde68a; color:#92400e; font-size:12px; }
+  .spec-strip b { color:#78350f; }
+  .spec-strip .theme-btn { margin-left:auto; background:#fff; border:1px solid #fde68a; border-radius:8px; padding:4px 12px; font-size:12px; color:#92400e; cursor:pointer; }
+  .design-note { padding:7px 20px; font-size:11px; color:var(--text-dim); background:var(--bg-card); border-bottom:1px solid var(--border); }
+  .design-note b { color:var(--accent-blue); }
+
+  /* ===== 仪表盘框架（与真实应用同构） ===== */
+  .app { display:flex; min-height:calc(100vh - 76px); }
+  .sidebar { width:var(--sidebar-w); flex-shrink:0; background:var(--sidebar-bg); display:flex; flex-direction:column; }
+  .sb-logo { padding:18px 16px 14px; display:flex; align-items:center; gap:10px; }
+  .sb-logo .mark { width:30px; height:30px; border-radius:9px; background:var(--grad-primary); display:flex; align-items:center; justify-content:center; font-size:14px; color:#fff; }
+  .sb-logo .name { font-size:14px; font-weight:700; color:#e8eaf6; letter-spacing:.5px; }
+  .sb-search { margin:0 12px 14px; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.10); border-radius:10px; padding:7px 10px; font-size:12px; color:#5d6a94; display:flex; align-items:center; gap:8px; }
+  .sb-group-label { font-size:10px; color:#7c89ad; letter-spacing:2px; padding:0 12px 6px; }
+  .sb-nav { flex:1; padding:0 10px; }
+  .sb-link { display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:10px; font-size:13px; color:#8b93b8; margin-bottom:2px; }
+  .sb-link.on { background:var(--grad-primary); color:#fff; box-shadow:0 4px 14px rgba(99,102,241,0.30); }
+  .sb-dot { width:8px; height:8px; border-radius:99px; flex-shrink:0; }
+  .sb-group { margin-bottom:14px; }
+
+  .main { flex:1; min-width:0; display:flex; flex-direction:column; }
+  .topbar { height:52px; flex-shrink:0; display:flex; align-items:center; gap:12px; padding:0 22px; background:var(--header-bg); backdrop-filter:blur(8px); border-bottom:1px solid var(--border); position:sticky; top:0; z-index:5; }
+  .topbar h1 { font-size:17px; font-weight:700; }
+  .beta { font-size:10px; font-weight:600; padding:2px 8px; border-radius:99px; background:var(--accent-indigo-bg); color:var(--accent-indigo); border:1px solid rgba(129,140,248,0.3); }
+  .topbar-right { margin-left:auto; display:flex; align-items:center; gap:8px; }
+  .period-pill, .pill { padding:5px 12px; border-radius:99px; border:1px solid var(--border); background:var(--bg-hover); color:var(--text-secondary); font-size:12px; }
+  .pill.on, .period-pill.on { background:var(--accent-blue-bg); border-color:var(--accent-blue); color:var(--accent-blue); font-weight:600; }
+  .refresh-btn { padding:5px 12px; border-radius:8px; border:1px solid var(--border); background:var(--bg-hover); color:var(--text-secondary); font-size:12px; }
+  .content { flex:1; padding:16px 22px 30px; }
+
+  /* 交易员身份条 */
+  .trader-head { background:var(--bg-card); border:1px solid var(--border); border-radius:12px; padding:14px 16px; margin-bottom:12px; display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+  .t-ava { width:44px; height:44px; border-radius:12px; background:linear-gradient(135deg,#f59e0b,#ef4444); display:flex; align-items:center; justify-content:center; font-size:17px; font-weight:700; color:#fff; flex-shrink:0; }
+  .t-name { font-size:16px; font-weight:700; display:flex; align-items:center; gap:8px; }
+  .t-addr { font-size:11px; color:var(--text-dim); margin-top:3px; display:flex; align-items:center; gap:8px; }
+  .pf { font-size:9px; font-weight:700; border-radius:4px; padding:2px 7px; letter-spacing:.3px; }
+  .pf.hl { background:var(--accent-indigo-bg); color:var(--accent-indigo); }
+  .live { font-size:10px; font-weight:600; color:var(--down); display:inline-flex; align-items:center; gap:5px; }
+  .live .dot { width:6px; height:6px; border-radius:99px; background:var(--down); box-shadow:0 0 6px var(--down); }
+  .t-head-right { margin-left:auto; display:flex; align-items:center; gap:10px; }
+  .ext-btn { font-size:11px; color:var(--accent-blue); text-decoration:none; border:1px solid var(--border); border-radius:8px; padding:6px 10px; }
+  .watch-chips { display:flex; align-items:center; gap:7px; padding:0 2px 12px; flex-wrap:wrap; font-size:11px; color:var(--text-dim); }
+  .wchip { padding:4px 11px; border-radius:99px; border:1px solid var(--border); background:var(--bg-hover); color:var(--text-secondary); }
+  .wchip.on { background:var(--accent-indigo-bg); border-color:var(--accent-indigo); color:var(--accent-indigo); font-weight:600; }
+  .wchip.add { border-style:dashed; }
+
+  /* 资产概览 4 卡 */
+  .stats { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:12px; }
+  .stat { background:var(--bg-card); border:1px solid var(--border); border-radius:12px; padding:13px 15px; }
+  .stat .lb { font-size:11px; color:var(--text-dim); }
+  .stat .num { font-size:23px; font-weight:700; margin-top:5px; letter-spacing:-.5px; }
+  .stat .hint { font-size:10px; color:var(--text-dim); margin-top:4px; }
+  .stat.hero { background:linear-gradient(135deg,rgba(129,140,248,0.14),rgba(168,85,247,0.08)); border-color:rgba(129,140,248,0.35); }
+
+  /* 中段三卡：业绩 / 方向偏向 / 权益曲线 */
+  .mid-grid { display:grid; grid-template-columns:1.1fr 1fr 1.5fr; gap:12px; margin-bottom:12px; }
+  .panel { background:var(--bg-card); border:1px solid var(--border); border-radius:12px; padding:14px 15px; }
+  .panel h3 { font-size:12px; font-weight:600; color:var(--text-secondary); margin-bottom:12px; display:flex; align-items:center; gap:6px; }
+  .perf-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px 10px; }
+  .perf-item .lb { font-size:10px; color:var(--text-dim); }
+  .perf-item .vl { font-size:18px; font-weight:700; margin-top:2px; }
+  .bias-row { display:flex; align-items:center; gap:8px; margin-bottom:10px; }
+  .bias-bar { height:16px; border-radius:6px; overflow:hidden; display:flex; background:var(--bg-hover); }
+  .bias-long { background:var(--up); } .bias-short { background:var(--down); }
+  .bias-legend { display:flex; justify-content:space-between; font-size:11px; margin-top:4px; }
+  .bias-legend .l { color:var(--up); } .bias-legend .s { color:var(--down); }
+  .bias-tag { display:inline-block; margin-top:8px; font-size:10px; font-weight:600; padding:3px 9px; border-radius:99px; background:var(--accent-red-bg); color:var(--up); }
+  .bias-meta { font-size:10px; color:var(--text-dim); margin-top:8px; line-height:1.6; }
+  .equity-wrap svg { width:100%; height:118px; display:block; }
+  .eq-label { font-size:10px; fill:var(--text-dim); }
+
+  /* 表格卡 */
+  .card { background:var(--bg-card); border:1px solid var(--border); border-radius:12px; overflow:hidden; margin-bottom:12px; }
+  .card-head { display:flex; align-items:center; gap:10px; padding:11px 14px; border-bottom:1px solid var(--border); background:var(--bg-hover); flex-wrap:wrap; }
+  .card-head h3 { font-size:13px; font-weight:700; }
+  .card-head .cnt { font-size:11px; color:var(--text-dim); }
+  .card-head .spacer { margin-left:auto; }
+  table { width:100%; border-collapse:collapse; }
+  th { font-size:10px; font-weight:600; color:var(--text-dim); letter-spacing:.4px; text-align:right; padding:8px 12px; border-bottom:1px solid var(--border); white-space:nowrap; }
+  th.l, td.l { text-align:left; }
+  th.c, td.c { text-align:center; }
+  td { font-size:12px; padding:9px 12px; border-bottom:1px solid var(--border); text-align:right; white-space:nowrap; }
+  tr:last-child td { border-bottom:none; }
+  tbody tr:hover { background:var(--bg-hover); }
+  .coin { display:flex; align-items:center; gap:8px; }
+  .coin .logo { width:24px; height:24px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:10px; font-weight:700; color:#fff; flex-shrink:0; }
+  .coin .sym { font-weight:700; } .coin .full { font-size:10px; color:var(--text-dim); }
+  .dir { font-size:10px; font-weight:700; padding:2px 8px; border-radius:5px; }
+  .dir.long { background:var(--accent-red-bg); color:var(--up); }
+  .dir.short { background:var(--accent-green-bg); color:var(--down); }
+  .act { font-size:10px; color:var(--text-secondary); margin-left:4px; }
+  .sig { font-size:9px; font-weight:700; padding:1px 6px; border-radius:4px; margin-left:5px; }
+  .sig.big { background:var(--accent-yellow-bg); color:var(--accent-yellow); }
+  .sig.fast { background:var(--accent-purple-bg); color:var(--accent-purple); }
+  .hashlink { font-size:11px; color:var(--accent-blue); text-decoration:none; }
+  .empty { font-size:10px; color:var(--text-dim); }
+  .legend { font-size:10px; color:var(--text-dim); padding:9px 14px; border-top:1px solid var(--border); display:flex; gap:16px; flex-wrap:wrap; }
+
+  /* 底部规格注释（设计稿专有，不上线） */
+  .spec-note { margin:18px 22px 40px; background:#fffbeb; border:1px solid #fde68a; border-radius:12px; padding:14px 16px; color:#78350f; font-size:12px; line-height:1.8; }
+  .spec-note h4 { font-size:13px; margin-bottom:6px; }
+  .spec-note code { background:#fef3c7; padding:1px 5px; border-radius:4px; }
+</style>
+</head>
+<body>
+
+<!-- 顶部版本说明条（设计稿专有） -->
+<div class="spec-strip">
+  <b>设计稿 · 合约监控 v1.0</b>
+  <span>2026-12-04 · 仪表盘 1:1 仿真 · Hyperliquid 链上交易员 · 红涨绿跌</span>
+  <button class="theme-btn" onclick="toggleTheme()">切换主题 🌗</button>
+</div>
+<div class="design-note">
+  <b>给实现 BOT：</b>本页为「机会」组新增独立菜单 <code>data-page="perp-monitor"</code>，供 Claude Code 在 <code>docs/investment-dashboard.html</code> 落地。数据为仿真示例；真实字段/函数/口径见 <code>memory/design_system.md</code> §合约监控独立页。底部黄色块为设计说明，不上线。
+</div>
+
+<div class="app">
+  <!-- 侧边栏（1:1 仿真，机会组新增"合约监控"并置为 active） -->
+  <aside class="sidebar">
+    <div class="sb-logo">
+      <div class="mark">▥</div>
+      <div class="name">投资仪表盘</div>
+    </div>
+    <div class="sb-search">🔍 搜索标的 / 资讯</div>
+    <nav class="sb-nav">
+      <div class="sb-group">
+        <div class="sb-group-label">信息</div>
+        <div class="sb-link"><span class="sb-dot" style="background:#22d3ee"></span>资产</div>
+        <div class="sb-link"><span class="sb-dot" style="background:#38bdf8"></span>消息流</div>
+      </div>
+      <div class="sb-group">
+        <div class="sb-group-label">公告</div>
+        <div class="sb-link"><span class="sb-dot" style="background:#fb7185"></span>公告分类</div>
+      </div>
+      <div class="sb-group">
+        <div class="sb-group-label">机会</div>
+        <div class="sb-link"><span class="sb-dot" style="background:#22d3ee"></span>加密货币</div>
+        <div class="sb-link on"><span class="sb-dot" style="background:#818cf8"></span>合约监控</div>
+        <div class="sb-link"><span class="sb-dot" style="background:#38bdf8"></span>交易记录</div>
+        <div class="sb-link"><span class="sb-dot" style="background:#34d399"></span>股票机会</div>
+        <div class="sb-link"><span class="sb-dot" style="background:#fbbf24"></span>财报监控</div>
+      </div>
+      <div class="sb-group">
+        <div class="sb-group-label">周期研究</div>
+        <div class="sb-link"><span class="sb-dot" style="background:#a855f7"></span>周期研究</div>
+      </div>
+    </nav>
+  </aside>
+
+  <!-- 主区 -->
+  <div class="main">
+    <div class="topbar">
+      <h1>合约监控</h1>
+      <span class="beta">Hyperliquid · 链上交易员</span>
+      <div class="topbar-right">
+        <span class="period-pill on">1W</span>
+        <span class="period-pill">1M</span>
+        <span class="period-pill">3M</span>
+        <span class="period-pill">全部</span>
+        <span class="refresh-btn">↻ 刷新</span>
+      </div>
+    </div>
+
+    <div class="content">
+      <!-- ① 交易员身份条 -->
+      <div class="trader-head">
+        <div class="t-ava">憨</div>
+        <div>
+          <div class="t-name">憨巴小龙 <span class="pf hl">HYPERLIQUID</span></div>
+          <div class="t-addr mono">0x8e096995c3e4a3f0bc5b3ea1cba94de2aa4d70c9 <span>📋</span> <span class="live"><span class="dot"></span>监控中</span></div>
+        </div>
+        <div class="t-head-right">
+          <a href="#" class="ext-btn">Hyperbot 原页 ↗</a>
+          <a href="#" class="ext-btn">链上浏览器 ↗</a>
+        </div>
+      </div>
+      <div class="watch-chips">
+        <span>监控对象</span>
+        <span class="wchip on">憨巴小龙</span>
+        <span class="wchip">鲸鱼 A</span>
+        <span class="wchip">趋势猎手</span>
+        <span class="wchip add">＋ 添加交易员</span>
+      </div>
+
+      <!-- ② 资产概览 4 卡 -->
+      <div class="stats">
+        <div class="stat hero">
+          <div class="lb">账户权益 (Account Equity)</div>
+          <div class="num mono">$3,842,156<span style="font-size:13px">.80</span></div>
+          <div class="hint">永续 $3.82M · 现货 $20.1K</div>
+        </div>
+        <div class="stat">
+          <div class="lb">总持仓价值</div>
+          <div class="num mono">$2,918,420</div>
+          <div class="hint">未平仓 5 个仓位</div>
+        </div>
+        <div class="stat">
+          <div class="lb">可用保证金</div>
+          <div class="num mono">$923,736</div>
+          <div class="hint">可提现 78%</div>
+        </div>
+        <div class="stat">
+          <div class="lb">杠杆率</div>
+          <div class="num mono">3.16x</div>
+          <div class="hint">平均保证金使用率 31.6%</div>
+        </div>
+      </div>
+
+      <!-- ③ 业绩 / 方向 / 权益曲线 -->
+      <div class="mid-grid">
+        <div class="panel">
+          <h3>📈 业绩表现 · 1W</h3>
+          <div class="perf-grid">
+            <div class="perf-item"><div class="lb">胜率</div><div class="vl">68.4%</div></div>
+            <div class="perf-item"><div class="lb">最大回撤</div><div class="vl">21.48%</div></div>
+            <div class="perf-item"><div class="lb">交易笔数</div><div class="vl">114</div></div>
+            <div class="perf-item"><div class="lb">平仓数</div><div class="vl">96</div></div>
+            <div class="perf-item"><div class="lb">未实现盈亏</div><div class="vl pos mono">+$344,820</div></div>
+            <div class="perf-item"><div class="lb">1W 总盈亏</div><div class="vl pos mono">+$2,738,044</div></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>🧭 方向偏向 · 当前持仓</h3>
+          <div class="bias-row">
+            <div class="bias-bar" style="width:100%">
+              <div class="bias-long" style="width:90.5%"></div>
+              <div class="bias-short" style="width:9.5%"></div>
+            </div>
+          </div>
+          <div class="bias-legend"><span class="l">多头 90.5%</span><span class="s">空头 9.5%</span></div>
+          <span class="bias-tag">偏多 LONG BIAS</span>
+          <div class="bias-meta">多头价值 $2.64M · 空头价值 $0.28M<br>当前倾向：Neutral → Long</div>
+        </div>
+
+        <div class="panel">
+          <h3>💹 权益曲线 · 1W</h3>
+          <div class="equity-wrap">
+            <svg viewBox="0 0 600 130" preserveAspectRatio="none">
+              <defs>
+                <linearGradient id="eqfill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="var(--up)" stop-opacity="0.32"/>
+                  <stop offset="100%" stop-color="var(--up)" stop-opacity="0"/>
+                </linearGradient>
+              </defs>
+              <line x1="0" y1="35" x2="600" y2="35" stroke="var(--border)" stroke-width="1"/>
+              <line x1="0" y1="75" x2="600" y2="75" stroke="var(--border)" stroke-width="1"/>
+              <line x1="0" y1="115" x2="600" y2="115" stroke="var(--border)" stroke-width="1"/>
+              <path d="M0,112 L40,106 L80,110 L120,92 L160,97 L200,80 L240,86 L280,66 L320,71 L360,54 L400,59 L440,42 L480,47 L520,30 L560,36 L600,18 L600,130 L0,130 Z" fill="url(#eqfill)"/>
+              <path d="M0,112 L40,106 L80,110 L120,92 L160,97 L200,80 L240,86 L280,66 L320,71 L360,54 L400,59 L440,42 L480,47 L520,30 L560,36 L600,18" fill="none" stroke="var(--up)" stroke-width="2"/>
+              <circle cx="600" cy="18" r="4" fill="var(--up)"/>
+              <text x="596" y="12" text-anchor="end" class="eq-label" style="fill:var(--up)">$3.84M</text>
+              <text x="2" y="30" class="eq-label">$4.0M</text>
+              <text x="2" y="70" class="eq-label">$3.4M</text>
+              <text x="2" y="110" class="eq-label">$2.8M</text>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- ④ 当前持仓表 -->
+      <div class="card">
+        <div class="card-head">
+          <h3>当前持仓</h3><span class="cnt">5 个仓位 · Total Position Value $2,918,420</span>
+          <span class="spacer"></span>
+          <span class="pill on">全部</span>
+          <span class="pill">仅多头</span>
+          <span class="pill">仅空头</span>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th class="l">币种</th><th class="c">方向</th><th>仓位价值</th><th>开仓价</th><th>标记价</th>
+              <th>强平价</th><th>保证金</th><th>杠杆</th><th>ROE</th><th>uPnL</th><th class="c">详情</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="l"><div class="coin"><div class="logo" style="background:#f7931a">₿</div><div><span class="sym">BTC</span><div class="full">Bitcoin · PERP</div></div></div></td>
+              <td class="c"><span class="dir long">多</span></td>
+              <td class="mono">$1,240,500</td><td class="mono">$94,280</td><td class="mono">$103,420</td>
+              <td class="mono empty">$78,150</td><td class="mono">$310,125</td><td class="mono">4x</td>
+              <td class="mono pos">+38.18%</td><td class="mono pos">+$118,420</td><td class="c"><a href="#" class="hashlink">↗</a></td>
+            </tr>
+            <tr>
+              <td class="l"><div class="coin"><div class="logo" style="background:#627eea">Ξ</div><div><span class="sym">ETH</span><div class="full">Ethereum · PERP</div></div></div></td>
+              <td class="c"><span class="dir long">多</span></td>
+              <td class="mono">$682,300</td><td class="mono">$3,420</td><td class="mono">$3,865</td>
+              <td class="mono empty">$2,910</td><td class="mono">$170,575</td><td class="mono">4x</td>
+              <td class="mono pos">+52.04%</td><td class="mono pos">+$88,760</td><td class="c"><a href="#" class="hashlink">↗</a></td>
+            </tr>
+            <tr>
+              <td class="l"><div class="coin"><div class="logo" style="background:#9945ff">S</div><div><span class="sym">SOL</span><div class="full">Solana · PERP</div></div></div></td>
+              <td class="c"><span class="dir long">多</span></td>
+              <td class="mono">$418,900</td><td class="mono">$184.20</td><td class="mono">$212.60</td>
+              <td class="mono empty">$142.80</td><td class="mono">$139,633</td><td class="mono">3x</td>
+              <td class="mono pos">+46.21%</td><td class="mono pos">+$64,520</td><td class="c"><a href="#" class="hashlink">↗</a></td>
+            </tr>
+            <tr>
+              <td class="l"><div class="coin"><div class="logo" style="background:#22c55e">H</div><div><span class="sym">HYPE</span><div class="full">Hyperliquid · PERP</div></div></div></td>
+              <td class="c"><span class="dir long">多</span></td>
+              <td class="mono">$298,400</td><td class="mono">$38.50</td><td class="mono">$44.72</td>
+              <td class="mono empty">$29.60</td><td class="mono">$74,600</td><td class="mono">4x</td>
+              <td class="mono pos">+64.73%</td><td class="mono pos">+$48,290</td><td class="c"><a href="#" class="hashlink">↗</a></td>
+            </tr>
+            <tr>
+              <td class="l"><div class="coin"><div class="logo" style="background:#e8b339">Z</div><div><span class="sym">ZEC</span><div class="full">Zcash · PERP</div></div></div></td>
+              <td class="c"><span class="dir short">空</span></td>
+              <td class="mono">$278,320</td><td class="mono">$528.40</td><td class="mono">$481.20</td>
+              <td class="mono empty">$612.50</td><td class="mono">$92,773</td><td class="mono">3x</td>
+              <td class="mono pos">+26.76%</td><td class="mono pos">+$24,830</td><td class="c"><a href="#" class="hashlink">↗</a></td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="legend">
+          <span>方向：<b class="pos">多=红</b> / <b class="neg">空=绿</b></span>
+          <span>盈亏：<b class="pos">盈利红</b> / <b class="neg">亏损绿</b></span>
+          <span>ROE = uPnL ÷ 保证金（≠ 价格涨跌幅）</span>
+          <span>数据源：Hyperliquid 链上 · 标记价实时</span>
+        </div>
+      </div>
+
+      <!-- ⑤ 交易记录表 -->
+      <div class="card">
+        <div class="card-head">
+          <h3>交易记录</h3><span class="cnt">最近 30 笔 · 双向</span>
+          <span class="spacer"></span>
+          <span class="pill on">全部</span>
+          <span class="pill">开多</span>
+          <span class="pill">开空</span>
+          <span class="pill">平仓</span>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th class="l">时间</th><th class="l">币种</th><th class="l">方向</th><th>价格</th><th>数量</th>
+              <th>金额</th><th>已实现盈亏</th><th class="l">Hash</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="l mono">09-12 16:42</td>
+              <td class="l"><span class="sym">BTC</span></td>
+              <td class="l"><span class="dir long">多</span><span class="act">开仓</span><span class="sig big">🔥大额</span></td>
+              <td class="mono">$103,180</td><td class="mono">2.40</td><td class="mono">$247,632</td><td class="mono empty">—</td>
+              <td class="l"><a href="#" class="hashlink mono">0x7f…a3 ↗</a></td>
+            </tr>
+            <tr>
+              <td class="l mono">09-12 15:18</td>
+              <td class="l"><span class="sym">ETH</span></td>
+              <td class="l"><span class="dir long">多</span><span class="act">加仓</span></td>
+              <td class="mono">$3,842</td><td class="mono">18.5</td><td class="mono">$71,077</td><td class="mono empty">—</td>
+              <td class="l"><a href="#" class="hashlink mono">0x2c…91 ↗</a></td>
+            </tr>
+            <tr>
+              <td class="l mono">09-12 14:03</td>
+              <td class="l"><span class="sym">SOL</span></td>
+              <td class="l"><span class="dir long">多</span><span class="act">平仓</span></td>
+              <td class="mono">$211.80</td><td class="mono">1,200</td><td class="mono">$254,160</td><td class="mono pos">+$32,880</td>
+              <td class="l"><a href="#" class="hashlink mono">0x9d…4e ↗</a></td>
+            </tr>
+            <tr>
+              <td class="l mono">09-12 11:26</td>
+              <td class="l"><span class="sym">HYPE</span></td>
+              <td class="l"><span class="dir long">多</span><span class="act">开仓</span></td>
+              <td class="mono">$43.90</td><td class="mono">1,850</td><td class="mono">$81,215</td><td class="mono empty">—</td>
+              <td class="l"><a href="#" class="hashlink mono">0x5a…c7 ↗</a></td>
+            </tr>
+            <tr>
+              <td class="l mono">09-12 09:47</td>
+              <td class="l"><span class="sym">ZEC</span></td>
+              <td class="l"><span class="dir short">空</span><span class="act">开仓</span></td>
+              <td class="mono">$526.30</td><td class="mono">128.4</td><td class="mono">$67,582</td><td class="mono empty">—</td>
+              <td class="l"><a href="#" class="hashlink mono">0x1b…f0 ↗</a></td>
+            </tr>
+            <tr>
+              <td class="l mono">09-11 22:15</td>
+              <td class="l"><span class="sym">BTC</span></td>
+              <td class="l"><span class="dir long">多</span><span class="act">减仓</span></td>
+              <td class="mono">$101,640</td><td class="mono">0.80</td><td class="mono">$81,312</td><td class="mono pos">+$9,420</td>
+              <td class="l"><a href="#" class="hashlink mono">0x8e…22 ↗</a></td>
+            </tr>
+            <tr>
+              <td class="l mono">09-11 19:33</td>
+              <td class="l"><span class="sym">ETH</span></td>
+              <td class="l"><span class="dir short">空</span><span class="act">平仓</span></td>
+              <td class="mono">$3,510</td><td class="mono">12.0</td><td class="mono">$42,120</td><td class="mono neg">−$4,860</td>
+              <td class="l"><a href="#" class="hashlink mono">0x3f…68 ↗</a></td>
+            </tr>
+            <tr>
+              <td class="l mono">09-11 16:08</td>
+              <td class="l"><span class="sym">SOL</span></td>
+              <td class="l"><span class="dir long">多</span><span class="act">开仓</span><span class="sig fast">⚡高频</span></td>
+              <td class="mono">$188.40</td><td class="mono">2,100</td><td class="mono">$395,640</td><td class="mono empty">—</td>
+              <td class="l"><a href="#" class="hashlink mono">0x6c…d1 ↗</a></td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="legend">
+          <span>🔥 大额建仓 &gt;$100K</span>
+          <span>⚡ 高频（1h 内 ≥3 笔）</span>
+          <span>方向：<b class="pos">多/红</b> · <b class="neg">空/绿</b></span>
+          <span>已实现盈亏仅平仓/减仓腿有值，开仓显示 —</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 底部规格注释（设计稿专有，不上线） -->
+<div class="spec-note">
+  <h4>给实现 BOT 的规格注释（本块不上线）</h4>
+  ① 侧边栏「机会」组在「加密货币」与「交易记录」之间新增 <code>合约监控</code> 菜单，<code>data-page="perp-monitor"</code>，圆点用合约靛蓝 <code>--accent-indigo</code>（#818cf8 dark / #6366f1 light）。<br>
+  ② <code>render()</code> 三元链 + <code>applyI18n()</code> page-title 链同步注册「合约监控」，否则顶部显示"设置"（既有踩坑）。<br>
+  ③ 顶部周期 pill（1W/1M/3M/全部）只驱动业绩表现/权益曲线/交易记录区间；默认 1W，与参考页对齐。<b>方向偏向是当前持仓时点快照，不随周期切换</b>（卡片标题已标"·当前持仓"）。<br>
+  ④ 三个"丰富"模块为本稿新增：方向偏向可视化（多空敞口条）、权益曲线（inline SVG area chart）、业绩表现 6 项指标；数据源可用 Hyperliquid 公开 API 或后端聚合。<br>
+  ⑤ 持仓表 uPnL/ROE 为未实现盈亏；交易记录"已实现盈亏"仅平/减仓腿有值，开仓显示 —。红涨绿跌全站一致：多=红、空=绿、盈利红、亏损绿。<br>
+  ⑦ <b>数据自洽红线</b>：ROE=uPnL÷保证金（BTC 38.18%，非价格涨幅 9.69%）；账户权益=保证金+持仓价值；方向偏向多空占比=按持仓表仓位价值汇总（多 $2.64M / 空 $0.28M）；杠杆率=持仓价值÷保证金；未实现盈亏卡=持仓表 uPnL 之和（$344,820）。示例数据换真实接口后仍须保持这些等式。<br>
+  ⑥ 完整字段/接口/函数命名/风控口径见 <code>memory/design_system.md</code> §合约监控独立页。
+</div>
+
+<script>
+  function toggleTheme(){
+    var h = document.documentElement;
+    h.setAttribute('data-theme', h.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+  }
+</script>
+</body>
+</html>
