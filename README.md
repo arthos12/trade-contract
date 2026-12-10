@@ -30,7 +30,7 @@ install.sh            Linux 一键部署（systemd，跑的是 monitor.py）
 start_monitor.bat     Windows 后台启动（pythonw，无窗口）
 GUIDE.md              完整使用说明（能力边界 / 部署 / 排错 / 收到信号后怎么用）
 ROADMAP.md            功能规划（P0/P1/P2 与明确不做清单）
-design/               仪表盘「合约监控」页的设计稿与交接说明（1:1 视觉稿 + 自包含实现文档）
+design/               仪表盘设计稿与交接说明：合约监控 + 金融日历（各含 1:1 视觉稿 + 自包含实现文档）
 ```
 
 ## trader_watch.py 用法

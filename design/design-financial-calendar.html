@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>设计稿 · 金融日历（美国宏观 + 关键财报）· 仪表盘 1:1 仿真</title>
+<style>
+  /* ===== 与 investment-dashboard.html 一致的设计系统 v2.1 token ===== */
+  :root, :root[data-theme="dark"] {
+    --bg-base: #0f1419; --bg-card: #1a2029; --bg-hover: #242833; --border: #2a3441;
+    --text-primary: #e6edf3; --text-secondary: #abbbc7; --text-dim: #8b98a5;
+    --accent-blue: #3b82f6; --accent-green: #22c55e; --accent-red: #ef4444;
+    --accent-purple: #a855f7; --accent-yellow: #eab308; --accent-indigo: #818cf8;
+    --accent-orange: #fb923c;
+    --accent-blue-bg: rgba(59,130,246,0.15); --accent-green-bg: rgba(34,197,94,0.20);
+    --accent-purple-bg: rgba(168,85,247,0.20); --accent-red-bg: rgba(239,68,68,0.15);
+    --accent-indigo-bg: rgba(129,140,248,0.16); --accent-yellow-bg: rgba(234,179,8,0.15);
+    --accent-orange-bg: rgba(251,146,60,0.15);
+    --grad-primary: linear-gradient(135deg,#3b82f6,#8b5cf6);
+    --up: #ef4444; --down: #22c55e;
+    --sidebar-w: 210px;
+    --sidebar-bg: linear-gradient(180deg,#080d20 0%,#101734 100%);
+    --header-bg: rgba(15,20,25,0.72);
+  }
+  :root[data-theme="light"] {
+    --bg-base: #edf2f6; --bg-card: #ffffff; --bg-hover: #e9eef4; --border: #d5dce6;
+    --text-primary: #1a2029; --text-secondary: #5a728a; --text-dim: #728aa0;
+    --accent-blue: #3b82f6; --accent-green: #16a34a; --accent-red: #dc2626;
+    --accent-purple: #9333ea; --accent-yellow: #ca8a04; --accent-indigo: #6366f1;
+    --accent-orange: #ea580c;
+    --accent-blue-bg: rgba(59,130,246,0.12); --accent-green-bg: rgba(22,163,74,0.12);
+    --accent-purple-bg: rgba(147,51,234,0.12); --accent-red-bg: rgba(220,38,38,0.10);
+    --accent-indigo-bg: rgba(99,102,241,0.12); --accent-yellow-bg: rgba(202,138,4,0.12);
+    --accent-orange-bg: rgba(234,88,12,0.12);
+    --up: #dc2626; --down: #16a34a;
+    --sidebar-bg: linear-gradient(180deg,#0b1230 0%,#141b3d 100%);
+    --header-bg: rgba(237,242,246,0.72);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif; background:var(--bg-base); color:var(--text-primary); }
+  .mono { font-family:"SF Mono",Consolas,"Roboto Mono",monospace; }
+  .pos { color:var(--up) !important; } .neg { color:var(--down) !important; }
+
+  /* 设计稿专有说明条 */
+  .spec-strip { display:flex; align-items:center; gap:10px; padding:9px 20px; background:#fffbeb; border-bottom:1px solid #fde68a; color:#92400e; font-size:12px; }
+  .spec-strip b { color:#78350f; }
+  .spec-strip .theme-btn { margin-left:auto; background:#fff; border:1px solid #fde68a; border-radius:8px; padding:4px 12px; font-size:12px; color:#92400e; cursor:pointer; }
+  .design-note { padding:7px 20px; font-size:11px; color:var(--text-dim); background:var(--bg-card); border-bottom:1px solid var(--border); }
+  .design-note b { color:var(--accent-blue); }
+  .design-note code { background:var(--bg-hover); padding:1px 5px; border-radius:4px; }
+
+  /* 仪表盘框架 */
+  .app { display:flex; min-height:calc(100vh - 76px); }
+  .sidebar { width:var(--sidebar-w); flex-shrink:0; background:var(--sidebar-bg); display:flex; flex-direction:column; }
+  .sb-logo { padding:18px 16px 14px; display:flex; align-items:center; gap:10px; }
+  .sb-logo .mark { width:30px; height:30px; border-radius:9px; background:var(--grad-primary); display:flex; align-items:center; justify-content:center; font-size:14px; color:#fff; }
+  .sb-logo .name { font-size:14px; font-weight:700; color:#e8eaf6; letter-spacing:.5px; }
+  .sb-search { margin:0 12px 14px; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.10); border-radius:10px; padding:7px 10px; font-size:12px; color:#5d6a94; display:flex; align-items:center; gap:8px; }
+  .sb-group-label { font-size:10px; color:#7c89ad; letter-spacing:2px; padding:0 12px 6px; }
+  .sb-nav { flex:1; padding:0 10px; }
+  .sb-link { display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:10px; font-size:13px; color:#8b93b8; margin-bottom:2px; }
+  .sb-link.on { background:var(--grad-primary); color:#fff; box-shadow:0 4px 14px rgba(99,102,241,0.30); }
+  .sb-dot { width:8px; height:8px; border-radius:99px; flex-shrink:0; }
+  .sb-group { margin-bottom:14px; }
+  .main { flex:1; min-width:0; display:flex; flex-direction:column; }
+  .topbar { height:52px; flex-shrink:0; display:flex; align-items:center; gap:12px; padding:0 22px; background:var(--header-bg); backdrop-filter:blur(8px); border-bottom:1px solid var(--border); position:sticky; top:0; z-index:5; }
+  .topbar h1 { font-size:17px; font-weight:700; }
+  .beta { font-size:10px; font-weight:600; padding:2px 8px; border-radius:99px; background:var(--accent-indigo-bg); color:var(--accent-indigo); border:1px solid rgba(129,140,248,0.3); }
+  .topbar-right { margin-left:auto; display:flex; align-items:center; gap:8px; }
+  .pill { padding:5px 12px; border-radius:99px; border:1px solid var(--border); background:var(--bg-hover); color:var(--text-secondary); font-size:12px; }
+  .pill.on { background:var(--accent-blue-bg); border-color:var(--accent-blue); color:var(--accent-blue); font-weight:600; }
+  .refresh-btn { padding:5px 12px; border-radius:8px; border:1px solid var(--border); background:var(--bg-hover); color:var(--text-secondary); font-size:12px; }
+  .content { flex:1; padding:16px 22px 30px; }
+
+  /* ===== 美联储政策焦点条 ===== */
+  .policy-bar { display:grid; grid-template-columns:repeat(5,1fr); gap:1px; background:var(--border); border:1px solid var(--border); border-radius:12px; overflow:hidden; margin-bottom:10px; }
+  .pb-item { background:var(--bg-card); padding:11px 13px; }
+  .pb-item .k { font-size:10px; color:var(--text-dim); display:flex; align-items:center; gap:5px; }
+  .pb-item .v { font-size:15px; font-weight:700; margin-top:5px; letter-spacing:-.3px; }
+  .pb-item .s { font-size:9.5px; color:var(--text-dim); margin-top:3px; }
+  .pb-item.hi { background:linear-gradient(135deg,var(--accent-purple-bg),transparent); }
+  .pb-item.hi .v { color:var(--accent-purple); }
+  .pb-item.warn .v { color:var(--up); }
+
+  /* ===== 英伟达风险提示条 ===== */
+  .risk-bar { display:flex; align-items:flex-start; gap:9px; background:var(--accent-orange-bg); border:1px solid rgba(251,146,60,0.35); border-radius:10px; padding:9px 13px; margin-bottom:12px; font-size:11px; line-height:1.6; }
+  .risk-bar .ico { color:var(--accent-orange); font-size:13px; line-height:1.3; }
+  .risk-bar .txt { color:var(--text-secondary); }
+  .risk-bar .txt b { color:var(--accent-orange); }
+  .risk-bar .txt .sep2 { color:var(--text-dim); margin:0 4px; }
+  .risk-bar .tags { margin-left:auto; display:flex; gap:5px; flex-wrap:wrap; }
+  .risk-bar .rtag { font-size:9px; padding:2px 7px; border-radius:5px; background:var(--bg-card); border:1px solid var(--border); color:var(--text-dim); white-space:nowrap; }
+
+  /* ===== 近期关键事件预告条 ===== */
+  .upcoming { display:grid; grid-template-columns:repeat(5,1fr); gap:9px; margin-bottom:12px; }
+  .up-card { background:var(--bg-card); border:1px solid var(--border); border-radius:11px; padding:11px 12px; position:relative; overflow:hidden; }
+  .up-card::before { content:''; position:absolute; left:0; top:0; bottom:0; width:3px; }
+  .up-card.c-macro::before { background:var(--accent-yellow); }
+  .up-card.c-fomc::before { background:var(--accent-purple); }
+  .up-card.c-earnings::before { background:var(--accent-indigo); }
+  .up-card.c-employment::before { background:var(--accent-blue); }
+  .up-card.c-policy::before { background:var(--accent-orange); }
+  .up-card .cd { font-size:10px; color:var(--text-dim); display:flex; justify-content:space-between; align-items:center; }
+  .up-card .cd b { font-size:15px; }
+  .up-card .cd b.urgent { color:var(--up); }
+  .up-card .cd b.soon { color:var(--accent-yellow); }
+  .up-card .nm { font-size:12px; font-weight:700; margin-top:7px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .up-card .dt { font-size:10px; color:var(--text-dim); margin-top:4px; line-height:1.5; }
+
+  /* ===== 筛选 + 月导航 ===== */
+  .toolbar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
+  .toolbar .grp { display:flex; gap:6px; flex-wrap:wrap; }
+  .fchip { padding:5px 12px; border-radius:99px; border:1px solid var(--border); background:var(--bg-card); color:var(--text-secondary); font-size:11px; display:inline-flex; align-items:center; gap:6px; }
+  .fchip.on { background:var(--accent-blue-bg); border-color:var(--accent-blue); color:var(--accent-blue); font-weight:600; }
+  .fchip .cdot { width:7px; height:7px; border-radius:99px; }
+  .month-nav { display:flex; align-items:center; gap:8px; margin-left:auto; }
+  .month-nav .m-btn { width:28px; height:28px; border-radius:8px; border:1px solid var(--border); background:var(--bg-card); color:var(--text-secondary); cursor:pointer; font-size:14px; }
+  .month-nav .m-title { font-size:15px; font-weight:700; min-width:110px; text-align:center; }
+  .month-nav .today-btn { padding:5px 11px; border-radius:8px; border:1px solid var(--accent-blue); background:var(--accent-blue-bg); color:var(--accent-blue); font-size:11px; font-weight:600; cursor:pointer; }
+
+  /* ===== 月历网格 ===== */
+  .cal-card { background:var(--bg-card); border:1px solid var(--border); border-radius:12px; overflow:hidden; margin-bottom:12px; }
+  .cal-head-row { display:grid; grid-template-columns:repeat(7,1fr); background:var(--bg-hover); border-bottom:1px solid var(--border); }
+  .cal-head-row div { padding:9px 6px; text-align:center; font-size:11px; font-weight:600; color:var(--text-dim); }
+  .cal-head-row div.wk { color:var(--accent-red); }
+  .cal-grid { display:grid; grid-template-columns:repeat(7,1fr); }
+  .cal-cell { min-height:104px; border-right:1px solid var(--border); border-bottom:1px solid var(--border); padding:7px 7px 6px; position:relative; }
+  .cal-cell:nth-child(7n) { border-right:none; }
+  .cal-cell.other { background:rgba(0,0,0,0.06); opacity:.42; }
+  .cal-cell.today { background:var(--accent-blue-bg); }
+  .cal-cell.today::after { content:'今天'; position:absolute; top:6px; right:6px; font-size:9px; color:var(--accent-blue); font-weight:700; }
+  .cal-dnum { font-size:12px; font-weight:600; color:var(--text-secondary); }
+  .cal-cell.today .cal-dnum { color:var(--accent-blue); }
+  .ev-chip { font-size:9.5px; line-height:1.5; padding:2px 5px; border-radius:5px; margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:flex; align-items:center; gap:3px; border-left:2px solid; }
+  .ev-chip.c-macro { background:var(--accent-yellow-bg); color:var(--accent-yellow); border-color:var(--accent-yellow); }
+  .ev-chip.c-fomc { background:var(--accent-purple-bg); color:var(--accent-purple); border-color:var(--accent-purple); }
+  .ev-chip.c-earnings { background:var(--accent-indigo-bg); color:var(--accent-indigo); border-color:var(--accent-indigo); }
+  .ev-chip.c-employment { background:var(--accent-blue-bg); color:var(--accent-blue); border-color:var(--accent-blue); }
+  .ev-chip.c-policy { background:var(--accent-orange-bg); color:var(--accent-orange); border-color:var(--accent-orange); }
+  .ev-chip .imp { font-size:8px; opacity:.9; }
+  .ev-more { font-size:9px; color:var(--text-dim); margin-top:3px; padding-left:3px; }
+
+  /* 图例 */
+  .legend { display:flex; align-items:center; gap:15px; padding:9px 14px; border-top:1px solid var(--border); font-size:10px; color:var(--text-dim); flex-wrap:wrap; }
+  .legend .li { display:inline-flex; align-items:center; gap:5px; }
+  .legend .sw { width:9px; height:9px; border-radius:3px; }
+  .legend .sw-macro { background:var(--accent-yellow); }
+  .legend .sw-fomc { background:var(--accent-purple); }
+  .legend .sw-earnings { background:var(--accent-indigo); }
+  .legend .sw-employment { background:var(--accent-blue); }
+  .legend .sw-policy { background:var(--accent-orange); }
+
+  /* 下部双栏 */
+  .lower { display:grid; grid-template-columns:1.05fr 1.5fr; gap:12px; }
+  .card { background:var(--bg-card); border:1px solid var(--border); border-radius:12px; overflow:hidden; }
+  .card-head { display:flex; align-items:center; gap:10px; padding:11px 14px; border-bottom:1px solid var(--border); background:var(--bg-hover); flex-wrap:wrap; }
+  .card-head h3 { font-size:13px; font-weight:700; }
+  .card-head .cnt { font-size:11px; color:var(--text-dim); }
+  .card-head .spacer { margin-left:auto; }
+  table { width:100%; border-collapse:collapse; }
+  th { font-size:10px; font-weight:600; color:var(--text-dim); letter-spacing:.4px; text-align:right; padding:8px 10px; border-bottom:1px solid var(--border); white-space:nowrap; }
+  th.l, td.l { text-align:left; }
+  td { font-size:11.5px; padding:9px 10px; border-bottom:1px solid var(--border); text-align:right; }
+  tr:last-child td { border-bottom:none; }
+  tbody tr:hover { background:var(--bg-hover); }
+  .tag { font-size:9px; font-weight:700; border-radius:5px; padding:2px 7px; white-space:nowrap; display:inline-block; }
+  .tag.macro { background:var(--accent-yellow-bg); color:var(--accent-yellow); }
+  .tag.fomc { background:var(--accent-purple-bg); color:var(--accent-purple); }
+  .tag.earnings { background:var(--accent-indigo-bg); color:var(--accent-indigo); }
+  .tag.employment { background:var(--accent-blue-bg); color:var(--accent-blue); }
+  .tag.policy { background:var(--accent-orange-bg); color:var(--accent-orange); }
+  .imp-star { color:var(--accent-yellow); letter-spacing:-1px; font-size:10px; }
+  .ev-name { font-size:11.5px; font-weight:600; }
+  .ev-sub { font-size:9.5px; color:var(--text-dim); margin-top:2px; }
+  .val-forecast { color:var(--text-dim); }
+  .surprise-up { color:var(--up); } .surprise-down { color:var(--down); }
+  .empty { font-size:10px; color:var(--text-dim); }
+  .done { color:var(--accent-blue); font-weight:700; }
+  .note-inline { font-size:10px; color:var(--text-dim); padding:9px 14px; line-height:1.7; border-top:1px solid var(--border); }
+
+  .spec-note { margin:18px 22px 40px; background:#fffbeb; border:1px solid #fde68a; border-radius:12px; padding:14px 16px; color:#78350f; font-size:12px; line-height:1.8; }
+  .spec-note h4 { font-size:13px; margin-bottom:6px; }
+  .spec-note code { background:#fef3c7; padding:1px 5px; border-radius:4px; }
+</style>
+</head>
+<body>
+
+<div class="spec-strip">
+  <b>设计稿 · 金融日历 v1.1</b>
+  <span>2026-12-10 · 仪表盘 1:1 仿真 · 美国宏观 + 关键财报 + 美联储政策 · 数据截至 12/10</span>
+  <button class="theme-btn" onclick="toggleTheme()">切换主题 🌗</button>
+</div>
+<div class="design-note">
+  <b>给实现 BOT：</b>本页为「周期研究」组新增独立菜单 <code>data-page="fin-calendar"</code>，供 Claude Code 在 <code>docs/investment-dashboard.html</code> 落地。示例数据已更新为 2026-12-10 真实市场背景（12/9 FOMC 加息 25bp、12/11 政府资金截止、12/23 PCE+GDP）。字段/函数/口径见 <code>memory/design_system.md</code> §金融日历独立页。底部黄色块为设计说明，不上线。
+</div>
+
+<div class="app">
+  <aside class="sidebar">
+    <div class="sb-logo">
+      <div class="mark">▥</div>
+      <div class="name">投资仪表盘</div>
+    </div>
+    <div class="sb-search">🔍 搜索标的 / 资讯</div>
+    <nav class="sb-nav">
+      <div class="sb-group">
+        <div class="sb-group-label">信息</div>
+        <div class="sb-link"><span class="sb-dot" style="background:#22d3ee"></span>资产</div>
+        <div class="sb-link"><span class="sb-dot" style="background:#38bdf8"></span>消息流</div>
+      </div>
+      <div class="sb-group">
+        <div class="sb-group-label">公告</div>
+        <div class="sb-link"><span class="sb-dot" style="background:#fb7185"></span>公告分类</div>
+      </div>
+      <div class="sb-group">
+        <div class="sb-group-label">机会</div>
+        <div class="sb-link"><span class="sb-dot" style="background:#22d3ee"></span>加密货币</div>
+        <div class="sb-link"><span class="sb-dot" style="background:#818cf8"></span>合约监控</div>
+        <div class="sb-link"><span class="sb-dot" style="background:#38bdf8"></span>交易记录</div>
+        <div class="sb-link"><span class="sb-dot" style="background:#34d399"></span>股票机会</div>
+        <div class="sb-link"><span class="sb-dot" style="background:#fbbf24"></span>财报监控</div>
+      </div>
+      <div class="sb-group">
+        <div class="sb-group-label">周期研究</div>
+        <div class="sb-link"><span class="sb-dot" style="background:#a855f7"></span>周期研究</div>
+        <div class="sb-link on"><span class="sb-dot" style="background:#e879a6"></span>金融日历</div>
+      </div>
+    </nav>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <h1>金融日历</h1>
+      <span class="beta">美国宏观 · 财报 · 美联储</span>
+      <div class="topbar-right">
+        <span class="pill on">月历</span>
+        <span class="pill">列表</span>
+        <span class="refresh-btn">↻ 刷新</span>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- ① 美联储政策焦点条 -->
+      <div class="policy-bar">
+        <div class="pb-item hi">
+          <div class="k">🏦 联邦基金利率</div>
+          <div class="v mono">4.00–4.25%</div>
+          <div class="s">12/9 加息 25bp · 今年第 2 次</div>
+        </div>
+        <div class="pb-item">
+          <div class="k">📊 点阵图</div>
+          <div class="v">偏鹰 · 2027 至少 +2 次</div>
+          <div class="s">18 人中 8 人看 +3 次</div>
+        </div>
+        <div class="pb-item">
+          <div class="k">📅 下次会议</div>
+          <div class="v mono">2027-01-26/27</div>
+          <div class="s">决策日 1/27 · 全年 7 次</div>
+        </div>
+        <div class="pb-item">
+          <div class="k">🎯 1 月加息定价</div>
+          <div class="v mono">约 75%</div>
+          <div class="s">市场隐含概率</div>
+        </div>
+        <div class="pb-item warn">
+          <div class="k">⚠ 政府关门概率</div>
+          <div class="v mono">约 25%</div>
+          <div class="s">资金截止 12/11 午夜</div>
+        </div>
+      </div>
+
+      <!-- ② 英伟达风险提示条 -->
+      <div class="risk-bar">
+        <span class="ico">⚠</span>
+        <span class="txt"><b>英伟达 NVDA 风险</b>：10-Q 延期提交<span class="sep2">·</span>出口管制违规风险<span class="sep2">·</span>可能面临重大罚款<span class="sep2">·</span>SEC / 司法部调查<span class="sep2">·</span>股东诉讼<span class="sep2">·</span>CEO 薪酬大幅削减（基本工资降至 $1）</span>
+        <span class="tags"><span class="rtag">NVDA</span><span class="rtag">半导体</span><span class="rtag">纳指</span></span>
+      </div>
+
+      <!-- ③ 近期关键事件预告条 -->
+      <div class="upcoming">
+        <div class="up-card c-macro">
+          <div class="cd"><span>距发布</span><b class="urgent">今晚</b></div>
+          <div class="nm">11 月 CPI</div>
+          <div class="dt">12-10 21:30 · 核心同比预期 2.9%</div>
+        </div>
+        <div class="up-card c-policy">
+          <div class="cd"><span>距截止</span><b class="urgent">1 天</b></div>
+          <div class="nm">政府资金截止</div>
+          <div class="dt">12-11 午夜 · 关门概率约 25%</div>
+        </div>
+        <div class="up-card c-macro">
+          <div class="cd"><span>距发布</span><b class="soon">5 天</b></div>
+          <div class="nm">11 月 PPI</div>
+          <div class="dt">12-15 21:30 · 通胀链条上游</div>
+        </div>
+        <div class="up-card c-macro">
+          <div class="cd"><span>距发布</span><b class="soon">6 天</b></div>
+          <div class="nm">11 月零售销售</div>
+          <div class="dt">12-16 21:30 · 消费韧性</div>
+        </div>
+        <div class="up-card c-macro">
+          <div class="cd"><span>距发布</span><b>13 天</b></div>
+          <div class="nm">PCE + Q3 GDP 三估</div>
+          <div class="dt">12-23 · 美联储最关注通胀指标</div>
+        </div>
+      </div>
+
+      <!-- ④ 筛选 + 月份导航 -->
+      <div class="toolbar">
+        <div class="grp">
+          <span class="fchip on">全部 10</span>
+          <span class="fchip"><span class="cdot" style="background:var(--accent-yellow)"></span>宏观数据 5</span>
+          <span class="fchip"><span class="cdot" style="background:var(--accent-purple)"></span>FOMC 1</span>
+          <span class="fchip"><span class="cdot" style="background:var(--accent-orange)"></span>政策/财政 2</span>
+          <span class="fchip"><span class="cdot" style="background:var(--accent-indigo)"></span>财报 1</span>
+          <span class="fchip"><span class="cdot" style="background:var(--accent-blue)"></span>就业 1</span>
+        </div>
+        <div class="month-nav">
+          <button class="m-btn">‹</button>
+          <span class="m-title mono">2026 年 12 月</span>
+          <button class="m-btn">›</button>
+          <button class="today-btn">回到今天</button>
+        </div>
+      </div>
+
+      <!-- ⑤ 月历网格（2026-12-01 周二） -->
+      <div class="cal-card">
+        <div class="cal-head-row">
+          <div>周一</div><div>周二</div><div>周三</div><div>周四</div><div>周五</div><div class="wk">周六</div><div class="wk">周日</div>
+        </div>
+        <div class="cal-grid">
+          <!-- 第 1 周 -->
+          <div class="cal-cell other"><div class="cal-dnum">30</div></div>
+          <div class="cal-cell"><div class="cal-dnum">1</div></div>
+          <div class="cal-cell"><div class="cal-dnum">2</div></div>
+          <div class="cal-cell"><div class="cal-dnum">3</div></div>
+          <div class="cal-cell"><div class="cal-dnum">4</div></div>
+          <div class="cal-cell"><div class="cal-dnum">5</div></div>
+          <div class="cal-cell"><div class="cal-dnum">6</div></div>
+          <!-- 第 2 周 -->
+          <div class="cal-cell"><div class="cal-dnum">7</div></div>
+          <div class="cal-cell"><div class="cal-dnum">8</div></div>
+          <div class="cal-cell"><div class="cal-dnum">9</div>
+            <div class="ev-chip c-fomc"><span class="imp">★★★</span>FOMC 加息 25bp</div>
+          </div>
+          <div class="cal-cell today"><div class="cal-dnum">10</div>
+            <div class="ev-chip c-macro"><span class="imp">★★★</span>11 月 CPI</div>
+            <div class="ev-chip c-employment"><span class="imp">★★</span>初请失业金</div>
+            <div class="ev-chip c-policy"><span class="imp">★</span>30 年国债拍卖</div>
+            <div class="ev-more">+1 更多（Costco 财报）</div>
+          </div>
+          <div class="cal-cell"><div class="cal-dnum">11</div>
+            <div class="ev-chip c-policy"><span class="imp">★★★</span>政府资金截止</div>
+          </div>
+          <div class="cal-cell"><div class="cal-dnum">12</div></div>
+          <div class="cal-cell"><div class="cal-dnum">13</div></div>
+          <!-- 第 3 周 -->
+          <div class="cal-cell"><div class="cal-dnum">14</div></div>
+          <div class="cal-cell"><div class="cal-dnum">15</div>
+            <div class="ev-chip c-macro"><span class="imp">★★</span>11 月 PPI</div>
+          </div>
+          <div class="cal-cell"><div class="cal-dnum">16</div>
+            <div class="ev-chip c-macro"><span class="imp">★★</span>11 月零售销售</div>
+          </div>
+          <div class="cal-cell"><div class="cal-dnum">17</div></div>
+          <div class="cal-cell"><div class="cal-dnum">18</div></div>
+          <div class="cal-cell"><div class="cal-dnum">19</div></div>
+          <div class="cal-cell"><div class="cal-dnum">20</div></div>
+          <!-- 第 4 周 -->
+          <div class="cal-cell"><div class="cal-dnum">21</div></div>
+          <div class="cal-cell"><div class="cal-dnum">22</div></div>
+          <div class="cal-cell"><div class="cal-dnum">23</div>
+            <div class="ev-chip c-macro"><span class="imp">★★★</span>PCE 物价指数</div>
+            <div class="ev-chip c-macro"><span class="imp">★★</span>Q3 GDP 第三估</div>
+          </div>
+          <div class="cal-cell"><div class="cal-dnum">24</div></div>
+          <div class="cal-cell"><div class="cal-dnum">25</div></div>
+          <div class="cal-cell"><div class="cal-dnum">26</div></div>
+          <div class="cal-cell"><div class="cal-dnum">27</div></div>
+          <!-- 第 5 周 -->
+          <div class="cal-cell"><div class="cal-dnum">28</div></div>
+          <div class="cal-cell"><div class="cal-dnum">29</div></div>
+          <div class="cal-cell"><div class="cal-dnum">30</div></div>
+          <div class="cal-cell"><div class="cal-dnum">31</div></div>
+          <div class="cal-cell other"><div class="cal-dnum">1</div></div>
+          <div class="cal-cell other"><div class="cal-dnum">2</div></div>
+          <div class="cal-cell other"><div class="cal-dnum">3</div></div>
+        </div>
+        <div class="legend">
+          <span class="li"><span class="sw sw-macro"></span>宏观数据</span>
+          <span class="li"><span class="sw sw-fomc"></span>FOMC / 央行</span>
+          <span class="li"><span class="sw sw-policy"></span>政策 / 财政</span>
+          <span class="li"><span class="sw sw-earnings"></span>关键财报</span>
+          <span class="li"><span class="sw sw-employment"></span>就业数据</span>
+          <span class="li">★ 重要性（★★★ 最高）</span>
+          <span class="li" style="margin-left:auto">点击日期 → 下方当日详情</span>
+        </div>
+      </div>
+
+      <!-- ⑥ 当日详情 + 本月关键事件 -->
+      <div class="lower">
+        <div class="card">
+          <div class="card-head">
+            <h3>📅 当日事件详情</h3>
+            <span class="cnt mono">12 月 10 日 · 今天</span>
+          </div>
+          <table>
+            <thead><tr><th class="l">事件</th><th>前值</th><th>预期</th><th>公布</th></tr></thead>
+            <tbody>
+              <tr>
+                <td class="l">
+                  <div class="ev-name">11 月 CPI <span class="tag macro">宏观</span></div>
+                  <div class="ev-sub">★★★ · 21:30 · 整体环比预期 -0.1% / 核心环比 +0.2%</div>
+                </td>
+                <td class="mono val-forecast">2.8%</td>
+                <td class="mono val-forecast">2.9%</td>
+                <td class="mono"><span class="empty">待公布</span></td>
+              </tr>
+              <tr>
+                <td class="l">
+                  <div class="ev-name">初请失业金 <span class="tag employment">就业</span></div>
+                  <div class="ev-sub">★★ · 21:30 · 加息后的就业韧性检验</div>
+                </td>
+                <td class="mono val-forecast">22.0万</td>
+                <td class="mono val-forecast">22.5万</td>
+                <td class="mono"><span class="empty">待公布</span></td>
+              </tr>
+              <tr>
+                <td class="l">
+                  <div class="ev-name">30 年期国债拍卖 <span class="tag policy">政策</span></div>
+                  <div class="ev-sub">★ · 次日 02:00 · 关注得标利率与长端需求</div>
+                </td>
+                <td class="mono val-forecast">4.95%</td>
+                <td class="mono val-forecast">—</td>
+                <td class="mono"><span class="empty">待公布</span></td>
+              </tr>
+              <tr>
+                <td class="l">
+                  <div class="ev-name">Costco 财报 <span class="tag earnings">财报</span></div>
+                  <div class="ev-sub">★ · 盘后 · 消费景气度侧写</div>
+                </td>
+                <td class="mono val-forecast">$3.85</td>
+                <td class="mono val-forecast">$3.92</td>
+                <td class="mono"><span class="empty">待公布</span></td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="note-inline">公布后填入实际值；高于预期 <span class="surprise-up">▲ 红</span>、低于预期 <span class="surprise-down">▼ 绿</span>（红涨绿跌，仅表示数据相对预期的 surprise 方向，不用于事件类型着色）。</div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>🗓 本月关键事件</h3>
+            <span class="cnt">10 件 · 按时间排序</span>
+            <span class="spacer"></span>
+            <span class="pill on">全部</span>
+            <span class="pill">★★★ 重点</span>
+          </div>
+          <table>
+            <thead>
+              <tr><th class="l">日期 / 事件</th><th>类型</th><th>重要性</th><th>前值</th><th>预期</th><th>公布</th></tr>
+            </thead>
+            <tbody>
+              <tr><td class="l"><div class="ev-name">FOMC 加息 25bp</div><div class="ev-sub mono">12-09 03:00 · 至 4.00–4.25%</div></td><td><span class="tag fomc">FOMC</span></td><td class="imp-star">★★★</td><td class="mono val-forecast">3.75–4.00%</td><td class="mono val-forecast">4.00–4.25%</td><td class="mono done">4.00–4.25% ✓</td></tr>
+              <tr><td class="l"><div class="ev-name">11 月 CPI</div><div class="ev-sub mono">12-10 21:30</div></td><td><span class="tag macro">宏观</span></td><td class="imp-star">★★★</td><td class="mono val-forecast">2.8%</td><td class="mono val-forecast">2.9%</td><td class="mono"><span class="empty">—</span></td></tr>
+              <tr><td class="l"><div class="ev-name">初请失业金</div><div class="ev-sub mono">12-10 21:30</div></td><td><span class="tag employment">就业</span></td><td class="imp-star">★★</td><td class="mono val-forecast">22.0万</td><td class="mono val-forecast">22.5万</td><td class="mono"><span class="empty">—</span></td></tr>
+              <tr><td class="l"><div class="ev-name">30 年期国债拍卖</div><div class="ev-sub mono">12-11 02:00</div></td><td><span class="tag policy">政策</span></td><td class="imp-star">★</td><td class="mono val-forecast">4.95%</td><td class="mono val-forecast">—</td><td class="mono"><span class="empty">—</span></td></tr>
+              <tr><td class="l"><div class="ev-name">Costco 财报</div><div class="ev-sub mono">12-10 盘后</div></td><td><span class="tag earnings">财报</span></td><td class="imp-star">★</td><td class="mono val-forecast">$3.85</td><td class="mono val-forecast">$3.92</td><td class="mono"><span class="empty">—</span></td></tr>
+              <tr><td class="l"><div class="ev-name">政府资金截止</div><div class="ev-sub mono">12-11 午夜 · 关门风险</div></td><td><span class="tag policy">政策</span></td><td class="imp-star">★★★</td><td class="mono val-forecast">—</td><td class="mono val-forecast">延期至 2027-03-19</td><td class="mono"><span class="empty">参议院待表决</span></td></tr>
+              <tr><td class="l"><div class="ev-name">11 月 PPI</div><div class="ev-sub mono">12-15 21:30</div></td><td><span class="tag macro">宏观</span></td><td class="imp-star">★★</td><td class="mono val-forecast">2.4%</td><td class="mono val-forecast">2.5%</td><td class="mono"><span class="empty">—</span></td></tr>
+              <tr><td class="l"><div class="ev-name">11 月零售销售</div><div class="ev-sub mono">12-16 21:30</div></td><td><span class="tag macro">宏观</span></td><td class="imp-star">★★</td><td class="mono val-forecast">0.4%</td><td class="mono val-forecast">0.3%</td><td class="mono"><span class="empty">—</span></td></tr>
+              <tr><td class="l"><div class="ev-name">PCE 物价指数</div><div class="ev-sub mono">12-23 21:30 · 美联储最关注</div></td><td><span class="tag macro">宏观</span></td><td class="imp-star">★★★</td><td class="mono val-forecast">2.8%</td><td class="mono val-forecast">2.9%</td><td class="mono"><span class="empty">—</span></td></tr>
+              <tr><td class="l"><div class="ev-name">Q3 GDP 第三估</div><div class="ev-sub mono">12-23 21:30</div></td><td><span class="tag macro">宏观</span></td><td class="imp-star">★★</td><td class="mono val-forecast">2.1%</td><td class="mono val-forecast">2.1%</td><td class="mono"><span class="empty">—</span></td></tr>
+            </tbody>
+          </table>
+          <div class="note-inline">下月：2027-01 初 12 月非农；2027-01-26/27 FOMC（决策日 1/27）。2027 年全年仅 7 次利率决策会议，10 月改为策略会议、取消传统 12 月会议。</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div class="spec-note">
+  <h4>📐 设计说明（不上线，供实现 BOT 对照）</h4>
+  ① 本页 =「周期研究」组新增独立菜单 <code>data-page="fin-calendar"</code>，与「财报监控」（个股财报列表+时间轴）互补——本页是<strong>美国宏观 + 关键财报 + 美联储政策的统一月历</strong>，CPI/FOMC/非农/英伟达同格展示。<br>
+  ② 三处注册点缺一不可：侧边栏 <code>data-page="fin-calendar"</code>（圆点粉 <code>#e879a6</code>）+ <code>render()</code> 三元链 + <code>applyI18n()</code> page-title 链（漏则标题回退"设置"）。<br>
+  ③ 事件类型分类色（语义分类，与涨跌无关）：宏观=黄 <code>--accent-yellow</code> / FOMC=紫 <code>--accent-purple</code> / 政策·财政=橙 <code>--accent-orange</code>（新增 token：dark #fb923c / light #ea580c）/ 财报=靛蓝 <code>--accent-indigo</code> / 就业=蓝 <code>--accent-blue</code>。<strong>红涨绿跌只用于「公布值相对预期的 surprise 方向」</strong>（▲红 / ▼绿），不用于类型着色。<br>
+  ④ 页面结构 6 块：美联储政策焦点条（5 指标）→ 英伟达风险提示条 → 近期关键事件预告条（5 卡）→ 类型筛选+月导航 → 月历网格 → 当日详情 / 本月全量表。<br>
+  ⑤ 月历示例为 2026 年 12 月（12/1 是周二，首格 11/30 占位）；今天 12/10 高亮；非本月灰显、周末表头红字。每格最多 3 条 chip，超出显示 <code>+N</code>。<br>
+  ⑥ 数据口径：政策焦点条 5 项（利率/点阵图/下次会议/1月定价/关门概率）为独立字段 <code>policyFocus</code>，不参与事件计数；事件计数 10 件 = 宏观5 + FOMC1 + 政策2 + 财报1 + 就业1。<br>
+  ⑦ 数据字段：<code>{ id, date, time, name, type:"macro|fomc|policy|earnings|employment", importance:1-3, previous, forecast, actual, unit, impact, symbol, source }</code>；缺失显示 <code>—</code> 不显示 0；时区统一 ET，UI 标注北京时间。<br>
+  ⑧ 数据源：宏观用 Trading Economics / Investing.com / 官方日程（BLS·BEA·Fed）；财报用 Nasdaq IR / Alpha Vantage / FMP；政策用 Congress.gov / 财政部日程。后端聚合 <code>/api/calendar/events?from=&to=&types=</code>，前端只消费。<br>
+</div>
+
+<script>
+  function toggleTheme() {
+    const root = document.documentElement;
+    root.setAttribute('data-theme', root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+  }
+</script>
+</body>
+</html>
