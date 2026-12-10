@@ -176,6 +176,31 @@
   .surprise-up { color:var(--up); } .surprise-down { color:var(--down); }
   .empty { font-size:10px; color:var(--text-dim); }
   .done { color:var(--accent-blue); font-weight:700; }
+
+  /* ===== 事件详情列表（借鉴财经日历 App：单事件分条 + 前置信息 + 星级 + 未公布徽章） ===== */
+  .ev-list { padding:3px 0; }
+  .ev-item { padding:9px 13px; border-bottom:1px solid var(--border); }
+  .ev-item:last-child { border-bottom:none; }
+  .ev-item:hover { background:var(--bg-hover); }
+  .ev-meta { display:flex; align-items:center; gap:7px; font-size:9.5px; color:var(--text-dim); }
+  .ev-flag { font-size:13px; line-height:1; }
+  .ev-time { font-family:"SF Mono",Consolas,monospace; color:var(--text-secondary); font-weight:600; }
+  .ev-recap { display:inline-flex; align-items:center; gap:3px; }
+  .ev-bell { margin-left:1px; cursor:pointer; color:var(--text-dim); font-size:11px; }
+  .ev-bell.on { color:var(--accent-yellow); }
+  .ev-right { margin-left:auto; display:flex; align-items:center; gap:7px; }
+  .ev-stars { color:var(--accent-yellow); font-size:10px; letter-spacing:-1px; }
+  .ev-stars .off { color:var(--border); }
+  .ev-badge { font-size:9px; padding:1px 7px; border-radius:5px; border:1px solid var(--border); color:var(--text-dim); background:var(--bg-card); white-space:nowrap; }
+  .ev-badge.soon { color:var(--accent-yellow); border-color:rgba(234,179,8,0.4); background:var(--accent-yellow-bg); }
+  .ev-badge.done { color:var(--accent-blue); border-color:rgba(59,130,246,0.4); background:var(--accent-blue-bg); }
+  .ev-title { font-size:12px; font-weight:600; margin:5px 0 7px; color:var(--text-primary); }
+  .ev-nums { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .ev-nums .n { font-size:9.5px; color:var(--text-dim); }
+  .ev-nums .n b { display:block; font-family:"SF Mono",Consolas,monospace; font-size:12.5px; font-weight:600; color:var(--text-secondary); margin-top:1px; }
+  .ev-nums .n.fore b { color:var(--accent-yellow); }
+  .ev-nums .n.pub b { color:var(--text-primary); }
+  .ev-nums .n.pub b.up { color:var(--up); } .ev-nums .n.pub b.down { color:var(--down); }
   .note-inline { font-size:10px; color:var(--text-dim); padding:9px 14px; line-height:1.7; border-top:1px solid var(--border); }
 
   .spec-note { margin:18px 22px 40px; background:#fffbeb; border:1px solid #fde68a; border-radius:12px; padding:14px 16px; color:#78350f; font-size:12px; line-height:1.8; }
@@ -186,12 +211,12 @@
 <body>
 
 <div class="spec-strip">
-  <b>设计稿 · 金融日历 v1.1</b>
-  <span>2026-12-10 · 仪表盘 1:1 仿真 · 美国宏观 + 关键财报 + 美联储政策 · 数据截至 12/10</span>
+  <b>设计稿 · 金融日历 v1.2</b>
+  <span>2026-12-10 · 仪表盘 1:1 仿真 · 美国宏观 + 关键财报 + 美联储政策 · v1.2 借鉴财经日历 App：CPI 拆 4 子指标 / 5 星制 / 铃铛提醒 / 未公布徽章</span>
   <button class="theme-btn" onclick="toggleTheme()">切换主题 🌗</button>
 </div>
 <div class="design-note">
-  <b>给实现 BOT：</b>本页为「周期研究」组新增独立菜单 <code>data-page="fin-calendar"</code>，供 Claude Code 在 <code>docs/investment-dashboard.html</code> 落地。示例数据已更新为 2026-12-10 真实市场背景（12/9 FOMC 加息 25bp、12/11 政府资金截止、12/23 PCE+GDP）。字段/函数/口径见 <code>memory/design_system.md</code> §金融日历独立页。底部黄色块为设计说明，不上线。
+  <b>给实现 BOT：</b>本页为「周期研究」组新增独立菜单 <code>data-page="fin-calendar"</code>，供 Claude Code 在 <code>docs/investment-dashboard.html</code> 落地。示例数据为 2026-12-10 真实市场背景（12/9 FOMC 加息 25bp、12/11 政府资金截止、12/23 PCE+GDP）。<b>v1.2 关键变化</b>：CPI 拆 4 子指标 + 5 星制 + 🔔提醒 + 未公布徽章 + 国旗时间前置，事件计数 13 件。字段/函数/口径见 <code>memory/design_system.md</code> §金融日历独立页。底部黄色块为设计说明，不上线。
 </div>
 
 <div class="app">
@@ -308,8 +333,8 @@
       <!-- ④ 筛选 + 月份导航 -->
       <div class="toolbar">
         <div class="grp">
-          <span class="fchip on">全部 10</span>
-          <span class="fchip"><span class="cdot" style="background:var(--accent-yellow)"></span>宏观数据 5</span>
+          <span class="fchip on">全部 13</span>
+          <span class="fchip"><span class="cdot" style="background:var(--accent-yellow)"></span>宏观数据 8</span>
           <span class="fchip"><span class="cdot" style="background:var(--accent-purple)"></span>FOMC 1</span>
           <span class="fchip"><span class="cdot" style="background:var(--accent-orange)"></span>政策/财政 2</span>
           <span class="fchip"><span class="cdot" style="background:var(--accent-indigo)"></span>财报 1</span>
@@ -344,10 +369,10 @@
             <div class="ev-chip c-fomc"><span class="imp">★★★</span>FOMC 加息 25bp</div>
           </div>
           <div class="cal-cell today"><div class="cal-dnum">10</div>
-            <div class="ev-chip c-macro"><span class="imp">★★★</span>11 月 CPI</div>
-            <div class="ev-chip c-employment"><span class="imp">★★</span>初请失业金</div>
-            <div class="ev-chip c-policy"><span class="imp">★</span>30 年国债拍卖</div>
-            <div class="ev-more">+1 更多（Costco 财报）</div>
+            <div class="ev-chip c-macro"><span class="imp">★★★★★</span>CPI 年率 3.7%</div>
+            <div class="ev-chip c-macro"><span class="imp">★★★★</span>CPI 月率 -0.1%</div>
+            <div class="ev-chip c-macro"><span class="imp">★★★</span>核心CPI 2.9%</div>
+            <div class="ev-more">+4 更多（核心月率/初请/国债/Costco）</div>
           </div>
           <div class="cal-cell"><div class="cal-dnum">11</div>
             <div class="ev-chip c-policy"><span class="imp">★★★</span>政府资金截止</div>
@@ -392,7 +417,7 @@
           <span class="li"><span class="sw sw-policy"></span>政策 / 财政</span>
           <span class="li"><span class="sw sw-earnings"></span>关键财报</span>
           <span class="li"><span class="sw sw-employment"></span>就业数据</span>
-          <span class="li">★ 重要性（★★★ 最高）</span>
+          <span class="li">★ 重要性（★★★★★ 最高 · 5 星制）</span>
           <span class="li" style="margin-left:auto">点击日期 → 下方当日详情</span>
         </div>
       </div>
@@ -404,54 +429,50 @@
             <h3>📅 当日事件详情</h3>
             <span class="cnt mono">12 月 10 日 · 今天</span>
           </div>
-          <table>
-            <thead><tr><th class="l">事件</th><th>前值</th><th>预期</th><th>公布</th></tr></thead>
-            <tbody>
-              <tr>
-                <td class="l">
-                  <div class="ev-name">11 月 CPI <span class="tag macro">宏观</span></div>
-                  <div class="ev-sub">★★★ · 21:30 · 整体环比预期 -0.1% / 核心环比 +0.2%</div>
-                </td>
-                <td class="mono val-forecast">2.8%</td>
-                <td class="mono val-forecast">2.9%</td>
-                <td class="mono"><span class="empty">待公布</span></td>
-              </tr>
-              <tr>
-                <td class="l">
-                  <div class="ev-name">初请失业金 <span class="tag employment">就业</span></div>
-                  <div class="ev-sub">★★ · 21:30 · 加息后的就业韧性检验</div>
-                </td>
-                <td class="mono val-forecast">22.0万</td>
-                <td class="mono val-forecast">22.5万</td>
-                <td class="mono"><span class="empty">待公布</span></td>
-              </tr>
-              <tr>
-                <td class="l">
-                  <div class="ev-name">30 年期国债拍卖 <span class="tag policy">政策</span></div>
-                  <div class="ev-sub">★ · 次日 02:00 · 关注得标利率与长端需求</div>
-                </td>
-                <td class="mono val-forecast">4.95%</td>
-                <td class="mono val-forecast">—</td>
-                <td class="mono"><span class="empty">待公布</span></td>
-              </tr>
-              <tr>
-                <td class="l">
-                  <div class="ev-name">Costco 财报 <span class="tag earnings">财报</span></div>
-                  <div class="ev-sub">★ · 盘后 · 消费景气度侧写</div>
-                </td>
-                <td class="mono val-forecast">$3.85</td>
-                <td class="mono val-forecast">$3.92</td>
-                <td class="mono"><span class="empty">待公布</span></td>
-              </tr>
-            </tbody>
-          </table>
-          <div class="note-inline">公布后填入实际值；高于预期 <span class="surprise-up">▲ 红</span>、低于预期 <span class="surprise-down">▼ 绿</span>（红涨绿跌，仅表示数据相对预期的 surprise 方向，不用于事件类型着色）。</div>
+          <div class="ev-list">
+            <div class="ev-item">
+              <div class="ev-meta"><span class="ev-flag">🇺🇸</span><span class="ev-time">21:30</span><span class="ev-recap">☷ 数据回顾</span><span class="ev-bell" title="提醒">🔔</span><span class="ev-right"><span class="ev-stars">★★★★★</span><span class="ev-badge soon">未公布</span></span></div>
+              <div class="ev-title">美国 11 月未季调 CPI 年率 <span class="tag macro">宏观</span></div>
+              <div class="ev-nums"><div class="n">前值<b>—</b></div><div class="n fore">预期<b>3.7%</b></div><div class="n pub">公布<b>—</b></div></div>
+            </div>
+            <div class="ev-item">
+              <div class="ev-meta"><span class="ev-flag">🇺🇸</span><span class="ev-time">21:30</span><span class="ev-recap">☷ 数据回顾</span><span class="ev-bell on" title="提醒已开">🔔</span><span class="ev-right"><span class="ev-stars">★★★★<span class="off">★</span></span><span class="ev-badge soon">未公布</span></span></div>
+              <div class="ev-title">美国 11 月季调后 CPI 月率 <span class="tag macro">宏观</span></div>
+              <div class="ev-nums"><div class="n">前值<b>0.40%</b></div><div class="n fore">预期<b class="down">-0.1%</b></div><div class="n pub">公布<b>—</b></div></div>
+            </div>
+            <div class="ev-item">
+              <div class="ev-meta"><span class="ev-flag">🇺🇸</span><span class="ev-time">21:30</span><span class="ev-recap">☷ 数据回顾</span><span class="ev-bell" title="提醒">🔔</span><span class="ev-right"><span class="ev-stars">★★★★<span class="off">★</span></span><span class="ev-badge soon">未公布</span></span></div>
+              <div class="ev-title">美国至 12 月 5 日当周初请失业金人数（万） <span class="tag employment">就业</span></div>
+              <div class="ev-nums"><div class="n">前值<b>18.1</b></div><div class="n fore">预期<b>19.1</b></div><div class="n pub">公布<b>—</b></div></div>
+            </div>
+            <div class="ev-item">
+              <div class="ev-meta"><span class="ev-flag">🇺🇸</span><span class="ev-time">21:30</span><span class="ev-recap">☷ 数据回顾</span><span class="ev-bell" title="提醒">🔔</span><span class="ev-right"><span class="ev-stars">★★★<span class="off">★★</span></span><span class="ev-badge soon">未公布</span></span></div>
+              <div class="ev-title">美国 11 月季调后核心 CPI 月率 <span class="tag macro">宏观</span></div>
+              <div class="ev-nums"><div class="n">前值<b>0.30%</b></div><div class="n fore">预期<b>0.2%</b></div><div class="n pub">公布<b>—</b></div></div>
+            </div>
+            <div class="ev-item">
+              <div class="ev-meta"><span class="ev-flag">🇺🇸</span><span class="ev-time">21:30</span><span class="ev-recap">☷ 数据回顾</span><span class="ev-bell" title="提醒">🔔</span><span class="ev-right"><span class="ev-stars">★★★<span class="off">★★</span></span><span class="ev-badge soon">未公布</span></span></div>
+              <div class="ev-title">美国 11 月未季调核心 CPI 年率 <span class="tag macro">宏观</span></div>
+              <div class="ev-nums"><div class="n">前值<b>—</b></div><div class="n fore">预期<b>2.90%</b></div><div class="n pub">公布<b>—</b></div></div>
+            </div>
+            <div class="ev-item">
+              <div class="ev-meta"><span class="ev-flag">🇺🇸</span><span class="ev-time">次日 02:00</span><span class="ev-recap">☷ 数据回顾</span><span class="ev-bell" title="提醒">🔔</span><span class="ev-right"><span class="ev-stars">★★<span class="off">★★★</span></span><span class="ev-badge">待公布</span></span></div>
+              <div class="ev-title">30 年期国债拍卖 <span class="tag policy">政策</span></div>
+              <div class="ev-nums"><div class="n">前值<b>4.95%</b></div><div class="n fore">预期<b>—</b></div><div class="n pub">公布<b>—</b></div></div>
+            </div>
+            <div class="ev-item">
+              <div class="ev-meta"><span class="ev-flag">🇺🇸</span><span class="ev-time">盘后</span><span class="ev-recap">☷ 数据回顾</span><span class="ev-bell" title="提醒">🔔</span><span class="ev-right"><span class="ev-stars">★★<span class="off">★★★</span></span><span class="ev-badge">待公布</span></span></div>
+              <div class="ev-title">Costco 财报 <span class="tag earnings">财报</span></div>
+              <div class="ev-nums"><div class="n">前值<b>$3.85</b></div><div class="n fore">预期<b>$3.92</b></div><div class="n pub">公布<b>—</b></div></div>
+            </div>
+          </div>
+          <div class="note-inline">CPI 拆分为 4 个独立子指标（借鉴财经日历 App），各自标重要性、可单独设提醒。公布后填入实际值；高于预期 <span class="surprise-up">▲ 红</span>、低于预期 <span class="surprise-down">▼ 绿</span>（红涨绿跌仅表示数据相对预期的 surprise 方向，不用于类型着色）。<b>事件名保持中性色，不照搬参考图的红色事件名</b>——避免污染本站红涨绿跌语义。</div>
         </div>
 
         <div class="card">
           <div class="card-head">
             <h3>🗓 本月关键事件</h3>
-            <span class="cnt">10 件 · 按时间排序</span>
+            <span class="cnt">13 件 · 按时间排序</span>
             <span class="spacer"></span>
             <span class="pill on">全部</span>
             <span class="pill">★★★ 重点</span>
@@ -461,16 +482,19 @@
               <tr><th class="l">日期 / 事件</th><th>类型</th><th>重要性</th><th>前值</th><th>预期</th><th>公布</th></tr>
             </thead>
             <tbody>
-              <tr><td class="l"><div class="ev-name">FOMC 加息 25bp</div><div class="ev-sub mono">12-09 03:00 · 至 4.00–4.25%</div></td><td><span class="tag fomc">FOMC</span></td><td class="imp-star">★★★</td><td class="mono val-forecast">3.75–4.00%</td><td class="mono val-forecast">4.00–4.25%</td><td class="mono done">4.00–4.25% ✓</td></tr>
-              <tr><td class="l"><div class="ev-name">11 月 CPI</div><div class="ev-sub mono">12-10 21:30</div></td><td><span class="tag macro">宏观</span></td><td class="imp-star">★★★</td><td class="mono val-forecast">2.8%</td><td class="mono val-forecast">2.9%</td><td class="mono"><span class="empty">—</span></td></tr>
-              <tr><td class="l"><div class="ev-name">初请失业金</div><div class="ev-sub mono">12-10 21:30</div></td><td><span class="tag employment">就业</span></td><td class="imp-star">★★</td><td class="mono val-forecast">22.0万</td><td class="mono val-forecast">22.5万</td><td class="mono"><span class="empty">—</span></td></tr>
-              <tr><td class="l"><div class="ev-name">30 年期国债拍卖</div><div class="ev-sub mono">12-11 02:00</div></td><td><span class="tag policy">政策</span></td><td class="imp-star">★</td><td class="mono val-forecast">4.95%</td><td class="mono val-forecast">—</td><td class="mono"><span class="empty">—</span></td></tr>
-              <tr><td class="l"><div class="ev-name">Costco 财报</div><div class="ev-sub mono">12-10 盘后</div></td><td><span class="tag earnings">财报</span></td><td class="imp-star">★</td><td class="mono val-forecast">$3.85</td><td class="mono val-forecast">$3.92</td><td class="mono"><span class="empty">—</span></td></tr>
-              <tr><td class="l"><div class="ev-name">政府资金截止</div><div class="ev-sub mono">12-11 午夜 · 关门风险</div></td><td><span class="tag policy">政策</span></td><td class="imp-star">★★★</td><td class="mono val-forecast">—</td><td class="mono val-forecast">延期至 2027-03-19</td><td class="mono"><span class="empty">参议院待表决</span></td></tr>
-              <tr><td class="l"><div class="ev-name">11 月 PPI</div><div class="ev-sub mono">12-15 21:30</div></td><td><span class="tag macro">宏观</span></td><td class="imp-star">★★</td><td class="mono val-forecast">2.4%</td><td class="mono val-forecast">2.5%</td><td class="mono"><span class="empty">—</span></td></tr>
-              <tr><td class="l"><div class="ev-name">11 月零售销售</div><div class="ev-sub mono">12-16 21:30</div></td><td><span class="tag macro">宏观</span></td><td class="imp-star">★★</td><td class="mono val-forecast">0.4%</td><td class="mono val-forecast">0.3%</td><td class="mono"><span class="empty">—</span></td></tr>
-              <tr><td class="l"><div class="ev-name">PCE 物价指数</div><div class="ev-sub mono">12-23 21:30 · 美联储最关注</div></td><td><span class="tag macro">宏观</span></td><td class="imp-star">★★★</td><td class="mono val-forecast">2.8%</td><td class="mono val-forecast">2.9%</td><td class="mono"><span class="empty">—</span></td></tr>
-              <tr><td class="l"><div class="ev-name">Q3 GDP 第三估</div><div class="ev-sub mono">12-23 21:30</div></td><td><span class="tag macro">宏观</span></td><td class="imp-star">★★</td><td class="mono val-forecast">2.1%</td><td class="mono val-forecast">2.1%</td><td class="mono"><span class="empty">—</span></td></tr>
+              <tr><td class="l"><div class="ev-name">FOMC 加息 25bp</div><div class="ev-sub mono">12-09 03:00 · 至 4.00–4.25%</div></td><td><span class="tag fomc">FOMC</span></td><td class="imp-star">★★★★★</td><td class="mono val-forecast">3.75–4.00%</td><td class="mono val-forecast">4.00–4.25%</td><td class="mono done">4.00–4.25% ✓</td></tr>
+              <tr><td class="l"><div class="ev-name">11 月未季调 CPI 年率</div><div class="ev-sub mono">12-10 21:30 · 整体同比</div></td><td><span class="tag macro">宏观</span></td><td class="imp-star">★★★★★</td><td class="mono val-forecast">—</td><td class="mono val-forecast">3.7%</td><td class="mono"><span class="empty">—</span></td></tr>
+              <tr><td class="l"><div class="ev-name">11 月季调后 CPI 月率</div><div class="ev-sub mono">12-10 21:30 · 整体环比</div></td><td><span class="tag macro">宏观</span></td><td class="imp-star">★★★★</td><td class="mono val-forecast">0.40%</td><td class="mono val-forecast">-0.1%</td><td class="mono"><span class="empty">—</span></td></tr>
+              <tr><td class="l"><div class="ev-name">11 月季调后核心 CPI 月率</div><div class="ev-sub mono">12-10 21:30 · 核心环比</div></td><td><span class="tag macro">宏观</span></td><td class="imp-star">★★★</td><td class="mono val-forecast">0.30%</td><td class="mono val-forecast">0.2%</td><td class="mono"><span class="empty">—</span></td></tr>
+              <tr><td class="l"><div class="ev-name">11 月未季调核心 CPI 年率</div><div class="ev-sub mono">12-10 21:30 · 核心同比</div></td><td><span class="tag macro">宏观</span></td><td class="imp-star">★★★</td><td class="mono val-forecast">—</td><td class="mono val-forecast">2.90%</td><td class="mono"><span class="empty">—</span></td></tr>
+              <tr><td class="l"><div class="ev-name">初请失业金（至 12/5 当周）</div><div class="ev-sub mono">12-10 21:30 · 万人</div></td><td><span class="tag employment">就业</span></td><td class="imp-star">★★★★</td><td class="mono val-forecast">18.1</td><td class="mono val-forecast">19.1</td><td class="mono"><span class="empty">—</span></td></tr>
+              <tr><td class="l"><div class="ev-name">30 年期国债拍卖</div><div class="ev-sub mono">12-11 02:00</div></td><td><span class="tag policy">政策</span></td><td class="imp-star">★★</td><td class="mono val-forecast">4.95%</td><td class="mono val-forecast">—</td><td class="mono"><span class="empty">—</span></td></tr>
+              <tr><td class="l"><div class="ev-name">Costco 财报</div><div class="ev-sub mono">12-10 盘后</div></td><td><span class="tag earnings">财报</span></td><td class="imp-star">★★</td><td class="mono val-forecast">$3.85</td><td class="mono val-forecast">$3.92</td><td class="mono"><span class="empty">—</span></td></tr>
+              <tr><td class="l"><div class="ev-name">政府资金截止</div><div class="ev-sub mono">12-11 午夜 · 关门风险</div></td><td><span class="tag policy">政策</span></td><td class="imp-star">★★★★★</td><td class="mono val-forecast">—</td><td class="mono val-forecast">延期至 2027-03-19</td><td class="mono"><span class="empty">参议院待表决</span></td></tr>
+              <tr><td class="l"><div class="ev-name">11 月 PPI</div><div class="ev-sub mono">12-15 21:30</div></td><td><span class="tag macro">宏观</span></td><td class="imp-star">★★★</td><td class="mono val-forecast">2.4%</td><td class="mono val-forecast">2.5%</td><td class="mono"><span class="empty">—</span></td></tr>
+              <tr><td class="l"><div class="ev-name">11 月零售销售</div><div class="ev-sub mono">12-16 21:30</div></td><td><span class="tag macro">宏观</span></td><td class="imp-star">★★★</td><td class="mono val-forecast">0.4%</td><td class="mono val-forecast">0.3%</td><td class="mono"><span class="empty">—</span></td></tr>
+              <tr><td class="l"><div class="ev-name">PCE 物价指数</div><div class="ev-sub mono">12-23 21:30 · 美联储最关注</div></td><td><span class="tag macro">宏观</span></td><td class="imp-star">★★★★★</td><td class="mono val-forecast">2.8%</td><td class="mono val-forecast">2.9%</td><td class="mono"><span class="empty">—</span></td></tr>
+              <tr><td class="l"><div class="ev-name">Q3 GDP 第三估</div><div class="ev-sub mono">12-23 21:30</div></td><td><span class="tag macro">宏观</span></td><td class="imp-star">★★★</td><td class="mono val-forecast">2.1%</td><td class="mono val-forecast">2.1%</td><td class="mono"><span class="empty">—</span></td></tr>
             </tbody>
           </table>
           <div class="note-inline">下月：2027-01 初 12 月非农；2027-01-26/27 FOMC（决策日 1/27）。2027 年全年仅 7 次利率决策会议，10 月改为策略会议、取消传统 12 月会议。</div>
@@ -488,9 +512,10 @@
   ③ 事件类型分类色（语义分类，与涨跌无关）：宏观=黄 <code>--accent-yellow</code> / FOMC=紫 <code>--accent-purple</code> / 政策·财政=橙 <code>--accent-orange</code>（新增 token：dark #fb923c / light #ea580c）/ 财报=靛蓝 <code>--accent-indigo</code> / 就业=蓝 <code>--accent-blue</code>。<strong>红涨绿跌只用于「公布值相对预期的 surprise 方向」</strong>（▲红 / ▼绿），不用于类型着色。<br>
   ④ 页面结构 6 块：美联储政策焦点条（5 指标）→ 英伟达风险提示条 → 近期关键事件预告条（5 卡）→ 类型筛选+月导航 → 月历网格 → 当日详情 / 本月全量表。<br>
   ⑤ 月历示例为 2026 年 12 月（12/1 是周二，首格 11/30 占位）；今天 12/10 高亮；非本月灰显、周末表头红字。每格最多 3 条 chip，超出显示 <code>+N</code>。<br>
-  ⑥ 数据口径：政策焦点条 5 项（利率/点阵图/下次会议/1月定价/关门概率）为独立字段 <code>policyFocus</code>，不参与事件计数；事件计数 10 件 = 宏观5 + FOMC1 + 政策2 + 财报1 + 就业1。<br>
-  ⑦ 数据字段：<code>{ id, date, time, name, type:"macro|fomc|policy|earnings|employment", importance:1-3, previous, forecast, actual, unit, impact, symbol, source }</code>；缺失显示 <code>—</code> 不显示 0；时区统一 ET，UI 标注北京时间。<br>
+  ⑥ 数据口径：政策焦点条 5 项（利率/点阵图/下次会议/1月定价/关门概率）为独立字段 <code>policyFocus</code>，不参与事件计数；事件计数 <strong>13 件 = 宏观 8 + FOMC 1 + 政策 2 + 财报 1 + 就业 1</strong>（宏观 8 = CPI 拆 4 子指标 + PPI + 零售 + PCE + GDP）。<br>
+  ⑦ 数据字段：<code>{ id, date, time, name, type:"macro|fomc|policy|earnings|employment", importance:1-5, previous, forecast, actual, unit, impact, symbol, source, remind:bool }</code>；<code>importance</code> 升为 <strong>5 星制</strong>（★★★★★ 最高）；缺失显示 <code>—</code> 不显示 0；时区统一 ET，UI 标注北京时间。<br>
   ⑧ 数据源：宏观用 Trading Economics / Investing.com / 官方日程（BLS·BEA·Fed）；财报用 Nasdaq IR / Alpha Vantage / FMP；政策用 Congress.gov / 财政部日程。后端聚合 <code>/api/calendar/events?from=&to=&types=</code>，前端只消费。<br>
+  ⑨ <strong>v1.2 借鉴财经日历 App（用户 12-10 提供参考图）的 5 项改造</strong>：① 一次数据发布拆成多个独立子指标（CPI → 未季调年率/季调后月率/季调后核心月率/未季调核心年率，各自可标星、可设提醒）；② 重要性 3 星 → <strong>5 星制</strong>；③ 每条事件加 <strong>🔔 提醒订阅</strong>（<code>remind</code> 字段，点亮态 <code>--accent-yellow</code>）；④ 未公布用<strong>徽章</strong>（soon=黄/done=蓝）替代裸灰字；⑤ 事件行前置 <strong>🇺🇸 国旗 + 时间 + 数据回顾标签 + 星级 + 未公布徽章</strong>。<strong>唯一不照搬</strong>：参考图事件名用红色，本站保持中性色 <code>--text-primary</code>——红色 reserved 给涨跌，避免语义污染。国别数据加 <code>country</code> 字段（🇺🇸/🇨🇳…）供旗标渲染。<br>
 </div>
 
 <script>
