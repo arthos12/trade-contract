@@ -141,6 +141,33 @@ body{font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-se
 .trade-pnl .link{margin-left:auto;font-size:13px;color:var(--accent-indigo);cursor:pointer}
 
 /* 右侧详情面板 */
+
+/* 监控概览：交易员切换 / 三段切换 / 持仓卡 / 成交行 */
+.trader-pills{display:flex;gap:8px;margin-bottom:10px}
+.tp{flex:1;background:var(--bg-elev);border:1px solid var(--border);border-radius:9px;padding:8px 10px;min-width:0}
+.tp.on{border-color:var(--accent-indigo);background:var(--accent-indigo-bg)}
+.tp .n{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tp .a{font-size:12px;color:var(--text-dim);margin-top:2px}
+.seg{display:flex;gap:4px;background:var(--bg-elev);border-radius:9px;padding:4px;margin-bottom:12px}
+.seg span{flex:1;text-align:center;font-size:13px;font-weight:700;padding:6px 4px;border-radius:6px;color:var(--text-dim)}
+.seg span.on{background:var(--bg-card);color:var(--text-primary);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.seg span b{font-size:11.5px;opacity:.7;margin-left:3px}
+.pos-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.pos-card{border:1px solid var(--border);border-radius:10px;padding:10px 11px;margin-bottom:10px;background:var(--bg-elev)}
+.pos-card .ph{display:flex;align-items:center;gap:8px;margin-bottom:2px}
+.pos-card .ph .sym{font-size:17px;font-weight:800}
+.pos-card .ph .lev{font-size:12px;color:var(--text-dim);margin-left:auto}
+.pos-card .pf{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--text-dim);margin-top:8px;flex-wrap:wrap}
+.pos-card .pf .pnl{font-size:15px;font-weight:800}
+.pos-card .pf .roe{font-size:12px;font-weight:700;padding:2px 7px;border-radius:6px}
+.pos-card .pf .liq{margin-left:auto;font-size:12px;color:var(--accent-amber)}
+.rec-row{display:flex;gap:9px;align-items:center;padding:8px 0;border-bottom:1px solid var(--border-soft)}
+.rec-row:last-child{border-bottom:none}
+.rec-row .c{flex:1;min-width:0}
+.rec-row .c .t{font-size:13.5px;font-weight:700}
+.rec-row .c .d{font-size:12px;color:var(--text-dim);margin-top:2px}
+.rec-row .amt{font-size:13px;font-weight:800;text-align:right;white-space:nowrap}
+
 .detail-col .dc-h{font-size:16px;font-weight:800;margin-bottom:14px;display:flex;align-items:center;gap:8px}
 .detail-col .dc-h .live{font-size:11px;color:var(--down);font-weight:700}
 .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:16px}
@@ -333,6 +360,56 @@ body{font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-se
           <div class="stat"><div class="k">未读告警</div><div class="v" style="color:var(--up)">3 <small>条</small></div></div>
         </div>
 
+        <div class="trader-pills">
+          <div class="tp on"><div class="n">憨巴小龙 ✓</div><div class="a">0x8e09…70c9 · 2 仓</div></div>
+          <div class="tp"><div class="n">链上猎手</div><div class="a">0x4b21…9a3f · 1 仓</div></div>
+        </div>
+        <div class="seg"><span class="on">当前持仓 <b>2</b></span><span>交易记录 <b>4</b></span><span>名单 <b>5</b></span></div>
+
+        <!-- 切换态①：当前持仓（默认） -->
+        <div class="panel">
+          <h4>💼 当前持仓 <span class="badge" style="background:var(--accent-indigo-bg);color:var(--accent-indigo)">憨巴小龙</span></h4>
+          <div class="stat-grid" style="gap:7px;margin-bottom:8px">
+            <div class="stat"><div class="k">持仓价值</div><div class="v mono" style="font-size:15px">$192,450</div></div>
+            <div class="stat"><div class="k">占用保证金</div><div class="v mono" style="font-size:15px">$41,910</div></div>
+          </div>
+          <div class="stat-grid" style="gap:7px;margin-bottom:2px">
+            <div class="stat" style="grid-column:span 2"><div class="k">未实现盈亏（ROE +26.6%）</div><div class="v v-up mono" style="font-size:17px">+$11,132</div></div>
+          </div>
+          <div class="pos-card">
+            <div class="ph"><div class="sym">BTC <small style="font-size:12px;color:var(--text-dim);font-weight:500">PERP</small></div><span class="side-badge side-long">开多 · 5x</span><span class="lev">距强平 24.2%</span></div>
+            <div class="pos-grid">
+              <div class="tg"><div class="k">开仓均价</div><div class="v mono">$97,367</div></div>
+              <div class="tg"><div class="k">标记价</div><div class="v mono">$103,420</div></div>
+              <div class="tg"><div class="k">仓位价值</div><div class="v mono">$124,050</div></div>
+              <div class="tg"><div class="k">保证金</div><div class="v mono">$24,810</div></div>
+            </div>
+            <div class="pf"><span class="pnl v-up mono">+$7,712</span><span class="roe" style="background:var(--up-bg);color:var(--up)">ROE +31.1%</span><span class="liq">强平 $78,400</span></div>
+          </div>
+          <div class="pos-card">
+            <div class="ph"><div class="sym">SOL <small style="font-size:12px;color:var(--text-dim);font-weight:500">PERP</small></div><span class="side-badge side-long">开多 · 4x</span><span class="lev">距强平 28.1%</span></div>
+            <div class="pos-grid">
+              <div class="tg"><div class="k">开仓均价</div><div class="v mono">$182.40</div></div>
+              <div class="tg"><div class="k">标记价</div><div class="v mono">$191.52</div></div>
+              <div class="tg"><div class="k">仓位价值</div><div class="v mono">$68,400</div></div>
+              <div class="tg"><div class="k">保证金</div><div class="v mono">$17,100</div></div>
+            </div>
+            <div class="pf"><span class="pnl v-up mono">+$3,420</span><span class="roe" style="background:var(--up-bg);color:var(--up)">ROE +20.0%</span><span class="liq">强平 $137.71</span></div>
+          </div>
+          <div style="font-size:12px;color:var(--text-dim);line-height:1.55">数据取自 <b>clearinghouseState</b>；开仓价=加权均价 entryPx，ROE=未实现盈亏÷保证金。切至「链上猎手」可见 ETH 空单浮亏 −$13,320 / ROE −78.1% / 距清算 4.3%。</div>
+        </div>
+
+        <!-- 切换态②：交易记录 -->
+        <div class="panel">
+          <h4>🧾 交易记录 <span class="badge" style="background:var(--bg-elev);color:var(--text-dim)">切至该态</span></h4>
+          <div class="rec-row"><div class="c"><div class="t">BTC 加仓开多</div><div class="d">2 分钟前 · $102,100 · 5x</div></div><div class="amt v-up mono">$31,000</div></div>
+          <div class="rec-row"><div class="c"><div class="t">BTC 加仓开多</div><div class="d">18 分钟前 · $97,400 · 5x</div></div><div class="amt v-up mono">$45,000</div></div>
+          <div class="rec-row"><div class="c"><div class="t">BTC 开多</div><div class="d">1 小时前 · $94,280 · 5x</div></div><div class="amt v-up mono">$48,000</div></div>
+          <div class="rec-row"><div class="c"><div class="t">HYPE 平多</div><div class="d">3 小时前 · 持有 3 天</div></div><div class="amt v-up mono">+$4,820</div></div>
+          <div style="font-size:12px;color:var(--text-dim);margin-top:8px">取自 <b>userFills</b>；BTC 三笔加权均价 $97,367，与持仓卡一致。</div>
+        </div>
+
+        <!-- 切换态③：名单 -->
         <div class="panel">
           <h4>👀 正在监控 <span class="badge" style="background:var(--down-bg);color:var(--down)">5 个</span></h4>
           <div class="watch-item"><div class="avatar av-sky">M</div><span class="n">@ether_monk</span><span class="st">监控中</span></div>
@@ -365,7 +442,7 @@ body{font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-se
 <div class="design-note">
   <h3>设计说明（给实现 BOT / 豆包）</h3>
   <b>定位</b>：本页 = Bitdge 电脑端网页（bitdge.com），部署在腾讯云。<b>与安卓 App 同源数据、不同布局</b>：App 用 5 屏手机流程，网页用桌面三栏（侧边栏 + 中间动态流 + 右侧监控概览/AI/告警）。<br>
-  <b>三栏结构</b>：左=侧边栏（实时动态流默认/告警/AI研判 + 推特KOL/合约交易员管理 + 转发配置/设置）；中=动态流（类型筛选 + KOL/交易员下拉 + AI 洞察横幅 + 推文/开单卡片流）；右=监控概览（4 统计卡 + 正在监控 + AI 研判摘要 + 最新告警）。<br>
+  <b>三栏结构</b>：左=侧边栏（实时动态流默认/告警/AI研判 + 推特KOL/合约交易员管理 + 转发配置/设置）；中=动态流（类型筛选 + KOL/交易员下拉 + AI 洞察横幅 + 推文/开单卡片流）；右=监控概览（4 统计卡 + <b>交易员切换 +「当前持仓（默认）/ 交易记录 / 名单」三段切换</b>，持仓含汇总条与持仓卡、交易记录为成交时间线、名单为 5 个监控对象 + AI 研判摘要 + 最新告警）。与 App「监控」页同源同态。<br>
   <b>卡片字段</b>：与 App 一致——推文含 handle/粉丝/正文($代币高亮)/代币标签/信号徽章/互动数/原文；开单含地址/币种/方向/开仓价/标记价/强平价/仓位/杠杆/盈亏/ROE/详情链接。网页更强调用网格铺开 5 项关键数据。<br>
   <b>配色口径</b>：红涨绿跌（开多/盈利红 <code>--up</code>、开空/亏损绿 <code>--down</code>）；来源 tag 中性（推特天蓝/合约靛蓝），强平价用琥珀警示，信号色仅语义强调。全 token 化，明暗双主题。<br>
   <b>后端分工</b>：监控程序（抓推特 + Hyperliquid 开单）+ 转发程序（推 App/网页）在腾讯云；前端只消费 <code>/api/feed</code> <code>/api/alerts</code> <code>/api/watchlist</code>。口径类决策归用户。<br>
