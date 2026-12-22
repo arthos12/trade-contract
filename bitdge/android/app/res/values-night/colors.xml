@@ -12,8 +12,6 @@
     <color name="border_soft">#eef1f5</color>
     <color name="up">#e11d48</color>
     <color name="up_bg">#1ae11d48</color>
-    <color name="danger">#dc2626</color>
-    <color name="danger_bg">#1adc2626</color>
     <color name="down">#059669</color>
     <color name="down_bg">#1a059669</color>
     <color name="indigo">#6366f1</color>
@@ -25,6 +23,8 @@
     <color name="violet">#7c3aed</color>
     <color name="violet_bg">#1a7c3aed</color>
     <color name="white">#ffffff</color>
+    <color name="danger">#dc2626</color>
+    <color name="danger_bg">#1adc2626</color>
     <color name="grad_indigo_a">#6366f1</color>
     <color name="grad_indigo_b">#8b5cf6</color>
 </resources>
