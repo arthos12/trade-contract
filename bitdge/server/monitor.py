@@ -43,57 +43,22 @@ _CFG = {}
 _STATE = {}
 _pusher = None
 
-_MGMT_LOCK = threading.Lock()
-
 
 class ManageError(Exception):
-    """KOL/交易员名单管理错误。code 对应需求文档：kol_not_found / already_watching / not_found。"""
+    """只读查询错误（如 /api/perp 找不到交易员返回 404），由 api.py 异常处理器转为 JSON。"""
     def __init__(self, status, code):
         super().__init__(code)
         self.status = status
         self.code = code
 
 
-def _persist_cfg_accounts():
-    """把当前 traders/twitter_accounts 写回 config.json（原子写；不碰盘上其他字段，密钥原位保留）。"""
-    with open(CONFIG_PATH, encoding="utf-8") as f:
-        disk = json.load(f)
-    disk["traders"] = _CFG.get("traders") or []
-    disk["twitter_accounts"] = _CFG.get("twitter_accounts") or []
-    tmp = CONFIG_PATH + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(disk, f, ensure_ascii=False, indent=2)
-    os.replace(tmp, CONFIG_PATH)
-
-
-def _next_id(prefix):
-    seq = 0
-    for grp in ("traders", "twitter_accounts"):
-        for it in _CFG.get(grp) or []:
-            i = str(it.get("id") or "")
-            if len(i) > 1 and i[0] in "kt" and i[1:].isdigit():
-                seq = max(seq, int(i[1:]))
-    return f"{prefix}{seq + 1}"
-
-
-def _ensure_ids():
-    """启动时给名单项补稳定 id（历史名单接口使用；当前名单只读、不再对外暴露写接口）。"""
-    changed = False
-    for grp, pfx in (("traders", "t"), ("twitter_accounts", "k")):
-        for item in _CFG.get(grp) or []:
-            if not item.get("id"):
-                item["id"] = _next_id(pfx)
-                changed = True
-    if changed:
-        _persist_cfg_accounts()
-
-
-# ------------------------------------------------------------------ 推特 KOL 增删改（需求 3.2.1）
+# ------------------------------------------------------------------ 最近推文回填（管理员 CLI --backfill）
 
 def _import_recent_tweets(account_cfg, n=10):
     """把该 KOL 最近 n 条推文写入动态流（仅写库不推送，含中文翻译；去重靠采集基线 seen_ids）。
 
-    用于添加 KOL / 更换链接后的即时可见性（用户需求：添加后动态流立刻有内容）。
+    仅供管理员手动执行 `python monitor.py --backfill` 补数据使用；
+    名单维护改为直接编辑 server/config.json 并重启，不再提供在线增删改。
     """
     from collectors import twitter as TW
     name = account_cfg.get("name") or account_cfg.get("screen_name") or "未命名"
@@ -116,116 +81,6 @@ def _import_recent_tweets(account_cfg, n=10):
     if tweets:
         log(f"回填 {name}：{len(tweets)} 条进动态流（通道 {channel}）")
     return len(tweets)
-
-
-def add_kol(url, enabled=None):
-    """新增 KOL：解析 handle → 查重 → 在线识别（昵称/头像/粉丝）→ 落配置 + 建空采集状态。
-
-    422 kol_not_found（链接无效/账号识别不到）｜409 already_watching。
-    """
-    from collectors import twitter as TW
-    sn = TW.parse_handle(url)
-    if not sn:
-        raise ManageError(422, "kol_not_found")
-    with _MGMT_LOCK:
-        for a in _CFG.get("twitter_accounts") or []:
-            if (a.get("screen_name") or "").lower() == sn.lower():
-                raise ManageError(409, "already_watching")
-        try:
-            prof = TW.probe_account(sn, _CFG)
-        except Exception:
-            raise ManageError(422, "kol_not_found")
-        entry = {
-            "id": _next_id("k"),
-            "screen_name": prof["screen_name"],
-            "name": prof["name"],
-            "avatar": prof.get("avatar") or "",
-            "followers": prof.get("followers") or 0,
-            "enabled": True if enabled is None else bool(enabled),
-        }
-        _CFG.setdefault("twitter_accounts", []).append(entry)
-        # 空 state：采集线程下个 tick 为其建基线（不重复推送）；同时回填最近 10 条进动态流
-        _STATE.setdefault("twitter", {})[entry["name"]] = {}
-        _persist_cfg_accounts()
-        _import_recent_tweets(entry, 10)
-        log(f"新增 KOL @{entry['screen_name']}（{entry['name']}），下个采集周期开始监控")
-        return entry
-
-
-def update_kol(kid, alias=None, url=None, enabled=None):
-    """修改 KOL：改备注名/主页链接/启停。404 not_found｜409 already_watching｜422 kol_not_found。
-
-    改链接 = 旧账号停抓、新账号入流（state 重置建基线）；只改备注名不影响抓取；
-    历史推文与告警一律保留。
-    """
-    from collectors import twitter as TW
-    with _MGMT_LOCK:
-        accounts = _CFG.get("twitter_accounts") or []
-        target = next((a for a in accounts if a.get("id") == kid), None)
-        if not target:
-            raise ManageError(404, "not_found")
-        old_name = target.get("name") or target.get("screen_name") or "未命名"
-        st = _STATE.setdefault("twitter", {})
-        if url is not None:
-            sn = TW.parse_handle(url)
-            if not sn:
-                raise ManageError(422, "kol_not_found")
-            dup = next((a for a in accounts
-                        if a is not target and (a.get("screen_name") or "").lower() == sn.lower()), None)
-            if dup:
-                raise ManageError(409, "already_watching")
-            if sn.lower() != (target.get("screen_name") or "").lower():
-                try:
-                    prof = TW.probe_account(sn, _CFG)
-                except Exception:
-                    raise ManageError(422, "kol_not_found")
-                target["screen_name"] = prof["screen_name"]
-                target["name"] = prof["name"]
-                target["avatar"] = prof.get("avatar") or ""
-                target["followers"] = prof.get("followers") or 0
-                st[old_name] = {}  # 换号重置基线
-                _import_recent_tweets(target, 10)  # 新号历史入动态流，旧号历史保留
-        new_name = old_name
-        if alias is not None and alias.strip():
-            new_name = alias.strip()[:30]
-            if new_name != old_name:
-                target["name"] = new_name
-                if old_name in st:
-                    st[new_name] = st.pop(old_name)
-        if enabled is not None:
-            target["enabled"] = bool(enabled)
-        _persist_cfg_accounts()
-        log(f"修改 KOL {kid}：alias={new_name} enabled={target.get('enabled')}")
-        return target
-
-
-def remove_kol(kid):
-    """删除 KOL：停止抓取、移出名单与采集状态；历史 feed/alerts 保留不可恢复性由前端确认。"""
-    with _MGMT_LOCK:
-        accounts = _CFG.get("twitter_accounts") or []
-        target = next((a for a in accounts if a.get("id") == kid), None)
-        if not target:
-            raise ManageError(404, "not_found")
-        accounts.remove(target)
-        name = target.get("name") or target.get("screen_name") or "未命名"
-        (_STATE.get("twitter") or {}).pop(name, None)
-        _persist_cfg_accounts()
-        log(f"删除 KOL @{target.get('screen_name')}（{name}），历史事件保留")
-        return target
-
-
-def remove_trader(name):
-    """删除合约交易员（README 契约补充端点，App 用）：停监控、移出配置；历史保留。"""
-    with _MGMT_LOCK:
-        traders = _CFG.get("traders") or []
-        target = next((t for t in traders if (t.get("name") or "") == name), None)
-        if not target:
-            raise ManageError(404, "not_found")
-        traders.remove(target)
-        (_STATE.get("traders") or {}).pop(name, None)
-        _persist_cfg_accounts()
-        log(f"删除交易员 {name}（{target.get('platform', '')}），历史事件保留")
-        return target
 
 
 def log(msg):
@@ -360,7 +215,6 @@ def main():
         print(f"config.json 不存在，请先复制 config.example.json：\n  cp server/config.example.json server/config.json")
         return
     load_config()
-    _ensure_ids()
     db_path = _CFG.get("db_path") or "data/bitdge.db"
     if not os.path.isabs(db_path):
         db_path = os.path.join(ROOT, db_path)
@@ -383,7 +237,7 @@ def main():
         return
 
     if "--backfill" in sys.argv:
-        # 导入每个 KOL 最近 N 条推文进动态流（手动补数据用；添加/换链接已自动回填）
+        # 导入每个 KOL 最近 N 条推文进动态流（管理员手动补数据用，不修改名单）
         n = 10
         i = sys.argv.index("--backfill")
         if i + 1 < len(sys.argv) and sys.argv[i + 1].isdigit():

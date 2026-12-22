@@ -290,7 +290,7 @@ body{font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-se
 
 <div class="spec-strip">
   <b>Bitdge 监控 · 电脑网页（bitdge.com）</b>
-  <span>v1.3 · 2026-12-23 · 桌面三栏布局 · 与安卓 App 同源数据 · KOL 名单只读（无添加 / 修改 / 删除）· 全站时间统一北京时间 UTC+8（精确到分钟）</span>
+  <span>v1.4 · 2026-12-23 · 桌面三栏布局 · 与安卓 App 同源数据 · KOL 名单只读（无添加 / 修改 / 删除）· 网页端无系统设置 / 不可替换 API 地址 · 全站时间统一北京时间 UTC+8（精确到分钟）</span>
   <button class="theme-btn" onclick="toggleTheme()">切换主题</button>
 </div>
 
@@ -310,11 +310,6 @@ body{font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-se
         <div class="gl">监控名单</div>
         <div class="nav"><span class="ni">🐦</span>推特 KOL</div>
         <div class="nav"><span class="ni">📈</span>合约交易员</div>
-      </div>
-      <div class="sb-group">
-        <div class="gl">系统</div>
-        <div class="nav"><span class="ni">📤</span>转发配置</div>
-        <div class="nav"><span class="ni">⚙</span>设置</div>
       </div>
     </nav>
     <div class="sb-foot">
@@ -572,10 +567,6 @@ body{font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-se
         <div class="nav"><span class="ni">🐦</span>推特 KOL</div>
         <div class="nav"><span class="ni">📈</span>合约交易员</div>
       </div>
-      <div class="sb-group"><div class="gl">系统</div>
-        <div class="nav"><span class="ni">📤</span>转发配置</div>
-        <div class="nav"><span class="ni">⚙</span>设置</div>
-      </div>
     </nav>
     <div class="sb-foot"><div class="live"><span class="dot"></span>数据连接正常</div><div style="margin-top:6px">腾讯云 · 刷新 30s</div><div>© 2026 bitdge.com</div></div>
   </aside>
@@ -657,12 +648,13 @@ body{font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-se
 <div class="design-note">
   <h3>设计说明（给实现 BOT / 豆包）</h3>
   <b>定位</b>：本页 = Bitdge 电脑端网页（bitdge.com），部署在腾讯云。<b>与安卓 App 同源数据、不同布局</b>：App 用 5 屏手机流程，网页用桌面三栏（侧边栏 + 中间动态流 + 右侧监控概览/AI/告警）。<br>
-  <b>两个视图（同源同数据）</b>：① 视图①「实时动态流」桌面三栏：左=侧边栏（实时动态流默认 / <b>合约监控</b> / 告警 / AI研判 + 监控名单（推特 KOL / 合约交易员，只读）+ 转发配置）；中=动态流；右=监控概览（4 统计卡 + 交易员切换 + <b>「总览（默认）/ 持仓 / 交易记录 / 名单」四段切换</b> + AI 摘要 + 最新告警）。② 视图②「合约监控」（点击侧栏入口进入，本稿下方完整呈现）：<b>1:1 集成原 design-perp-monitor.html 全部 7 模块</b>——身份条 / 4 资产卡 / 业绩表现 6 项 / 方向偏向条 / 权益曲线 / 当前持仓表（5 仓 11 列）/ 交易记录表（8 笔 8 列）。与 App「监控」页四态同源。<br>
+  <b>两个视图（同源同数据）</b>：① 视图①「实时动态流」桌面三栏：左=侧边栏（实时动态流默认 / <b>合约监控</b> / 告警 / AI研判 + 监控名单（推特 KOL / 合约交易员，只读）；网页端无「系统」分组，不提供转发配置 / 设置，不可替换 API 地址）；中=动态流；右=监控概览（4 统计卡 + 交易员切换 + <b>「总览（默认）/ 持仓 / 交易记录 / 名单」四段切换</b> + AI 摘要 + 最新告警）。② 视图②「合约监控」（点击侧栏入口进入，本稿下方完整呈现）：<b>1:1 集成原 design-perp-monitor.html 全部 7 模块</b>——身份条 / 4 资产卡 / 业绩表现 6 项 / 方向偏向条 / 权益曲线 / 当前持仓表（5 仓 11 列）/ 交易记录表（8 笔 8 列）。与 App「监控」页四态同源。<br>
   <b>卡片字段</b>：与 App 一致——推文含 handle/粉丝/<b>真实发布时间</b>/原文($代币高亮)/<b>AI 中文要点</b>/代币标签/信号徽章/互动数/原文链接；开单含地址/币种/方向/开仓价/标记价/强平价/仓位/杠杆/盈亏/ROE/详情链接。网页更强调用网格铺开 5 项关键数据。<br>
   <b>时间口径（红线）</b>：全站统一<b>北京时间 UTC+8</b>，精确到分钟（<code>YYYY-MM-DD HH:MM</code> 或列表简写 <code>MM-DD HH:MM</code>），不使用「X 分钟前/小时前」相对时间。推文时间取推特原文 <code>created_at</code> 转 UTC+8（<b>非抓取/入库时间</b>），在卡片右上角展示并带 title 说明；开单与交易记录取 Hyperliquid 链上成交时间；告警取触发时间。接口下发 ISO8601 带 <code>+08:00</code> 偏移量，前端固定按 UTC+8 渲染到分钟。<br>
   <b>配色口径</b>：红涨绿跌（开多/盈利红 <code>--up</code>、开空/亏损绿 <code>--down</code>）；来源 tag 中性（推特天蓝/合约靛蓝），强平价用琥珀警示，信号色仅语义强调。全 token 化，明暗双主题。<br>
   <b>后端分工</b>：监控程序（抓推特 + Hyperliquid 开单）+ 转发程序（推 App/网页）在腾讯云；前端只消费 <code>/api/feed</code> <code>/api/alerts</code> <code>/api/watchlist</code>。口径类决策归用户。<br>
   <b>名单只读（红线，2026-12-23 修订）</b>：监控名单（推特 KOL / 合约交易员）<b>由管理员在后台统一维护</b>，网页端（含右栏「名单」态与「监控名单」侧栏页）一律只读展示：不提供「＋ 添加」按钮、添加 / 修改 / 删除表单或行内 ✎ / ✕ 操作，不出现「＋ 添加交易员」chip；前端不调用写接口，后端不向公开端暴露 <code>POST / PATCH / DELETE /api/watchlist</code>，仅保留 <code>GET</code> 读取，避免其他访客新增或篡改监控数据；如需调整名单由管理员在后台操作。右栏「监控中」徽章用靛蓝 <code>--accent-indigo</code>（非绿色，避免与跌语义冲突），「已暂停」灰显但计入总数。<br>
+  <b>网页端不开放系统设置（红线，2026-12-23 修订）</b>：网页端侧栏<b>不设「系统」分组</b>，无「转发配置」与「设置」入口、无任何系统设置页或表单；<b>不提供 API 地址替换</b>（不出现 API 地址输入框 / 保存按钮，不读写 <code>localStorage</code> 的 API 地址，不接受 URL 参数覆盖）——前端固定<b>同源</b>消费 <code>/api/*</code> 与 <code>/ws</code>（与 bitdge.com 同域），防止访客把数据源改到第三方或伪造服务。系统配置（API 地址、转发配置、监控名单）仅由管理员在服务器端维护，App 端设置不作用于网页。<br>
   <b>数据自洽红线（示意数值已校准）</b>：与原「合约监控」独立页同源同数：ROE = uPnL ÷ 保证金；账户权益 = 可用保证金 + 总持仓价值（$923,736 + $2,918,420 = $3,842,156）；方向偏向按持仓价值汇总（多 $2.64M=90.5% / 空 $0.28M=9.5%）；杠杆率 = 总持仓价值 ÷ 保证金 = 3.16x；未实现盈亏 = 持仓表 uPnL 之和 = +$344,820。BTC 多单：$94,280 / $103,420 / 4x / 仓位 $1,240,500 / 保证金 $310,125 / uPnL +$118,420 / ROE +38.18% / 强平 $78,150；链上猎手 ETH 空单：$3,865→$4,620 / 4x / uPnL −$13,320 / ROE −78.1% / 强平 $4,820（距 4.3%）。周期 pill 只驱动业绩/权益曲线/交易记录，方向偏向为当前持仓时点快照；“已暂停”KOL 标灰但仍计入“正在监控”。<br>
   <b>LOGO</b>：与 App 同源 <code>docs/assets/bitdge-logo.svg</code>（温润暖色渐变圆角方底 + 双流汇聚光点图形：KOL 内容流与合约开单流汇成可执行信号，柔和流体光感，与 App 同源）；侧栏显示 26×26。<br>
   <b>分工边界</b>：我只出设计稿+规格；网页前端、安卓 APK、腾讯云监控/转发程序由其他 BOT 实现。

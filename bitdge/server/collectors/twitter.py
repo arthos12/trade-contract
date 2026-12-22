@@ -181,43 +181,6 @@ def fetch_srv_syndication(screen_name, auth_token, ct0, proxy=None):
     return out
 
 
-# ------------------------------------------------------------------ 账号识别（KOL 增删改用）
-
-HANDLE_RE = re.compile(r"^[A-Za-z0-9_]{1,20}$")
-
-
-def parse_handle(text):
-    """从主页链接 / @handle / 裸 handle 解析出 screen_name。无效返回 None。"""
-    s = (text or "").strip()
-    if not s:
-        return None
-    s = s.rstrip("/")
-    m = re.search(r"(?:^|@)([A-Za-z0-9_]{1,20})$", s.split("/")[-1].split("?")[0])
-    if m and HANDLE_RE.match(m.group(1)):
-        return m.group(1)
-    if HANDLE_RE.match(s):
-        return s
-    return None
-
-
-def probe_account(screen_name, cfg=None):
-    """识别推特账号（昵称/头像/粉丝/认证），供 KOL 添加/改链接确认用。
-
-    成功返回统一 profile dict；账号不存在/无推文/无权查看 → 抛 RuntimeError。
-    """
-    tweets, _channel = fetch_account({"screen_name": screen_name}, cfg or {})
-    if not tweets:
-        raise RuntimeError("kol_not_found")
-    u = tweets[0]
-    return {
-        "screen_name": u.get("screen_name") or screen_name,
-        "name": u.get("name") or screen_name,
-        "followers": u.get("followers") or 0,
-        "verified": bool(u.get("verified")),
-        "avatar": u.get("avatar") or "",
-    }
-
-
 # ------------------------------------------------------------------ 通道 2：GraphQL（auth_token）
 
 _BEARER = ("Bearer AAAAAAAAAAAAAAAAAAAAANRILgAAAAAAnNwIzUejRCOxWdwS1y"
