@@ -27,6 +27,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 import analysis
+import monitor
 import store
 
 app = FastAPI(title="Bitdge", version="1.0.0")
@@ -219,6 +220,69 @@ def alerts_read(body: dict = None):
     return {"ok": True, "last_read_alert_id": until}
 
 
+# ------------------------------------------------------------------ 名单管理（需求 3.2.1 / §5 接口契约）
+
+from pydantic import BaseModel
+from fastapi import Response
+
+
+class KolAddIn(BaseModel):
+    type: str = "kol"
+    url: str = ""
+
+
+class KolPatchIn(BaseModel):
+    alias: str | None = None
+    url: str | None = None
+    enabled: bool | None = None
+
+
+@app.exception_handler(monitor.ManageError)
+async def _manage_err(req, exc):
+    return JSONResponse({"error": exc.code}, status_code=exc.status)
+
+
+def _kol_entry(a, st):
+    """名单条目统一对外结构（GET/POST/PATCH 共用）。"""
+    return {
+        "id": a.get("id") or "",
+        "alias": a.get("name") or a.get("screen_name") or "",
+        "handle": a.get("screen_name") or "",
+        "name": a.get("name") or a.get("screen_name") or "",
+        "screen_name": a.get("screen_name") or "",
+        "avatar": a.get("avatar") or "",
+        "followers": a.get("followers") or 0,
+        "enabled": bool(a.get("enabled", True)),
+        "status": "监控中" if a.get("enabled", True) else "已暂停",
+        "online": bool(st.get("last_scan")),
+        "last_scan": st.get("last_scan") or 0,
+        "n_tracked": st.get("n_tracked", 0),
+        "channel": st.get("channel") or "",
+    }
+
+
+@app.post("/api/watchlist")
+def watchlist_add(body: KolAddIn):
+    if body.type != "kol":
+        return JSONResponse({"error": "unsupported_type"}, status_code=422)
+    entry = monitor.add_kol(body.url)
+    st = (_STATE.get("twitter") or {}).get(entry.get("name") or "") or {}
+    return {"ok": True, "entry": _kol_entry(entry, st)}
+
+
+@app.patch("/api/watchlist/{kid}")
+def watchlist_patch(kid: str, body: KolPatchIn):
+    entry = monitor.update_kol(kid, alias=body.alias, url=body.url, enabled=body.enabled)
+    st = (_STATE.get("twitter") or {}).get(entry.get("name") or "") or {}
+    return {"ok": True, "entry": _kol_entry(entry, st)}
+
+
+@app.delete("/api/watchlist/{kid}")
+def watchlist_del(kid: str):
+    monitor.remove_kol(kid)
+    return Response(status_code=204)
+
+
 @app.get("/api/watchlist")
 def watchlist():
     traders = []
@@ -244,15 +308,7 @@ def watchlist():
     for a in _CFG.get("twitter_accounts") or []:
         name = a.get("name") or a.get("screen_name") or "未命名"
         st = (_STATE.get("twitter") or {}).get(name) or {}
-        kols.append({
-            "name": name,
-            "screen_name": a.get("screen_name") or "",
-            "enabled": bool(a.get("enabled", True)),
-            "online": bool(st.get("last_scan")),
-            "last_scan": st.get("last_scan") or 0,
-            "n_tracked": st.get("n_tracked", 0),
-            "channel": st.get("channel") or "",
-        })
+        kols.append(_kol_entry(a, st))
     return {
         "traders": traders,
         "kols": kols,

@@ -22,6 +22,12 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(BASE)
 sys.path.insert(0, BASE)
 
+# 以脚本方式运行（systemd: python monitor.py）时，模块名是 __main__；
+# api.py 里 import monitor 会再加载一份空配置实例，导致管理接口读不到 _CFG。
+# 这里把 __main__ 注册为 "monitor"，保证全进程单实例。
+if __name__ == "__main__":
+    sys.modules["monitor"] = sys.modules["__main__"]
+
 import analysis
 import store
 from collectors import traders as T
@@ -36,6 +42,146 @@ QUEUE_PATH = os.path.join(DATA_DIR, "push_queue.jsonl")
 _CFG = {}
 _STATE = {}
 _pusher = None
+
+_MGMT_LOCK = threading.Lock()
+
+
+class ManageError(Exception):
+    """KOL/交易员名单管理错误。code 对应需求文档：kol_not_found / already_watching / not_found。"""
+    def __init__(self, status, code):
+        super().__init__(code)
+        self.status = status
+        self.code = code
+
+
+def _persist_cfg_accounts():
+    """把当前 traders/twitter_accounts 写回 config.json（原子写；不碰盘上其他字段，密钥原位保留）。"""
+    with open(CONFIG_PATH, encoding="utf-8") as f:
+        disk = json.load(f)
+    disk["traders"] = _CFG.get("traders") or []
+    disk["twitter_accounts"] = _CFG.get("twitter_accounts") or []
+    tmp = CONFIG_PATH + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(disk, f, ensure_ascii=False, indent=2)
+    os.replace(tmp, CONFIG_PATH)
+
+
+def _next_id(prefix):
+    seq = 0
+    for grp in ("traders", "twitter_accounts"):
+        for it in _CFG.get(grp) or []:
+            i = str(it.get("id") or "")
+            if len(i) > 1 and i[0] in "kt" and i[1:].isdigit():
+                seq = max(seq, int(i[1:]))
+    return f"{prefix}{seq + 1}"
+
+
+def _ensure_ids():
+    """启动时给名单项补稳定 id（PATCH/DELETE /api/watchlist/{id} 依赖），有变化即落盘。"""
+    changed = False
+    for grp, pfx in (("traders", "t"), ("twitter_accounts", "k")):
+        for item in _CFG.get(grp) or []:
+            if not item.get("id"):
+                item["id"] = _next_id(pfx)
+                changed = True
+    if changed:
+        _persist_cfg_accounts()
+
+
+# ------------------------------------------------------------------ 推特 KOL 增删改（需求 3.2.1）
+
+def add_kol(url):
+    """新增 KOL：解析 handle → 查重 → 在线识别（昵称/头像/粉丝）→ 落配置 + 建空采集状态。
+
+    422 kol_not_found（链接无效/账号识别不到）｜409 already_watching。
+    """
+    from collectors import twitter as TW
+    sn = TW.parse_handle(url)
+    if not sn:
+        raise ManageError(422, "kol_not_found")
+    with _MGMT_LOCK:
+        for a in _CFG.get("twitter_accounts") or []:
+            if (a.get("screen_name") or "").lower() == sn.lower():
+                raise ManageError(409, "already_watching")
+        try:
+            prof = TW.probe_account(sn, _CFG)
+        except Exception:
+            raise ManageError(422, "kol_not_found")
+        entry = {
+            "id": _next_id("k"),
+            "screen_name": prof["screen_name"],
+            "name": prof["name"],
+            "avatar": prof.get("avatar") or "",
+            "followers": prof.get("followers") or 0,
+            "enabled": True,
+        }
+        _CFG.setdefault("twitter_accounts", []).append(entry)
+        # 空 state：采集线程下个 tick 为其建基线（不刷历史），随后新推文入流
+        _STATE.setdefault("twitter", {})[entry["name"]] = {}
+        _persist_cfg_accounts()
+        log(f"新增 KOL @{entry['screen_name']}（{entry['name']}），下个采集周期开始监控")
+        return entry
+
+
+def update_kol(kid, alias=None, url=None, enabled=None):
+    """修改 KOL：改备注名/主页链接/启停。404 not_found｜409 already_watching｜422 kol_not_found。
+
+    改链接 = 旧账号停抓、新账号入流（state 重置建基线）；只改备注名不影响抓取；
+    历史推文与告警一律保留。
+    """
+    from collectors import twitter as TW
+    with _MGMT_LOCK:
+        accounts = _CFG.get("twitter_accounts") or []
+        target = next((a for a in accounts if a.get("id") == kid), None)
+        if not target:
+            raise ManageError(404, "not_found")
+        old_name = target.get("name") or target.get("screen_name") or "未命名"
+        st = _STATE.setdefault("twitter", {})
+        if url is not None:
+            sn = TW.parse_handle(url)
+            if not sn:
+                raise ManageError(422, "kol_not_found")
+            dup = next((a for a in accounts
+                        if a is not target and (a.get("screen_name") or "").lower() == sn.lower()), None)
+            if dup:
+                raise ManageError(409, "already_watching")
+            if sn.lower() != (target.get("screen_name") or "").lower():
+                try:
+                    prof = TW.probe_account(sn, _CFG)
+                except Exception:
+                    raise ManageError(422, "kol_not_found")
+                target["screen_name"] = prof["screen_name"]
+                target["name"] = prof["name"]
+                target["avatar"] = prof.get("avatar") or ""
+                target["followers"] = prof.get("followers") or 0
+                st[old_name] = {}  # 换号重置基线
+        new_name = old_name
+        if alias is not None and alias.strip():
+            new_name = alias.strip()[:30]
+            if new_name != old_name:
+                target["name"] = new_name
+                if old_name in st:
+                    st[new_name] = st.pop(old_name)
+        if enabled is not None:
+            target["enabled"] = bool(enabled)
+        _persist_cfg_accounts()
+        log(f"修改 KOL {kid}：alias={new_name} enabled={target.get('enabled')}")
+        return target
+
+
+def remove_kol(kid):
+    """删除 KOL：停止抓取、移出名单与采集状态；历史 feed/alerts 保留不可恢复性由前端确认。"""
+    with _MGMT_LOCK:
+        accounts = _CFG.get("twitter_accounts") or []
+        target = next((a for a in accounts if a.get("id") == kid), None)
+        if not target:
+            raise ManageError(404, "not_found")
+        accounts.remove(target)
+        name = target.get("name") or target.get("screen_name") or "未命名"
+        (_STATE.get("twitter") or {}).pop(name, None)
+        _persist_cfg_accounts()
+        log(f"删除 KOL @{target.get('screen_name')}（{name}），历史事件保留")
+        return target
 
 
 def log(msg):
@@ -170,6 +316,7 @@ def main():
         print(f"config.json 不存在，请先复制 config.example.json：\n  cp server/config.example.json server/config.json")
         return
     load_config()
+    _ensure_ids()
     db_path = _CFG.get("db_path") or "data/bitdge.db"
     if not os.path.isabs(db_path):
         db_path = os.path.join(ROOT, db_path)
