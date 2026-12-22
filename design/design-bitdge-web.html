@@ -281,6 +281,25 @@ body{font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-se
 .design-note h3{font-size:16px;color:var(--text-primary);margin-bottom:8px}
 .design-note b{color:var(--accent-indigo)}
 .design-note code{background:var(--bg-elev);padding:1px 6px;border-radius:4px;font-size:12px;color:var(--text-primary)}
+
+/* 名单：添加推特 KOL */
+.panel h4 .h-add{margin-left:8px;font-size:11.5px;font-weight:800;padding:3px 10px;border-radius:7px;border:none;background:var(--accent-indigo-bg);color:var(--accent-indigo);cursor:pointer}
+.kol-add{margin-top:10px;border-top:1px dashed var(--border);padding-top:10px}
+.kol-add .ka-hd{font-size:12.5px;font-weight:800;color:var(--accent-indigo);display:flex;align-items:center;gap:6px;margin-bottom:8px}
+.kol-add .ka-hd small{font-weight:500;color:var(--text-dim);font-size:11.5px;margin-left:auto}
+.kol-add .ka-fld{display:flex;align-items:center;gap:7px;background:var(--bg-elev);border:1px solid var(--border);border-radius:9px;padding:0 9px;height:36px}
+.kol-add .ka-fld input{flex:1;min-width:0;border:none;background:none;outline:none;color:var(--text-primary);font-size:12.5px;font-family:"SF Mono",Consolas,monospace}
+.kol-add .ka-fld .ok{font-size:11px;font-weight:800;color:var(--accent-indigo);white-space:nowrap}
+.kol-add .ka-recog{display:flex;align-items:center;gap:8px;margin-top:8px;background:var(--accent-indigo-bg);border-radius:9px;padding:7px 9px}
+.kol-add .ka-recog .avatar{width:28px;height:28px;font-size:13px}
+.kol-add .n{font-size:12.5px;font-weight:800}
+.kol-add .d{font-size:11.5px;color:var(--text-secondary);margin-top:1px}
+.kol-add .ka-note{font-size:11.5px;line-height:1.55;color:var(--text-dim);margin:8px 0}
+.kol-add .ka-acts{display:flex;gap:7px}
+.kol-add .kbtn{flex:1;text-align:center;padding:7px 0;border-radius:8px;font-size:12.5px;font-weight:800;cursor:pointer}
+.kol-add .kbtn.ghost{background:var(--bg-elev);color:var(--text-secondary);border:1px solid var(--border)}
+.kol-add .kbtn.pri{background:var(--grad-brand);color:#fff}
+.kol-add .ka-tip{font-size:11px;color:var(--text-dim);text-align:center;margin-top:7px}
 </style>
 </head>
 <body>
@@ -523,12 +542,20 @@ body{font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-se
 
         <!-- 切换态④：名单 -->
         <div class="panel">
-          <h4>👀 正在监控 <span class="badge" style="background:var(--down-bg);color:var(--down)">5 个</span></h4>
+          <h4>👀 正在监控 <span class="badge" style="background:var(--down-bg);color:var(--down)">5 个</span><button class="h-add">＋ 添加</button></h4>
           <div class="watch-item"><div class="avatar av-sky">M</div><span class="n">@ether_monk</span><span class="st">监控中</span></div>
           <div class="watch-item"><div class="avatar av-amber">猫</div><span class="n">@397397 镭射猫</span><span class="st">监控中</span></div>
           <div class="watch-item"><div class="avatar av-indigo">憨</div><span class="n">憨巴小龙 0x8e09…</span><span class="st">监控中</span></div>
           <div class="watch-item"><div class="avatar av-amber">0x</div><span class="n">链上猎手 0x4b21…</span><span class="st">监控中</span></div>
           <div class="watch-item"><div class="avatar av-violet">A</div><span class="n">@ali_charts · 已暂停</span><span class="st" style="background:var(--bg-elev);color:var(--text-dim)">已暂停</span></div>
+          <div class="kol-add">
+            <div class="ka-hd">＋ 添加推特 KOL <small>粘贴主页链接即自动识别</small></div>
+            <div class="ka-fld"><span>🔗</span><input value="https://x.com/cryptoyoda" readonly><span class="ok">✓ 已识别</span></div>
+            <div class="ka-recog"><div class="avatar av-violet">C</div><div><div class="n">Crypto Yoda ✓</div><div class="d">@cryptoyoda · 186K 粉丝</div></div></div>
+            <div class="ka-note">自动读取昵称/头像/粉丝数；确认后腾讯云后端开始抓取该账号推文，按北京时间 UTC+8 入流；无效链接提示「未识别到推特账号」。</div>
+            <div class="ka-acts"><span class="kbtn ghost">取消</span><span class="kbtn pri">确认添加</span></div>
+            <div class="ka-tip">当前已监控 3 位 KOL · 添加后 4 位</div>
+          </div>
         </div>
 
         <div class="panel">
