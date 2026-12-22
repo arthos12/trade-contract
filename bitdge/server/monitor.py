@@ -300,7 +300,10 @@ def serve():
     host = _CFG.get("api_host", "0.0.0.0")
     port = int(_CFG.get("api_port", 8000))
     log(f"API 启动：http://{host}:{port}（web_dir={'有' if os.path.isdir(web_dir) else '无'}）")
-    uvicorn.run(api.app, host=host, port=port, log_level="warning")
+    # timeout_graceful_shutdown=5：SIGTERM 后 5 秒强关，避免 WS 长连接拖住优雅停机
+    # （不设置时重启会卡到 systemd 超时，API 中断 20-90s，前端显示"API 连接失败"）
+    uvicorn.run(api.app, host=host, port=port, log_level="warning",
+                timeout_graceful_shutdown=5)
 
 
 def main():

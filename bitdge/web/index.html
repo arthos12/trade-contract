@@ -757,10 +757,18 @@ async function refresh(){
     var ai = await fetchJson('/api/ai-insight');
     renderFeed(); renderAi(ai); renderStats(w); renderMiniAlerts(); renderDetailPanes();
     setConn(true);
+    _retryArmed = false;
   } catch (e) {
     setConn(false);
+    // 断线 5 秒后主动重试（不等 30s 轮询），最多连续 3 次后回退到常规轮询
+    if (!_retryArmed){
+      _retryArmed = true; _retryN = (_retryN || 0) + 1;
+      if (_retryN <= 3) setTimeout(refresh, 5000);
+      else _retryN = 0;
+    }
   }
 }
+var _retryArmed = false, _retryN = 0;
 $('read-all').onclick = async function(){
   try {
     await fetch(apiUrl('/api/alerts/read'), { method: 'POST', headers: {'Content-Type':'application/json'}, body: '{}' });

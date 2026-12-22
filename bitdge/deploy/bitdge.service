@@ -11,6 +11,8 @@ ExecStart=/opt/bitdge/venv/bin/python /opt/bitdge/server/monitor.py
 Restart=always
 RestartSec=10
 MemoryMax=512M
+# uvicorn 优雅停机 5s 强关（WS 不断也照杀），整机停机窗口 ≤15s
+TimeoutStopSec=15
 
 [Install]
 WantedBy=multi-user.target
