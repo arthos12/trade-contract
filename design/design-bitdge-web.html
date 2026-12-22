@@ -11,6 +11,7 @@
   --border:#2a3340; --border-soft:#212a36;
   --up:#f43f5e; --up-bg:rgba(244,63,94,.13);
   --down:#10b981; --down-bg:rgba(16,185,129,.13);
+  --danger:#ef4444; --danger-bg:rgba(239,68,68,.14);
   --accent-indigo:#818cf8; --accent-indigo-bg:rgba(129,140,248,.14);
   --accent-amber:#f59e0b; --accent-amber-bg:rgba(245,158,11,.14);
   --accent-sky:#38bdf8; --accent-sky-bg:rgba(56,189,248,.14);
@@ -24,6 +25,7 @@ html[data-theme="light"]{
   --border:#e2e8f0; --border-soft:#eef1f5;
   --up:#e11d48; --up-bg:rgba(225,29,72,.10);
   --down:#059669; --down-bg:rgba(5,150,105,.10);
+  --danger:#dc2626; --danger-bg:rgba(220,38,38,.10);
   --accent-indigo:#6366f1; --accent-indigo-bg:rgba(99,102,241,.10);
   --accent-amber:#d97706; --accent-amber-bg:rgba(217,119,6,.10);
   --accent-sky:#0284c7; --accent-sky-bg:rgba(2,132,199,.10);
@@ -267,7 +269,12 @@ body{font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-se
 .watch-item:last-child{border-bottom:none}
 .watch-item .avatar{width:28px;height:28px;font-size:13px}
 .watch-item .n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
-.watch-item .st{font-size:11px;font-weight:700;color:var(--down);background:var(--down-bg);padding:2px 7px;border-radius:5px}
+.watch-item .st{font-size:11px;font-weight:700;color:var(--accent-indigo);background:var(--accent-indigo-bg);padding:2px 7px;border-radius:5px}
+.watch-item .st.off{color:var(--text-dim);background:var(--bg-elev)}
+/* 名单行内操作：修改 / 删除 */
+.w-acts{display:flex;align-items:center;gap:4px;margin-left:5px;flex-shrink:0}
+.w-act{width:24px;height:24px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:var(--text-secondary);background:var(--bg-elev);border:1px solid var(--border);cursor:pointer}
+.w-act.danger{color:var(--danger);background:var(--danger-bg);border-color:transparent}
 .ai-mini{font-size:13px;line-height:1.7;color:var(--text-secondary)}
 .ai-mini b{color:var(--accent-violet)}
 .ai-mini .hl{color:var(--up);font-weight:700}
@@ -300,13 +307,35 @@ body{font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-se
 .kol-add .kbtn.ghost{background:var(--bg-elev);color:var(--text-secondary);border:1px solid var(--border)}
 .kol-add .kbtn.pri{background:var(--grad-brand);color:#fff}
 .kol-add .ka-tip{font-size:11px;color:var(--text-dim);text-align:center;margin-top:7px}
+/* 名单：修改表单 & 删除确认 */
+.kol-add .ka-sub{font-size:11.5px;font-weight:700;color:var(--text-secondary);margin:8px 0 5px}
+.kol-add .ka-sub em{font-style:normal;font-weight:500;color:var(--text-dim);margin-left:4px}
+.kol-add .ka-fld + .ka-fld{margin-top:7px}
+.kol-add .ka-sw{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;color:var(--text-secondary);background:var(--bg-elev);border-radius:9px;padding:8px 10px;margin:9px 0}
+.toggle{width:34px;height:20px;border-radius:99px;background:var(--border);position:relative;margin-left:auto;flex-shrink:0}
+.toggle.on{background:var(--accent-indigo)}
+.toggle::after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:99px;background:#fff}
+.toggle.on::after{left:16px}
+.kol-add .kbtn.danger{background:var(--danger);color:#fff}
+.kol-edit{border-top-style:solid}
+.kol-edit .ka-hd{color:var(--text-primary)}
+.kol-del{margin-top:10px;border-top:1px dashed var(--border);padding-top:10px}
+.kol-del .kd-hd{font-size:12.5px;font-weight:800;color:var(--danger);display:flex;align-items:center;gap:6px;margin-bottom:7px}
+.kol-del .kd-hd small{font-weight:500;color:var(--text-dim);font-size:11.5px;margin-left:auto}
+.kol-del .kd-body{font-size:11.5px;line-height:1.6;color:var(--text-secondary);background:var(--danger-bg);border-radius:9px;padding:8px 9px;margin-bottom:8px}
+.kol-del .kd-body b{color:var(--text-primary)}
+.kol-del .kd-acts{display:flex;gap:7px}
+.kol-del .kbtn{flex:1;text-align:center;padding:7px 0;border-radius:8px;font-size:12.5px;font-weight:800;cursor:pointer}
+.kol-del .kbtn.ghost{background:var(--bg-elev);color:var(--text-secondary);border:1px solid var(--border)}
+.kol-del .kbtn.danger{background:var(--danger);color:#fff}
+.kol-del .kd-tip{font-size:11px;color:var(--text-dim);text-align:center;margin-top:7px}
 </style>
 </head>
 <body>
 
 <div class="spec-strip">
   <b>Bitdge 监控 · 电脑网页（bitdge.com）</b>
-  <span>v1.1 · 2026-12-23 · 桌面三栏布局 · 与安卓 App 同源数据 · 全站时间统一北京时间 UTC+8（精确到分钟）</span>
+  <span>v1.2 · 2026-12-23 · 桌面三栏布局 · 与安卓 App 同源数据 · KOL 名单支持添加 / 修改 / 删除 · 全站时间统一北京时间 UTC+8（精确到分钟）</span>
   <button class="theme-btn" onclick="toggleTheme()">切换主题</button>
 </div>
 
@@ -541,13 +570,14 @@ body{font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-se
         </div>
 
         <!-- 切换态④：名单 -->
-        <div class="panel">
-          <h4>👀 正在监控 <span class="badge" style="background:var(--down-bg);color:var(--down)">5 个</span><button class="h-add">＋ 添加</button></h4>
-          <div class="watch-item"><div class="avatar av-sky">M</div><span class="n">@ether_monk</span><span class="st">监控中</span></div>
-          <div class="watch-item"><div class="avatar av-amber">猫</div><span class="n">@397397 镭射猫</span><span class="st">监控中</span></div>
+        <div class="panel" id="wl-panel">
+          <h4>👀 正在监控 <span class="badge" style="background:var(--accent-indigo-bg);color:var(--accent-indigo)">5 个</span><button class="h-add">＋ 添加</button></h4>
+          <div style="font-size:11px;color:var(--text-dim);margin:-3px 0 5px">✎ 修改 · ✕ 删除（仅推特 KOL 行）</div>
+          <div class="watch-item"><div class="avatar av-sky">M</div><span class="n">@ether_monk</span><span class="st">监控中</span><span class="w-acts"><span class="w-act" title="修改">✎</span><span class="w-act danger" title="删除">✕</span></span></div>
+          <div class="watch-item"><div class="avatar av-amber">猫</div><span class="n">@397397 镭射猫</span><span class="st">监控中</span><span class="w-acts"><span class="w-act" title="修改">✎</span><span class="w-act danger" title="删除">✕</span></span></div>
           <div class="watch-item"><div class="avatar av-indigo">憨</div><span class="n">憨巴小龙 0x8e09…</span><span class="st">监控中</span></div>
           <div class="watch-item"><div class="avatar av-amber">0x</div><span class="n">链上猎手 0x4b21…</span><span class="st">监控中</span></div>
-          <div class="watch-item"><div class="avatar av-violet">A</div><span class="n">@ali_charts · 已暂停</span><span class="st" style="background:var(--bg-elev);color:var(--text-dim)">已暂停</span></div>
+          <div class="watch-item"><div class="avatar av-violet">A</div><span class="n">@ali_charts</span><span class="st off">已暂停</span><span class="w-acts"><span class="w-act" title="修改">✎</span><span class="w-act danger" title="删除">✕</span></span></div>
           <div class="kol-add">
             <div class="ka-hd">＋ 添加推特 KOL <small>粘贴主页链接即自动识别</small></div>
             <div class="ka-fld"><span>🔗</span><input value="https://x.com/cryptoyoda" readonly><span class="ok">✓ 已识别</span></div>
@@ -555,6 +585,24 @@ body{font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-se
             <div class="ka-note">自动读取昵称/头像/粉丝数；确认后腾讯云后端开始抓取该账号推文，按北京时间 UTC+8 入流；无效链接提示「未识别到推特账号」。</div>
             <div class="ka-acts"><span class="kbtn ghost">取消</span><span class="kbtn pri">确认添加</span></div>
             <div class="ka-tip">当前已监控 3 位 KOL · 添加后 4 位</div>
+          </div>
+          <div class="kol-add kol-edit">
+            <div class="ka-hd">✎ 修改推特 KOL <small>当前 @ether_monk</small></div>
+            <div class="ka-sub">备注名<em>仅本地显示，不改推特昵称</em></div>
+            <div class="ka-fld"><span>🏷</span><input value="Ether Monk"></div>
+            <div class="ka-sub">推特主页链接 / @handle</div>
+            <div class="ka-fld"><span>🔗</span><input value="https://x.com/ether_monk"><span class="ok">✓ 已识别</span></div>
+            <div class="ka-recog"><div class="avatar av-sky">M</div><div><div class="n">Ether Monk ✓</div><div class="d">@ether_monk · 12.4K 粉丝</div></div></div>
+            <div class="ka-note">改链接将重新识别账号：旧账号停止抓取、新账号推文入流；只改备注名不影响抓取；历史推文与告警保留。无效链接 422「未识别到推特账号」，重复 409「已在监控名单中」。</div>
+            <div class="ka-sw">启用监控<span class="toggle on"></span></div>
+            <div class="ka-acts"><span class="kbtn ghost">取消</span><span class="kbtn pri">保存修改</span></div>
+            <div class="ka-tip">修改即时生效 · 成功后 toast「已保存修改」</div>
+          </div>
+          <div class="kol-del">
+            <div class="kd-hd">✕ 删除确认 <small>当前 @ether_monk</small></div>
+            <div class="kd-body">确定删除 <b>@ether_monk</b>（Ether Monk）？删除后立即停止抓取其新推文与新告警；<b>已产生的动态流与告警保留</b>，不可恢复。</div>
+            <div class="kd-acts"><span class="kbtn ghost">取消</span><span class="kbtn danger">确认删除</span></div>
+            <div class="kd-tip">删除后监控 KOL 3 → 2 位 · 名单 5 → 4</div>
           </div>
         </div>
 
@@ -685,6 +733,7 @@ body{font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-se
   <b>时间口径（红线）</b>：全站统一<b>北京时间 UTC+8</b>，精确到分钟（<code>YYYY-MM-DD HH:MM</code> 或列表简写 <code>MM-DD HH:MM</code>），不使用「X 分钟前/小时前」相对时间。推文时间取推特原文 <code>created_at</code> 转 UTC+8（<b>非抓取/入库时间</b>），在卡片右上角展示并带 title 说明；开单与交易记录取 Hyperliquid 链上成交时间；告警取触发时间。接口下发 ISO8601 带 <code>+08:00</code> 偏移量，前端固定按 UTC+8 渲染到分钟。<br>
   <b>配色口径</b>：红涨绿跌（开多/盈利红 <code>--up</code>、开空/亏损绿 <code>--down</code>）；来源 tag 中性（推特天蓝/合约靛蓝），强平价用琥珀警示，信号色仅语义强调。全 token 化，明暗双主题。<br>
   <b>后端分工</b>：监控程序（抓推特 + Hyperliquid 开单）+ 转发程序（推 App/网页）在腾讯云；前端只消费 <code>/api/feed</code> <code>/api/alerts</code> <code>/api/watchlist</code>。口径类决策归用户。<br>
+  <b>名单 CRUD（新增 / 修改 / 删除）</b>：右栏「名单」态推特 KOL 行内常驻 <b>✎ 修改</b>（<code>.w-act</code>）与 <b>✕ 删除</b>（<code>.w-act.danger</code>，危险色 <code>--danger</code>）；交易员行本次只读。修改：点 ✎ 展开「修改推特 KOL」表单（备注名仅本地显示 + 主页链接/@handle + 启用监控开关），保存调 <code>PATCH</code>；改链接重新识别，旧账号停抓、新账号入流，历史推文与告警保留；重复 409「已在监控名单中」。删除：点 ✕ 弹出内联二次确认（停止抓取、历史保留、不可恢复），确认调 <code>DELETE</code>，移除该行、监控 KOL 3→2、名单 5→4，toast「已删除 @handle」；空名单显示「暂无监控 KOL，点右上角＋添加」。接口：新增 <code>POST /api/watchlist {type:"kol",url}</code>、修改 <code>PATCH /api/watchlist/{id} {alias?,url?,enabled?}</code>、删除 <code>DELETE /api/watchlist/{id}</code>；无效链接 422、不存在 404。成功 toast：「已保存修改」/「已删除 @handle」。<br>
   <b>数据自洽红线（示意数值已校准）</b>：与原「合约监控」独立页同源同数：ROE = uPnL ÷ 保证金；账户权益 = 可用保证金 + 总持仓价值（$923,736 + $2,918,420 = $3,842,156）；方向偏向按持仓价值汇总（多 $2.64M=90.5% / 空 $0.28M=9.5%）；杠杆率 = 总持仓价值 ÷ 保证金 = 3.16x；未实现盈亏 = 持仓表 uPnL 之和 = +$344,820。BTC 多单：$94,280 / $103,420 / 4x / 仓位 $1,240,500 / 保证金 $310,125 / uPnL +$118,420 / ROE +38.18% / 强平 $78,150；链上猎手 ETH 空单：$3,865→$4,620 / 4x / uPnL −$13,320 / ROE −78.1% / 强平 $4,820（距 4.3%）。周期 pill 只驱动业绩/权益曲线/交易记录，方向偏向为当前持仓时点快照；“已暂停”KOL 标灰但仍计入“正在监控”。<br>
   <b>LOGO</b>：与 App 同源 <code>docs/assets/bitdge-logo.svg</code>（温润暖色渐变圆角方底 + 双流汇聚光点图形：KOL 内容流与合约开单流汇成可执行信号，柔和流体光感，与 App 同源）；侧栏显示 26×26。<br>
   <b>分工边界</b>：我只出设计稿+规格；网页前端、安卓 APK、腾讯云监控/转发程序由其他 BOT 实现。
