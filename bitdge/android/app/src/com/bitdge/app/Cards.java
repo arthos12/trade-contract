@@ -128,6 +128,7 @@ public class Cards {
 
         // 中文翻译（非中文推文由服务端翻译，展示为中文）
         String zh = c.optString("text_zh", "");
+        if ("null".equals(zh)) zh = "";   // Android org.json: JSON null -> "null" 字符串，需过滤
         if (!zh.isEmpty()) {
             TextView zt = tv("译  " + zh, 13.5f, t.c(R.color.text_translate), Typeface.NORMAL);
             zt.setLineSpacing(0, 1.4f);
