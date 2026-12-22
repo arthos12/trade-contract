@@ -1,6 +1,8 @@
 package com.bitdge.app;
 
 import android.content.Context;
+
+import org.json.JSONObject;
 import android.content.res.Resources;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
@@ -70,6 +72,28 @@ public class Theme {
         if (d < 3600) return d / 60 + " 分钟前";
         if (d < 86400) return d / 3600 + " 小时前";
         return d / 86400 + " 天前";
+    }
+
+    /** 红线 4.1：全站北京时间 UTC+8 精确到分钟，禁相对时间。 */
+    public static String fmtTime(long tsSec) {
+        try {
+            java.text.SimpleDateFormat f =
+                    new java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.US);
+            f.setTimeZone(java.util.TimeZone.getTimeZone("GMT+8"));
+            return f.format(new java.util.Date(tsSec * 1000L));
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    /** 卡片时间：优先用服务端 time 字段（ISO8601 +08:00），截取到分钟。 */
+    public static String cardTime(JSONObject c) {
+        String t = c != null ? c.optString("time", "") : "";
+        if (!t.isEmpty()) {
+            // "2026-12-23 00:16+08:00" -> "12-23 00:16"
+            return t.length() >= 16 ? t.substring(5, 16) : t;
+        }
+        return fmtTime(c != null ? c.optLong("ts", 0) : 0);
     }
 
     public static String fmtPrice(double v) {

@@ -77,7 +77,7 @@ def _next_id(prefix):
 
 
 def _ensure_ids():
-    """启动时给名单项补稳定 id（PATCH/DELETE /api/watchlist/{id} 依赖），有变化即落盘。"""
+    """启动时给名单项补稳定 id（历史名单接口使用；当前名单只读、不再对外暴露写接口）。"""
     changed = False
     for grp, pfx in (("traders", "t"), ("twitter_accounts", "k")):
         for item in _CFG.get(grp) or []:

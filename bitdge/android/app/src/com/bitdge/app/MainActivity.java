@@ -177,17 +177,20 @@ public class MainActivity extends Activity {
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
 
-        // 顶栏
+        // 顶栏：极简，不放 LOGO / LIVE / 字标，只留铃铛（需求 v1.2 §2.1 ① / §3.7）
         LinearLayout top = w.h();
-        top.setPadding((int) t.dp(16), (int) t.dp(12), (int) t.dp(16), (int) t.dp(10));
-        top.addView(w.brand());
-        LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(-2, -2, 1f);
-        llp.gravity = Gravity.CENTER_VERTICAL;
-        View live = w.live();
-        live.setLayoutParams(llp);
-        ((TextView) live).setGravity(Gravity.RIGHT);
-        top.addView(live);
+        top.setPadding((int) t.dp(16), (int) t.dp(12), (int) t.dp(16), (int) t.dp(6));
+        TextView spacer = w.tv("", 1, t.c(R.color.text_primary), Typeface.NORMAL);
+        top.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1f));
+        top.addView(bellBtn());
         page.addView(top);
+
+        // 北京时间标头
+        TextView timeBar = w.tv("北京时间 UTC+8 · 推文 = 原文发布时间", 12, t.c(R.color.text_dim), Typeface.NORMAL);
+        LinearLayout.LayoutParams tbl = new LinearLayout.LayoutParams(-1, -2);
+        tbl.setMargins((int) t.dp(16), 0, (int) t.dp(16), (int) t.dp(4));
+        timeBar.setLayoutParams(tbl);
+        page.addView(timeBar);
 
         // 筛选条
         LinearLayout filters = w.h();
@@ -284,7 +287,15 @@ public class MainActivity extends Activity {
         }
     }
 
-    // ---------------------------------------------------------------- 屏2 监控对象
+    // ---------------------------------------------------------------- 屏2 监控（名单只读）
+
+    /** 铃铛按钮：未读角标，点击进告警页。 */
+    private View bellBtn() {
+        TextView bell = w.tv(unread > 0 ? "\uD83D\uDD14 " + unread : "\uD83D\uDD14", 19,
+                t.c(R.color.text_secondary), Typeface.NORMAL);
+        bell.setOnClickListener(v -> showTab(2));
+        return bell;
+    }
 
     private View buildMonitorPage() {
         LinearLayout page = new LinearLayout(this);
@@ -292,38 +303,48 @@ public class MainActivity extends Activity {
 
         LinearLayout top = w.h();
         top.setPadding((int) t.dp(16), (int) t.dp(12), (int) t.dp(16), (int) t.dp(10));
-        top.addView(w.tv("监控对象", 19, t.c(R.color.text_primary), Typeface.BOLD));
+        top.addView(w.tv("\u76d1\u63a7\u5bf9\u8c61", 19, t.c(R.color.text_primary), Typeface.BOLD));
         page.addView(top);
 
         ScrollView sv = new ScrollView(this);
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding((int) t.dp(14), 0, (int) t.dp(14), (int) t.dp(20));
-        body.addView(w.pageHeader("我的监控", "指定 KOL 推特 + Hyperliquid 交易员开单"));
+        body.addView(w.pageHeader("\u6211\u7684\u76d1\u63a7", "\u6307\u5b9a KOL \u63a8\u7279 + Hyperliquid \u4ea4\u6613\u5458\u5f00\u5355"));
         View g1 = new View(this);
         body.addView(g1, new LinearLayout.LayoutParams(1, (int) t.dp(12)));
 
         JSONArray kols = watchlist.optJSONArray("kols");
         JSONArray traders = watchlist.optJSONArray("traders");
-        body.addView(w.groupTitle("🐦", "推特 KOL", kols != null ? kols.length() : 0));
+
+        // KOL 分组头（只读，无添加入口）
+        body.addView(w.groupTitle("\uD83D\uDC26", "\u63a8\u7279 KOL", kols != null ? kols.length() : 0));
         View g2 = new View(this);
         body.addView(g2, new LinearLayout.LayoutParams(1, (int) t.dp(8)));
-        if (kols != null) for (int i = 0; i < kols.length(); i++)
-            body.addView(monitorItem(kols.optJSONObject(i), true));
-        if (kols == null || kols.length() == 0)
-            body.addView(w.aiBar("暂无监控 KOL，点上方＋添加"));
+
+        if (kols == null || kols.length() == 0) {
+            TextView empty = w.tv("\u6682\u65e0\u76d1\u63a7 KOL", 13, t.c(R.color.text_dim), Typeface.NORMAL);
+            LinearLayout.LayoutParams elp = new LinearLayout.LayoutParams(-1, -2);
+            elp.setMargins(0, (int) t.dp(4), 0, (int) t.dp(8));
+            empty.setLayoutParams(elp);
+            body.addView(empty);
+        } else {
+            for (int i = 0; i < kols.length(); i++)
+                body.addView(monitorItem(kols.optJSONObject(i), true));
+        }
+
         View g3 = new View(this);
         body.addView(g3, new LinearLayout.LayoutParams(1, (int) t.dp(14)));
-        body.addView(w.groupTitle("📈", "合约交易员", traders != null ? traders.length() : 0));
+        body.addView(w.groupTitle("\uD83D\uDCC8", "\u5408\u7ea6\u4ea4\u6613\u5458", traders != null ? traders.length() : 0));
         View g4 = new View(this);
         body.addView(g4, new LinearLayout.LayoutParams(1, (int) t.dp(8)));
         if (traders != null) for (int i = 0; i < traders.length(); i++)
             body.addView(monitorItem(traders.optJSONObject(i), false));
 
-        LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(-1, -2);
-        alp.setMargins(0, (int) t.dp(14), 0, 0);
-        LinearLayout hint = w.aiBar("名单由服务端统一管理（后台增删改），App 只读展示。");
-        hint.setLayoutParams(alp);
+        LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(-1, -2);
+        hlp.setMargins(0, (int) t.dp(14), 0, 0);
+        LinearLayout hint = w.aiBar("\u540d\u5355\u7531\u7ba1\u7406\u5458\u5728\u540e\u53f0\u7edf\u4e00\u7ef4\u62a4\uff0cApp \u7aef\u4ec5\u67e5\u770b\uff1b\u4e0d\u652f\u6301\u6dfb\u52a0 / \u4fee\u6539 / \u5220\u9664\u3002");
+        hint.setLayoutParams(hlp);
         body.addView(hint);
 
         sv.addView(body);
@@ -352,148 +373,34 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(0, -2, 1f);
         ilp.setMargins((int) t.dp(10), 0, (int) t.dp(8), 0);
         info.setLayoutParams(ilp);
-        TextView n = w.tv(name, 15, t.c(R.color.text_primary), Typeface.BOLD);
+        String display = isKol && !it.optString("alias", "").isEmpty()
+                ? it.optString("alias") : name;
+        TextView n = w.tv(display, 15, t.c(R.color.text_primary), Typeface.BOLD);
         n.setSingleLine(true);
         info.addView(n);
         String desc = isKol
                 ? "@" + it.optString("screen_name", "")
-                : Theme.shortAddr(it.optString("address", "")) + " · " + it.optString("platform", "");
-        if (isKol && it.optInt("n_tracked", 0) > 0) desc += " · 在档 " + it.optInt("n_tracked") + " 条";
-        if (!isKol && it.optInt("n_positions", 0) > 0) desc += " · 持仓 " + it.optInt("n_positions") + " 个";
+                : Theme.shortAddr(it.optString("address", "")) + " \u00b7 " + it.optString("platform", "");
+        if (isKol && it.optInt("n_tracked", 0) > 0) desc += " \u00b7 \u5728\u6863 " + it.optInt("n_tracked") + " \u6761";
+        if (!isKol && it.optInt("n_positions", 0) > 0) desc += " \u00b7 \u6301\u4ed3 " + it.optInt("n_positions") + " \u4e2a";
         TextView d = w.tv(desc, 12, t.c(R.color.text_dim), Typeface.NORMAL);
         d.setSingleLine(true);
         info.addView(d);
         row.addView(info);
 
         boolean on = it.optBoolean("enabled", true);
-        TextView st = w.tv(on ? "监控中" : "已暂停", 11.5f,
-                on ? t.c(R.color.down) : t.c(R.color.text_dim), Typeface.BOLD);
-        st.setBackground(t.rounded(on ? t.c(R.color.down_bg) : t.c(R.color.bg_elev), 6f));
+        // 监控中 = 靛蓝（v1.2 红线），已暂停 = 灰
+        TextView st = w.tv(on ? "\u76d1\u63a7\u4e2d" : "\u5df2\u6682\u505c", 11.5f,
+                on ? t.c(R.color.indigo) : t.c(R.color.text_dim), Typeface.BOLD);
+        st.setBackground(t.rounded(on ? t.c(R.color.indigo_bg) : t.c(R.color.bg_elev), 6f));
         st.setPadding((int) t.dp(8), (int) t.dp(3), (int) t.dp(8), (int) t.dp(3));
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-2, -2);
+        slp.setMargins(0, 0, (int) t.dp(6), 0);
+        st.setLayoutParams(slp);
         row.addView(st);
 
-        // KOL 名单管理暂收后台（服务端 API 保留）：行内不渲染 ✎/✕，见 showKolAddSheet 等（停用保留）
+        // 名单只读：不提供行内修改 / 删除操作
         return row;
-    }
-
-    /** 27×27 行内操作按钮（✎/✕）。 */
-    private TextView kolOpBtn(String label, int colorNormal, int colorText) {
-        TextView b = w.tv(label, 13, t.c(colorText), Typeface.BOLD);
-        b.setGravity(Gravity.CENTER);
-        b.setBackground(t.roundedStroke(t.c(R.color.bg_elev), t.c(R.color.border), 6f, 1f));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams((int) t.dp(27), (int) t.dp(27));
-        lp.setMargins((int) t.dp(6), 0, 0, 0);
-        b.setLayoutParams(lp);
-        return b;
-    }
-
-    private void toast(String msg) {
-        android.widget.Toast.makeText(this, msg, android.widget.Toast.LENGTH_SHORT).show();
-    }
-
-    private String kolErrText(Exception e) {
-        String m = e == null ? "" : String.valueOf(e.getMessage());
-        if ("kol_not_found".equals(m)) return "未识别到推特账号";
-        if ("already_watching".equals(m)) return "已在监控名单中";
-        if ("not_found".equals(m)) return "条目不存在";
-        return "操作失败，请重试";
-    }
-
-    /** 添加 KOL 底部弹层（②-e）。 */
-    private void showKolAddSheet() {
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding((int) t.dp(18), (int) t.dp(16), (int) t.dp(18), (int) t.dp(6));
-        box.addView(w.tv("添加推特 KOL", 16, t.c(R.color.text_primary), Typeface.BOLD));
-        android.widget.EditText url = kolInput("推特主页链接或 @handle");
-        box.addView(url);
-        android.widget.CheckBox en = new android.widget.CheckBox(this);
-        en.setText("立即开始监控");
-        en.setTextColor(t.c(R.color.text_secondary));
-        en.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        en.setChecked(true);
-        box.addView(en);
-        android.app.AlertDialog dlg = new android.app.AlertDialog.Builder(this)
-                .setView(box)
-                .setNegativeButton("取消", null)
-                .setPositiveButton("添加", null)
-                .create();
-        dlg.setOnShowListener(d -> dlg.getButton(android.app.AlertDialog.BUTTON_POSITIVE)
-                .setOnClickListener(v -> new Thread(() -> {
-                    try {
-                        JSONObject r = api.addKol(url.getText().toString().trim());
-                        String id = r.optJSONObject("entry") != null ? r.optJSONObject("entry").optString("id") : "";
-                        if (!en.isChecked() && !id.isEmpty())
-                            api.patchKol(id, null, null, false);
-                        runOnUiThread(() -> { toast("已添加，开始监控"); dlg.dismiss(); refresh(); });
-                    } catch (Exception ex) {
-                        runOnUiThread(() -> toast(kolErrText(ex)));
-                    }
-                }).start()));
-        dlg.show();
-    }
-
-    /** 修改 KOL 底部弹层（②-f）。 */
-    private void showKolEditSheet(JSONObject k) {
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding((int) t.dp(18), (int) t.dp(16), (int) t.dp(18), (int) t.dp(6));
-        box.addView(w.tv("修改 @" + k.optString("screen_name", ""), 16, t.c(R.color.text_primary), Typeface.BOLD));
-        box.addView(w.tv("备注名（仅本地显示）", 12, t.c(R.color.text_secondary), Typeface.BOLD));
-        android.widget.EditText alias = kolInput(k.optString("alias", k.optString("name", "")));
-        box.addView(alias);
-        box.addView(w.tv("主页链接 / @handle（改后旧账号停抓）", 12, t.c(R.color.text_secondary), Typeface.BOLD));
-        android.widget.EditText url = kolInput("https://x.com/" + k.optString("screen_name", ""));
-        box.addView(url);
-        android.widget.CheckBox en = new android.widget.CheckBox(this);
-        en.setText("启用监控");
-        en.setTextColor(t.c(R.color.text_secondary));
-        en.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        en.setChecked(k.optBoolean("enabled", true));
-        box.addView(en);
-        android.app.AlertDialog dlg = new android.app.AlertDialog.Builder(this)
-                .setView(box)
-                .setNegativeButton("取消", null)
-                .setPositiveButton("保存修改", null)
-                .create();
-        dlg.setOnShowListener(d -> dlg.getButton(android.app.AlertDialog.BUTTON_POSITIVE)
-                .setOnClickListener(v -> new Thread(() -> {
-                    try {
-                        api.patchKol(k.optString("id"), alias.getText().toString().trim(),
-                                url.getText().toString().trim(), en.isChecked());
-                        runOnUiThread(() -> { toast("已保存修改"); dlg.dismiss(); refresh(); });
-                    } catch (Exception ex) {
-                        runOnUiThread(() -> toast(kolErrText(ex)));
-                    }
-                }).start()));
-        dlg.show();
-    }
-
-    /** 删除 KOL 二次确认（②-g）。 */
-    private void confirmKolDelete(JSONObject k) {
-        new android.app.AlertDialog.Builder(this)
-                .setTitle("删除 @" + k.optString("screen_name", "") + "？")
-                .setMessage("将立即停止抓取其新推文与新告警；历史动态与告警记录保留；此操作不可恢复。")
-                .setNegativeButton("取消", null)
-                .setPositiveButton("确认删除", (d, w2) -> new Thread(() -> {
-                    try {
-                        api.deleteKol(k.optString("id"));
-                        runOnUiThread(() -> { toast("已删除 @" + k.optString("screen_name", "")); refresh(); });
-                    } catch (Exception ex) {
-                        runOnUiThread(() -> toast(kolErrText(ex)));
-                    }
-                }).start())
-                .show();
-    }
-
-    private android.widget.EditText kolInput(String hint) {
-        android.widget.EditText e = new android.widget.EditText(this);
-        e.setHint(hint);
-        e.setTextColor(t.c(R.color.text_primary));
-        e.setHintTextColor(t.c(R.color.text_dim));
-        e.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
-        e.setSingleLine(true);
-        return e;
     }
 
     // ---------------------------------------------------------------- 屏3 告警
@@ -571,7 +478,7 @@ public class MainActivity extends Activity {
             m.setLineSpacing(0, 1.4f);
             c.addView(m);
         }
-        TextView time = w.tv(Theme.timeAgo(a.optLong("ts", 0)), 11.5f, t.c(R.color.text_dim), Typeface.NORMAL);
+        TextView time = w.tv(Theme.cardTime(a), 11.5f, t.c(R.color.text_dim), Typeface.NORMAL);
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-2, -2);
         tlp.setMargins(0, (int) t.dp(5), 0, 0);
         time.setLayoutParams(tlp);

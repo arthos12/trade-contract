@@ -83,15 +83,6 @@ public class Cards {
 
     // ---------------------------------------------------------------- 推文卡
 
-    /** 推文发布时间统一显示北京时间（UTC+8）MM-dd HH:mm */
-    private static String fmtBeijing(long tsSec) {
-        if (tsSec <= 0) return "";
-        java.text.SimpleDateFormat f =
-                new java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.CHINA);
-        f.setTimeZone(java.util.TimeZone.getTimeZone("Asia/Shanghai"));
-        return f.format(new java.util.Date(tsSec * 1000L));
-    }
-
     public View tweetCard(final JSONObject c) {
         final LinearLayout card = cardShell();
 
@@ -108,8 +99,8 @@ public class Cards {
         TextView nt = tv(n, 15, t.c(R.color.text_primary), Typeface.BOLD);
         nt.setSingleLine(true); nt.setEllipsize(TextUtils.TruncateAt.END);
         who.addView(nt);
-        TextView sub = tv("@" + c.optString("screen_name", "") + " · 北京 " +
-                fmtBeijing(c.optLong("created_at", c.optLong("ts", 0))), 12, t.c(R.color.text_dim), Typeface.NORMAL);
+        TextView sub = tv("@" + c.optString("screen_name", "") + " · " +
+                Theme.cardTime(c), 12, t.c(R.color.text_dim), Typeface.NORMAL);
         sub.setSingleLine(true);
         who.addView(sub);
         hd.addView(who);
@@ -125,7 +116,20 @@ public class Cards {
         t.tweetText(body, c.optString("text", ""));
         card.addView(body);
 
-        // 中文翻译（非中文推文由服务端翻译，美股/英文等内容展示为中文）
+        // AI 中文要点（外文推文必配；服务端生成后下发）
+        String aiSummary = c.optString("ai_summary", "");
+        if (!aiSummary.isEmpty()) {
+            TextView ai = tv("🤖 " + aiSummary, 12.5f, t.c(R.color.violet), Typeface.NORMAL);
+            ai.setLineSpacing(0, 1.4f);
+            ai.setBackground(t.rounded(t.c(R.color.violet_bg), 8f));
+            LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(-1, -2);
+            alp.setMargins(0, (int) t.dp(8), 0, 0);
+            ai.setLayoutParams(alp);
+            ai.setPadding((int) t.dp(10), (int) t.dp(7), (int) t.dp(10), (int) t.dp(7));
+            card.addView(ai);
+        }
+
+        // 中文翻译（非中文推文由服务端翻译，展示为中文）
         String zh = c.optString("text_zh", "");
         if (!zh.isEmpty()) {
             TextView zt = tv("译  " + zh, 13.5f, t.c(R.color.text_secondary), Typeface.NORMAL);
@@ -192,7 +196,7 @@ public class Cards {
         nt.setSingleLine(true);
         who.addView(nt);
         TextView sub = tv(Theme.shortAddr(c.optString("address", "")) + " · " +
-                Theme.timeAgo(c.optLong("ts", 0)), 12, t.c(R.color.text_dim), Typeface.NORMAL);
+                Theme.cardTime(c), 12, t.c(R.color.text_dim), Typeface.NORMAL);
         sub.setSingleLine(true);
         who.addView(sub);
         hd.addView(who);

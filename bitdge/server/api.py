@@ -7,7 +7,7 @@ REST（前端只消费这些，见设计交接文档）：
   GET  /api/feed         动态流卡片（?type=all|tweet|trade&high=1&source=&limit=）
   GET  /api/alerts       告警列表（?unread=1）
   POST /api/alerts/read  标记全部已读（body: {"until_id": n}）
-  GET  /api/watchlist    监控对象（推特 KOL + 合约交易员，含实时状态）
+  GET  /api/watchlist    监控对象（只读；推特 KOL + 合约交易员，含实时状态）
   GET  /api/ai-insight   AI 聚合摘要（实时计算）
   GET  /api/events       原始事件增量（?since_id=，供 App 轮询同步）
 
@@ -15,6 +15,7 @@ WS：
   /ws                    新事件实时广播（安卓 App / 网页端直连）
 
 安全：本进程只读密钥用于外发推送；任何接口不得返回 config 里的密钥字段。
+名单只读：不提供 POST / PATCH / DELETE /api/watchlist（名单由管理员在服务端配置维护）。
 """
 
 import asyncio
@@ -24,10 +25,8 @@ import time
 
 from fastapi import FastAPI, Query, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
 
 import analysis
-import monitor
 import store
 
 app = FastAPI(title="Bitdge", version="1.0.0")
@@ -235,92 +234,7 @@ def alerts_read(body: dict = None):
     return {"ok": True, "last_read_alert_id": until}
 
 
-# ------------------------------------------------------------------ 名单管理（需求 3.2.1 / §5 接口契约）
-
-from pydantic import BaseModel
-from fastapi import Response
-
-
-class KolAddIn(BaseModel):
-    type: str = "kol"
-    url: str = ""
-    enabled: bool | None = None
-
-
-class KolPatchIn(BaseModel):
-    alias: str | None = None
-    url: str | None = None
-    enabled: bool | None = None
-
-
-class KolIdentifyIn(BaseModel):
-    url: str = ""
-
-
-@app.exception_handler(monitor.ManageError)
-async def _manage_err(req, exc):
-    return JSONResponse({"error": exc.code}, status_code=exc.status)
-
-
-def _kol_entry(a, st):
-    """名单条目统一对外结构（GET/POST/PATCH 共用）。"""
-    return {
-        "id": a.get("id") or "",
-        "alias": a.get("name") or a.get("screen_name") or "",
-        "handle": a.get("screen_name") or "",
-        "name": a.get("name") or a.get("screen_name") or "",
-        "screen_name": a.get("screen_name") or "",
-        "avatar": a.get("avatar") or "",
-        "followers": a.get("followers") or 0,
-        "enabled": bool(a.get("enabled", True)),
-        "status": "监控中" if a.get("enabled", True) else "已暂停",
-        "online": bool(st.get("last_scan")),
-        "last_scan": st.get("last_scan") or 0,
-        "n_tracked": st.get("n_tracked", 0),
-        "channel": st.get("channel") or "",
-    }
-
-
-@app.post("/api/kols/identify")
-def kols_identify(body: KolIdentifyIn):
-    """识别推特账号（添加/改链接前的预览，无副作用）。422 kol_not_found。"""
-    from collectors import twitter as TW
-    sn = TW.parse_handle(body.url)
-    if not sn:
-        raise monitor.ManageError(422, "kol_not_found")
-    try:
-        return {"ok": True, "profile": TW.probe_account(sn, _CFG)}
-    except Exception:
-        raise monitor.ManageError(422, "kol_not_found")
-
-
-@app.post("/api/watchlist")
-def watchlist_add(body: KolAddIn):
-    if body.type != "kol":
-        return JSONResponse({"error": "unsupported_type"}, status_code=422)
-    entry = monitor.add_kol(body.url, enabled=body.enabled)
-    st = (_STATE.get("twitter") or {}).get(entry.get("name") or "") or {}
-    return {"ok": True, "entry": _kol_entry(entry, st)}
-
-
-@app.patch("/api/watchlist/{kid}")
-def watchlist_patch(kid: str, body: KolPatchIn):
-    entry = monitor.update_kol(kid, alias=body.alias, url=body.url, enabled=body.enabled)
-    st = (_STATE.get("twitter") or {}).get(entry.get("name") or "") or {}
-    return {"ok": True, "entry": _kol_entry(entry, st)}
-
-
-@app.delete("/api/watchlist/{kid}")
-def watchlist_del(kid: str):
-    monitor.remove_kol(kid)
-    return Response(status_code=204)
-
-
-@app.delete("/api/watchlist/traders/{name}")
-def watchlist_del_trader(name: str):
-    monitor.remove_trader(name)
-    return Response(status_code=204)
-
+# ------------------------------------------------------------------ 监控名单（只读）
 
 @app.get("/api/watchlist")
 def watchlist():
