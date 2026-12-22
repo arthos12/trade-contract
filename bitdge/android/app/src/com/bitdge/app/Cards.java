@@ -456,15 +456,17 @@ public class Cards {
         return u.isEmpty() ? "https://x.com" : u;
     }
 
-    /** 图片 App 内全屏放大（点任意处关闭）。 */
+    /** 图片 App 内全屏放大（捏合缩放/双击放大/拖动，单击关闭）。 */
     private void showImageZoom(String url) {
         final android.app.Dialog d = new android.app.Dialog(
                 ctx, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
-        android.widget.ImageView iv = new android.widget.ImageView(ctx);
-        iv.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+        final ZoomView iv = new ZoomView(ctx);
         d.setContentView(iv);
-        iv.setOnClickListener(v -> d.dismiss());
-        Img.load(iv, url);
+        iv.setOnTapClose(d::dismiss);
+        d.setOnShowListener(dialog -> iv.postDelayed(() -> {
+            Img.load(iv, url);
+            iv.postDelayed(iv::fitBase, 120);
+        }, 30));
         d.show();
     }
 
