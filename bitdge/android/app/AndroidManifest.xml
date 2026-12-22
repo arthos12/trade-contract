@@ -10,7 +10,7 @@
 
     <!-- API 默认 http:// 部署时由用户改 BuildConfig 或设置页；腾讯云部署后建议 https -->
     <application
-        android:label="BitEdge"
+        android:label="Bitdge"
         android:icon="@mipmap/ic_launcher"
         android:usesCleartextTraffic="true"
         android:theme="@style/AppTheme">

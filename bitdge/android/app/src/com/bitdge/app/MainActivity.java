@@ -510,7 +510,7 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(-2, -2);
         ilp.setMargins((int) t.dp(12), 0, 0, 0);
         info.setLayoutParams(ilp);
-        info.addView(w.tv("BitEdge 用户", 18, t.c(R.color.text_primary), Typeface.BOLD));
+        info.addView(w.tv("Bitdge 用户", 18, t.c(R.color.text_primary), Typeface.BOLD));
         TextView bind = w.tv("已绑定监控：" + watchlist.optInt("n_enabled_kols", 0) + " KOL · "
                 + watchlist.optInt("n_enabled_traders", 0) + " 交易员", 13, t.c(R.color.text_dim), Typeface.NORMAL);
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(-2, -2);
@@ -568,7 +568,7 @@ public class MainActivity extends Activity {
         View g2 = new View(this);
         body.addView(g2, new LinearLayout.LayoutParams(1, (int) t.dp(14)));
 
-        body.addView(meRow("ℹ", "BitEdge v1.0.0", "bitdge.com"));
+        body.addView(meRow("ℹ", "Bitdge v1.0.0", "bitdge.com"));
 
         sv.addView(body);
         page.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1f));

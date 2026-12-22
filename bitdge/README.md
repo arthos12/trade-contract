@@ -1,4 +1,4 @@
-# BitEdge — 推特 & 合约开单监控
+# Bitdge — 推特 & 合约开单监控
 
 > v1.0.0 · 2026-12-22 · 设计稿与规格：workbuddy（`docs/design-bitdge-*.html`、`design/` 交接文档）
 

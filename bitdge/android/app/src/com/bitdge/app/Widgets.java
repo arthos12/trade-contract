@@ -43,7 +43,7 @@ public class Widgets {
         logo.setGravity(Gravity.CENTER);
         logo.setBackground(t.brandGrad());
         b.addView(logo, (int) t.dp(30), (int) t.dp(30));
-        TextView name = tv("BitEdge", 19, t.c(R.color.text_primary), Typeface.BOLD);
+        TextView name = tv("Bitdge", 19, t.c(R.color.text_primary), Typeface.BOLD);
         LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(-2, -2);
         nlp.setMargins((int) t.dp(8), 0, 0, 0);
         name.setLayoutParams(nlp);
