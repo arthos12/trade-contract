@@ -1,0 +1,16 @@
+[Unit]
+Description=BitEdge monitor + API (twitter & contract signal monitor)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/bitdge
+EnvironmentFile=-/opt/bitdge/bitdge.env
+ExecStart=/opt/bitdge/venv/bin/python /opt/bitdge/server/monitor.py
+Restart=always
+RestartSec=10
+MemoryMax=512M
+
+[Install]
+WantedBy=multi-user.target

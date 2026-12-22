@@ -1,0 +1,631 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BitEdge — 推特 & 合约开单监控</title>
+<style>
+:root{
+  --bg-base:#0f1419; --bg-card:#1a2029; --bg-hover:#232b36; --bg-elev:#262f3d; --bg-inset:#141a22;
+  --text-primary:#f8fafc; --text-secondary:#94a3b8; --text-dim:#64748b;
+  --border:#2a3340; --border-soft:#212a36;
+  --up:#f43f5e; --up-bg:rgba(244,63,94,.13);
+  --down:#10b981; --down-bg:rgba(16,185,129,.13);
+  --accent-indigo:#818cf8; --accent-indigo-bg:rgba(129,140,248,.14);
+  --accent-amber:#f59e0b; --accent-amber-bg:rgba(245,158,11,.14);
+  --accent-sky:#38bdf8; --accent-sky-bg:rgba(56,189,248,.14);
+  --accent-violet:#a78bfa; --accent-violet-bg:rgba(167,139,250,.14);
+  --grad-brand:linear-gradient(135deg,#6366f1,#8b5cf6);
+  --sidebar-w:212px; --detail-w:340px;
+}
+html[data-theme="light"]{
+  --bg-base:#f5f7fa; --bg-card:#ffffff; --bg-hover:#eef1f5; --bg-elev:#f8fafc; --bg-inset:#f1f4f8;
+  --text-primary:#0f1419; --text-secondary:#475569; --text-dim:#94a3b8;
+  --border:#e2e8f0; --border-soft:#eef1f5;
+  --up:#e11d48; --up-bg:rgba(225,29,72,.10);
+  --down:#059669; --down-bg:rgba(5,150,105,.10);
+  --accent-indigo:#6366f1; --accent-indigo-bg:rgba(99,102,241,.10);
+  --accent-amber:#d97706; --accent-amber-bg:rgba(217,119,6,.10);
+  --accent-sky:#0284c7; --accent-sky-bg:rgba(2,132,199,.10);
+  --accent-violet:#7c3aed; --accent-violet-bg:rgba(124,58,237,.10);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;background:var(--bg-base);color:var(--text-primary);font-size:15px}
+.mono{font-family:"SF Mono",Consolas,"Roboto Mono",monospace}
+a{color:inherit;text-decoration:none}
+
+.app{display:flex;min-height:100vh}
+.sidebar{width:var(--sidebar-w);flex-shrink:0;background:var(--bg-inset);border-right:1px solid var(--border);display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+.sb-logo{display:flex;align-items:center;gap:10px;padding:18px 16px;border-bottom:1px solid var(--border)}
+.sb-logo .logo{width:32px;height:32px;border-radius:9px;background:var(--grad-brand);display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:900;color:#fff}
+.sb-logo .t{font-size:17px;font-weight:800;letter-spacing:.3px}
+.sb-logo .t em{font-style:normal;color:var(--accent-indigo)}
+.sb-nav{padding:14px 10px;flex:1;overflow-y:auto}
+.sb-group{margin-bottom:18px}
+.sb-group .gl{font-size:12px;color:var(--text-dim);letter-spacing:1.5px;padding:0 10px 8px;font-weight:700}
+.nav{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:9px;color:var(--text-secondary);font-size:14.5px;margin-bottom:3px;cursor:pointer;border:none;background:none;width:100%;text-align:left}
+.nav .ni{font-size:17px;width:20px;text-align:center}
+.nav .nb{margin-left:auto;background:var(--up);color:#fff;font-size:11px;font-weight:800;border-radius:99px;padding:1px 7px}
+.nav.on{background:var(--grad-brand);color:#fff;font-weight:700;box-shadow:0 4px 14px rgba(99,102,241,.25)}
+.sb-foot{padding:14px 16px;border-top:1px solid var(--border);font-size:12px;color:var(--text-dim);line-height:1.7}
+.sb-foot .live{display:inline-flex;align-items:center;gap:5px;color:var(--down);font-weight:700}
+.sb-foot .dot{width:6px;height:6px;border-radius:99px;background:var(--down);animation:pulse 1.6s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{height:60px;flex-shrink:0;display:flex;align-items:center;gap:14px;padding:0 24px;border-bottom:1px solid var(--border);background:var(--bg-base);position:sticky;top:0;z-index:5}
+.topbar h1{font-size:21px;font-weight:800}
+.topbar .live{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:99px;background:var(--down-bg);color:var(--down);font-size:12px;font-weight:800}
+.topbar .live .dot{width:6px;height:6px;border-radius:99px;background:var(--down)}
+.tb-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.tb-right .ic{font-size:19px;position:relative;color:var(--text-secondary);cursor:pointer}
+.tb-right .ic .nb{position:absolute;top:-4px;right:-6px;min-width:15px;height:15px;border-radius:99px;background:var(--up);color:#fff;font-size:9px;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 3px}
+
+.workspace{display:flex;flex:1;min-height:0}
+.feed-col{flex:1;min-width:0;padding:18px 22px 40px}
+.detail-col{width:var(--detail-w);flex-shrink:0;border-left:1px solid var(--border);background:var(--bg-inset);padding:18px 16px;position:sticky;top:60px;height:calc(100vh - 60px);overflow-y:auto}
+
+.toolbar{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.fchip{padding:8px 16px;border-radius:99px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-secondary);font-size:14px;font-weight:600;cursor:pointer}
+.fchip.on{background:var(--grad-brand);border-color:transparent;color:#fff}
+.fchip .n{opacity:.8;margin-left:4px;font-size:12px}
+.toolbar .right{margin-left:auto;display:flex;gap:8px}
+.tbtn{padding:8px 14px;border-radius:9px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-secondary);font-size:13px;font-weight:600;cursor:pointer}
+
+.ai-banner{display:flex;align-items:flex-start;gap:12px;background:linear-gradient(135deg,var(--accent-violet-bg),transparent);border:1px solid rgba(167,139,250,.3);border-radius:12px;padding:14px 16px;margin-bottom:16px}
+.ai-banner .robot{font-size:22px}
+.ai-banner .c{flex:1}
+.ai-banner .c .h{font-size:14px;font-weight:800;color:var(--accent-violet);margin-bottom:5px}
+.ai-banner .c .t{font-size:14px;line-height:1.6;color:var(--text-secondary)}
+.ai-banner .c .t b{color:var(--text-primary)}
+
+.feed{display:flex;flex-direction:column;gap:12px}
+.card{background:var(--bg-card);border:1px solid var(--border);border-radius:13px;padding:15px 17px;transition:border-color .15s}
+.card:hover{border-color:var(--accent-indigo)}
+.card-hd{display:flex;align-items:center;gap:11px}
+.avatar{width:42px;height:42px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:800;color:#fff}
+.av-indigo{background:linear-gradient(135deg,#6366f1,#8b5cf6)}
+.av-sky{background:linear-gradient(135deg,#0ea5e9,#3b82f6)}
+.av-amber{background:linear-gradient(135deg,#f59e0b,#f97316)}
+.av-violet{background:linear-gradient(135deg,#a78bfa,#7c3aed)}
+.who{flex:1;min-width:0}
+.who .n{font-size:15px;font-weight:700;display:flex;align-items:center;gap:6px}
+.who .n .vf{font-size:12px;color:var(--accent-sky)}
+.who .sub{font-size:12.5px;color:var(--text-dim);margin-top:3px}
+.src-tag{font-size:12px;font-weight:700;padding:4px 9px;border-radius:6px;white-space:nowrap}
+.src-tw{background:var(--accent-sky-bg);color:var(--accent-sky)}
+.src-hl{background:var(--accent-indigo-bg);color:var(--accent-indigo)}
+.time-r{font-size:12.5px;color:var(--text-dim);white-space:nowrap;margin-left:2px}
+.divider{height:1px;background:var(--border-soft);margin:12px 0}
+
+.tweet-body{font-size:15px;line-height:1.65;color:var(--text-primary);margin:10px 0}
+.tweet-body .cash{color:var(--accent-indigo);font-weight:700}
+.tags{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px}
+.tag-coin{font-size:12.5px;font-weight:700;padding:4px 10px;border-radius:6px;background:var(--bg-elev);color:var(--text-secondary);border:1px solid var(--border)}
+.sig{font-size:12.5px;font-weight:700;padding:4px 10px;border-radius:6px;white-space:nowrap}
+.sig-fire{background:var(--up-bg);color:var(--up)}
+.sig-big{background:var(--accent-amber-bg);color:var(--accent-amber)}
+.sig-early{background:var(--accent-violet-bg);color:var(--accent-violet)}
+.card-ft{display:flex;align-items:center;gap:18px;padding-top:11px;border-top:1px solid var(--border-soft);font-size:13px;color:var(--text-dim)}
+.card-ft .ft-i{display:flex;align-items:center;gap:5px}
+.card-ft .ft-i.hot{color:var(--up)}
+.card-ft a.ft-i:hover{color:var(--accent-indigo)}
+
+.trade-row{display:flex;align-items:center;gap:12px;margin:12px 0}
+.trade-coin{font-size:20px;font-weight:800}
+.trade-coin small{font-size:12.5px;color:var(--text-dim);font-weight:500;margin-left:7px}
+.side-badge{font-size:12px;font-weight:800;padding:5px 11px;border-radius:7px}
+.side-long{background:var(--up-bg);color:var(--up);border:1px solid var(--up)}
+.side-short{background:var(--down-bg);color:var(--down);border:1px solid var(--down)}
+.trade-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:9px;margin:10px 0}
+.tg{background:var(--bg-elev);border-radius:9px;padding:9px 11px}
+.tg .k{font-size:12px;color:var(--text-dim)}
+.tg .v{font-size:15px;font-weight:700;margin-top:4px}
+.trade-pnl{display:flex;align-items:center;gap:14px;padding-top:11px;border-top:1px solid var(--border-soft)}
+.trade-pnl .lbl{font-size:13px;color:var(--text-dim)}
+.trade-pnl .val{font-size:19px;font-weight:800}
+.v-up{color:var(--up)} .v-down{color:var(--down)}
+.trade-pnl .roe{font-size:12.5px;font-weight:700;padding:3px 9px;border-radius:6px}
+.trade-pnl .link{margin-left:auto;font-size:13px;color:var(--accent-indigo);cursor:pointer}
+
+.detail-col .dc-h{font-size:16px;font-weight:800;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.detail-col .dc-h .live{font-size:11px;color:var(--down);font-weight:700}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:16px}
+.stat{background:var(--bg-card);border:1px solid var(--border);border-radius:10px;padding:11px 12px}
+.stat .k{font-size:12px;color:var(--text-dim)}
+.stat .v{font-size:20px;font-weight:800;margin-top:5px}
+.stat .v small{font-size:12px;color:var(--text-dim);font-weight:500}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:11px;padding:13px 14px;margin-bottom:12px}
+.panel h4{font-size:13.5px;font-weight:800;margin-bottom:10px;display:flex;align-items:center;gap:7px;color:var(--text-secondary)}
+.panel h4 .badge{margin-left:auto;font-size:11px;padding:2px 8px;border-radius:99px;font-weight:700}
+.watch-item{display:flex;align-items:center;gap:9px;padding:7px 0;font-size:13.5px;border-bottom:1px solid var(--border-soft)}
+.watch-item:last-child{border-bottom:none}
+.watch-item .avatar{width:28px;height:28px;font-size:13px}
+.watch-item .n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.watch-item .st{font-size:11px;font-weight:700;color:var(--down);background:var(--down-bg);padding:2px 7px;border-radius:5px}
+.watch-item .st.off{background:var(--bg-elev);color:var(--text-dim)}
+.ai-mini{font-size:13px;line-height:1.7;color:var(--text-secondary)}
+.ai-mini b{color:var(--accent-violet)}
+.ai-mini .hl{color:var(--up);font-weight:700}
+.mini-feed-item{display:flex;gap:8px;padding:8px 0;border-bottom:1px solid var(--border-soft);font-size:13px}
+.mini-feed-item:last-child{border:none}
+.mini-feed-item .d{width:6px;height:6px;border-radius:99px;background:var(--accent-indigo);margin-top:6px;flex-shrink:0}
+.mini-feed-item .t{color:var(--text-secondary);line-height:1.5}
+.mini-feed-item .t b{color:var(--text-primary)}
+
+.empty{padding:40px;text-align:center;color:var(--text-dim);font-size:14px}
+.errbar{display:none;margin:0 22px 12px;padding:10px 14px;border-radius:9px;background:var(--up-bg);color:var(--up);font-size:13px;font-weight:600}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <aside class="sidebar">
+    <div class="sb-logo"><div class="logo">B</div><div class="t">Bit<em>Edge</em></div></div>
+    <nav class="sb-nav">
+      <div class="sb-group">
+        <div class="gl">监控中心</div>
+        <button class="nav on" data-view="feed"><span class="ni">📡</span>实时动态流<span class="nb" id="nb-feed">0</span></button>
+        <button class="nav" data-view="alerts"><span class="ni">🔔</span>告警中心<span class="nb" id="nb-alerts" style="display:none">0</span></button>
+      </div>
+      <div class="sb-group">
+        <div class="gl">管理</div>
+        <button class="nav" data-view="kols"><span class="ni">🐦</span>推特 KOL</button>
+        <button class="nav" data-view="traders"><span class="ni">📈</span>合约交易员</button>
+      </div>
+      <div class="sb-group">
+        <div class="gl">系统</div>
+        <button class="nav" data-view="settings"><span class="ni">⚙</span>设置</button>
+      </div>
+    </nav>
+    <div class="sb-foot">
+      <div class="live" id="conn-status"><span class="dot"></span>数据连接正常</div>
+      <div style="margin-top:6px">腾讯云 · 刷新 30s</div>
+      <div>© 2026 bitdge.com</div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <h1 id="view-title">实时动态流</h1>
+      <span class="live"><span class="dot"></span>LIVE</span>
+      <div class="tb-right">
+        <span class="ic" id="bell-btn">🔔<span class="nb" id="nb-bell" style="display:none">0</span></span>
+        <span class="ic" id="theme-btn" title="切换主题">🌙</span>
+      </div>
+    </div>
+
+    <div class="workspace">
+      <div class="feed-col">
+        <div class="errbar" id="errbar">API 连接失败，显示缓存数据</div>
+
+        <!-- 动态流视图 -->
+        <div id="view-feed">
+          <div class="toolbar">
+            <span class="fchip on" data-f="all">全部 <span class="n" id="c-all">0</span></span>
+            <span class="fchip" data-f="tweet">推特 <span class="n" id="c-tweet">0</span></span>
+            <span class="fchip" data-f="trade">合约开单 <span class="n" id="c-trade">0</span></span>
+            <span class="fchip" data-f="high">🔥 高信号 <span class="n" id="c-high">0</span></span>
+          </div>
+          <div class="ai-banner" id="ai-banner" style="display:none">
+            <span class="robot">🤖</span>
+            <div class="c">
+              <div class="h">AI 重点洞察 · 近 1 小时</div>
+              <div class="t" id="ai-text"></div>
+            </div>
+          </div>
+          <div class="feed" id="feed"></div>
+        </div>
+
+        <!-- 告警视图 -->
+        <div id="view-alerts" style="display:none">
+          <div class="toolbar">
+            <span class="fchip on" data-af="all">全部</span>
+            <span class="fchip" data-af="unread">未读 <span class="n" id="c-unread">0</span></span>
+            <span class="tbtn" id="read-all" style="margin-left:auto">全部已读</span>
+          </div>
+          <div class="feed" id="alerts"></div>
+        </div>
+
+        <!-- 监控对象视图 -->
+        <div id="view-kols" style="display:none">
+          <div class="panel"><h4>🐦 推特 KOL（服务端配置，<span id="kols-cnt">0</span> 位）</h4><div id="kols-list"></div></div>
+        </div>
+        <div id="view-traders" style="display:none">
+          <div class="panel"><h4>📈 合约交易员（服务端配置，<span id="traders-cnt">0</span> 位）</h4><div id="traders-list"></div></div>
+        </div>
+
+        <!-- 设置视图 -->
+        <div id="view-settings" style="display:none">
+          <div class="panel">
+            <h4>⚙ 设置</h4>
+            <div class="me-row" style="display:flex;align-items:center;gap:11px;padding:10px 2px;font-size:14.5px">
+              <span style="width:90px;color:var(--text-secondary)">API 地址</span>
+              <input id="api-base-input" class="mono" style="flex:1;background:var(--bg-elev);border:1px solid var(--border);border-radius:8px;padding:8px 10px;color:var(--text-primary);font-size:13px" placeholder="默认同源">
+              <span class="tbtn" id="api-base-save">保存</span>
+            </div>
+            <div class="me-row" style="padding:10px 2px;font-size:13px;color:var(--text-dim)">
+              为空 = 与网页同源（bitdge.com 部署时自动同源）。改后自动重连。
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="detail-col" id="detail-col">
+        <div class="dc-h">📊 监控概览 <span class="live">实时</span></div>
+        <div class="stat-grid">
+          <div class="stat"><div class="k">监控 KOL</div><div class="v" id="s-kols">0 <small>位</small></div></div>
+          <div class="stat"><div class="k">监控交易员</div><div class="v" id="s-traders">0 <small>位</small></div></div>
+          <div class="stat"><div class="k">今日动态</div><div class="v" id="s-today">0 <small>条</small></div></div>
+          <div class="stat"><div class="k">未读告警</div><div class="v" style="color:var(--up)" id="s-unread">0 <small>条</small></div></div>
+        </div>
+        <div class="panel">
+          <h4>👀 正在监控 <span class="badge" id="watch-cnt" style="background:var(--down-bg);color:var(--down)">0 个</span></h4>
+          <div id="watch-list"></div>
+        </div>
+        <div class="panel">
+          <h4>🤖 AI 研判摘要</h4>
+          <div class="ai-mini" id="ai-mini">加载中…</div>
+        </div>
+        <div class="panel">
+          <h4>⚡ 最新告警</h4>
+          <div id="mini-alerts"></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ================= 配置 ================= */
+var API_BASE = localStorage.getItem('bitdge_api') || '';   // 空=同源
+var POLL_MS = 30000;
+var state = { feed: [], counts: {}, filter: 'all', alerts: [], unread: 0, sinceId: 0 };
+
+function apiUrl(path){ return API_BASE ? API_BASE + path : path; }
+
+/* ================= 工具 ================= */
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function timeAgo(ts){
+  var d = Date.now()/1000 - ts;
+  if (d < 60) return Math.max(1, Math.floor(d)) + ' 秒前';
+  if (d < 3600) return Math.floor(d/60) + ' 分钟前';
+  if (d < 86400) return Math.floor(d/3600) + ' 小时前';
+  return Math.floor(d/86400) + ' 天前';
+}
+function fmtPrice(v){
+  if (v == null || isNaN(v)) return '—';
+  v = Number(v);
+  if (Math.abs(v) >= 1000) return v.toLocaleString('en-US', {maximumFractionDigits: 0});
+  if (Math.abs(v) >= 1) return v.toFixed(2);
+  return v.toFixed(5);
+}
+function fmtUsd(v){
+  if (v == null || isNaN(v)) return '—';
+  var a = Math.abs(v);
+  if (a >= 1e8) return (v/1e8).toFixed(2) + ' 亿';
+  if (a >= 1e4) return (v/1e4).toFixed(1) + ' 万';
+  if (a >= 1000) return (v/1e3).toFixed(1) + 'K';
+  return v.toFixed(0);
+}
+function fmtNum(v){
+  if (!v && v !== 0) return '0';
+  var a = Math.abs(v);
+  if (a >= 1e6) return (v/1e6).toFixed(1) + 'M';
+  if (a >= 1e3) return (v/1e3).toFixed(1) + 'K';
+  return String(v);
+}
+function fmtPnl(v){
+  if (v == null || isNaN(v)) return '—';
+  return (v >= 0 ? '+$' : '-$') + fmtUsd(Math.abs(v)).replace(' ', '');
+}
+function hlCash(text){
+  return esc(text).replace(/\$([A-Za-z][A-Za-z0-9]{1,9})/g, '<span class="cash">$$$1</span>');
+}
+function avatarClass(seed){
+  var h = 0; for (var i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
+  return ['av-indigo','av-sky','av-amber','av-violet'][h % 4];
+}
+function shortAddr(a){
+  if (!a) return '';
+  if (/^0x[0-9a-fA-F]+$/.test(a)) return a.slice(0, 6) + '…' + a.slice(-4);
+  return a.length > 12 ? a.slice(0, 10) + '…' : a;
+}
+
+/* ================= 主题 ================= */
+function applyTheme(t){
+  document.documentElement.setAttribute('data-theme', t);
+  localStorage.setItem('bitdge_theme', t);
+  $('theme-btn').textContent = t === 'dark' ? '🌙' : '☀️';
+}
+applyTheme(localStorage.getItem('bitdge_theme') || 'dark');
+$('theme-btn').onclick = function(){
+  applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+};
+
+/* ================= 视图切换 ================= */
+var TITLES = { feed: '实时动态流', alerts: '告警中心', kols: '推特 KOL', traders: '合约交易员', settings: '设置' };
+function showView(v){
+  ['feed','alerts','kols','traders','settings'].forEach(function(x){
+    $('view-' + x).style.display = (x === v) ? '' : 'none';
+  });
+  $('detail-col').style.display = (v === 'feed' || v === 'alerts') ? '' : 'none';
+  document.querySelectorAll('.sb-nav .nav').forEach(function(n){
+    n.classList.toggle('on', n.getAttribute('data-view') === v);
+  });
+  $('view-title').textContent = TITLES[v] || 'BitEdge';
+  if (v === 'alerts') renderAlerts();
+  if (v === 'kols' || v === 'traders') renderWatchlistDetail();
+}
+document.querySelectorAll('.sb-nav .nav').forEach(function(n){
+  n.onclick = function(){ showView(n.getAttribute('data-view')); };
+});
+$('bell-btn').onclick = function(){ showView('alerts'); };
+
+/* ================= 卡片渲染 ================= */
+function tweetCard(c){
+  var coins = (c.coins || []).map(function(x){ return '<span class="tag-coin">$' + esc(x) + '</span>'; }).join('');
+  var sigs = [];
+  if ((c.coins || []).length >= 2) sigs.push('<span class="sig sig-fire">🔥 多次提及</span>');
+  if ((c.likes || 0) >= 1000) sigs.push('<span class="sig sig-big">💰 大额互动</span>');
+  var heat = (c.likes || 0) + (c.retweets || 0) * 2;
+  var av = esc((c.name || c.kol || '?').charAt(0));
+  return '<div class="card" data-id="' + c.id + '">' +
+    '<div class="card-hd">' +
+      '<div class="avatar ' + avatarClass(c.screen_name || c.kol || '') + '">' + av + '</div>' +
+      '<div class="who"><div class="n">' + esc(c.name || c.kol || '') + (c.verified ? ' <span class="vf">✓</span>' : '') + '</div>' +
+      '<div class="sub">@' + esc(c.screen_name || '') + (c.followers ? ' · ' + fmtNum(c.followers) + ' 粉丝' : '') + ' · 推特 KOL</div></div>' +
+      '<span class="src-tag src-tw">推特</span><span class="time-r">' + timeAgo(c.ts) + '</span>' +
+    '</div>' +
+    '<div class="tweet-body">' + hlCash(c.text || '') + '</div>' +
+    ((coins || sigs.length) ? '<div class="tags">' + coins + sigs.join('') + '</div>' : '') +
+    '<div class="card-ft">' +
+      (heat >= 500 ? '<span class="ft-i hot">🔥 热度 高</span>' : '') +
+      '<span class="ft-i">💬 ' + fmtNum(c.replies) + '</span>' +
+      '<span class="ft-i">🔁 ' + fmtNum(c.retweets) + '</span>' +
+      '<span class="ft-i">❤️ ' + fmtNum(c.likes) + '</span>' +
+      '<a class="ft-i" style="margin-left:auto" href="' + esc(c.tweet_url || c.link || '#') + '" target="_blank" rel="noopener">原文链接 ↗</a>' +
+    '</div></div>';
+}
+
+var ACTION_CN = { open: '开多/空 · 新仓', add: '加仓', reduce: '减仓', close: '平仓', fill: '成交' };
+function sideBadge(c){
+  var long = c.side === 'long';
+  var act = { open: '新仓', add: '加仓', reduce: '减仓', close: '平仓', fill: '成交' }[c.action] || '';
+  var txt = (long ? '开多' : '开空') + (act && c.action !== 'open' ? ' · ' + act : c.action === 'open' ? ' · 新仓' : '');
+  return '<span class="side-badge ' + (long ? 'side-long' : 'side-short') + '">' + txt + '</span>';
+}
+function tradeCard(c){
+  var up = (c.upl || 0) >= 0;
+  var liqDist = (c.liq_px && c.mark) ? Math.abs(c.mark - c.liq_px) / c.mark * 100 : null;
+  return '<div class="card" data-id="' + c.id + '">' +
+    '<div class="card-hd">' +
+      '<div class="avatar ' + avatarClass(c.trader || '') + '">' + esc((c.trader || '?').charAt(0)) + '</div>' +
+      '<div class="who"><div class="n">' + esc(c.trader || '') + '</div>' +
+      '<div class="sub mono">' + esc(shortAddr(c.address || '')) + ' · ' + esc((c.platform || '').toUpperCase()) + ' 交易员</div></div>' +
+      '<span class="src-tag src-hl">合约开单</span><span class="time-r">' + timeAgo(c.ts) + '</span>' +
+    '</div>' +
+    '<div class="trade-row"><span class="trade-coin">' + esc(c.symbol || '') + ' <small>PERP</small></span>' + sideBadge(c) + '</div>' +
+    '<div class="trade-grid">' +
+      '<div class="tg"><div class="k">开仓价</div><div class="v mono">$' + fmtPrice(c.entry) + '</div></div>' +
+      '<div class="tg"><div class="k">标记价</div><div class="v mono">$' + fmtPrice(c.mark) + '</div></div>' +
+      '<div class="tg"><div class="k">强平价</div><div class="v mono" style="color:var(--accent-amber)">$' + fmtPrice(c.liq_px) + (liqDist != null ? '<small style="font-size:10px"> 距' + liqDist.toFixed(1) + '%</small>' : '') + '</div></div>' +
+      '<div class="tg"><div class="k">仓位</div><div class="v mono">$' + fmtUsd(c.position_value) + '</div></div>' +
+      '<div class="tg"><div class="k">杠杆</div><div class="v mono">' + esc(String(c.lever || '—')) + 'x</div></div>' +
+    '</div>' +
+    '<div class="trade-pnl">' +
+      '<span class="lbl">未实现盈亏</span><span class="val mono ' + (up ? 'v-up' : 'v-down') + '">' + fmtPnl(c.upl) + '</span>' +
+      (c.roe != null && !isNaN(c.roe) ? '<span class="roe" style="background:var(--' + (up ? 'up' : 'down') + '-bg);color:var(--' + (up ? 'up' : 'down') + ')">ROE ' + (c.roe >= 0 ? '+' : '') + c.roe.toFixed(1) + '%</span>' : '') +
+      (c.link ? '<a class="link" href="' + esc(c.link) + '" target="_blank" rel="noopener">查看详情 ↗</a>' : '') +
+    '</div></div>';
+}
+
+var ALERT_ICON = { big_open: '📈', liquidation: '⚠', repeat_mention: '🐦', close_pnl: '📉' };
+var ALERT_BG = { red: 'ai-red', amber: 'ai-amber', sky: 'ai-sky', green: 'ai-amber' };
+function alertCard(a){
+  var icon = a.category === 'close_pnl' && (a.pnl || 0) >= 0 ? '📈' : (ALERT_ICON[a.category] || '🔔');
+  return '<div class="alert-item" data-id="' + a.id + '" style="display:flex;gap:10px;background:var(--bg-card);border:1px solid var(--border);border-radius:13px;padding:11px 12px;margin-bottom:9px">' +
+    '<div class="ai-ic ' + (ALERT_BG[a.level] || 'ai-sky') + '" style="width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;background:var(--accent-' + (a.level === 'red' ? 'indigo' : a.level === 'amber' ? 'amber' : 'sky') + '-bg)">' + icon + '</div>' +
+    '<div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:700;line-height:1.4">' + esc(a.title) + '</div>' +
+    '<div style="font-size:12.5px;color:var(--text-secondary);margin-top:4px;line-height:1.5">' + esc(a.body || '') + '</div>' +
+    '<div style="font-size:11.5px;color:var(--text-dim);margin-top:5px">' + timeAgo(a.ts) + '</div></div>' +
+    (a.unread ? '<span class="unread-dot" style="width:7px;height:7px;border-radius:99px;background:var(--up);flex-shrink:0;margin-top:5px"></span>' : '') +
+  '</div>';
+}
+
+/* ================= 渲染 ================= */
+function cardHtml(c){
+  if (c.card === 'tweet') return tweetCard(c);
+  if (c.card === 'trade') return tradeCard(c);
+  if (c.card === 'alert') return alertCard(c);
+  return '';
+}
+function visibleByFilter(c){
+  var f = state.filter;
+  if (f === 'all') return c.card === 'tweet' || c.card === 'trade';
+  if (f === 'tweet') return c.card === 'tweet';
+  if (f === 'trade') return c.card === 'trade';
+  if (f === 'high') return c.card === 'alert' || (c.coins || []).length > 0;
+  return true;
+}
+function renderFeed(){
+  var html = state.feed.filter(visibleByFilter).map(cardHtml).join('');
+  $('feed').innerHTML = html || '<div class="empty">暂无动态 — 等待监控信号</div>';
+  $('c-all').textContent = state.counts.all || 0;
+  $('c-tweet').textContent = state.counts.tweet || 0;
+  $('c-trade').textContent = state.counts.trade || 0;
+  $('c-high').textContent = state.counts.high || 0;
+  $('nb-feed').textContent = (state.counts.all || 0);
+}
+function renderAlerts(){
+  var f = document.querySelector('[data-af].on');
+  var mode = f ? f.getAttribute('data-af') : 'all';
+  var list = state.alerts.filter(function(a){ return mode === 'unread' ? a.unread : true; });
+  $('alerts').innerHTML = list.map(alertCard).join('') || '<div class="empty">暂无告警</div>';
+  $('c-unread').textContent = state.unread;
+}
+function renderStats(w){
+  $('s-kols').innerHTML = (w ? w.n_enabled_kols : 0) + ' <small>位</small>';
+  $('s-traders').innerHTML = (w ? w.n_enabled_traders : 0) + ' <small>位</small>';
+  var today = new Date(); today.setHours(0,0,0,0);
+  var nToday = state.feed.filter(function(c){ return c.ts >= today.getTime()/1000; }).length;
+  $('s-today').innerHTML = nToday + ' <small>条</small>';
+  $('s-unread').innerHTML = state.unread + ' <small>条</small>';
+  $('nb-alerts').style.display = state.unread ? '' : 'none';
+  $('nb-alerts').textContent = state.unread;
+  $('nb-bell').style.display = state.unread ? '' : 'none';
+  $('nb-bell').textContent = state.unread;
+
+  // 正在监控列表
+  var items = [];
+  if (w){
+    w.kols.forEach(function(k){
+      items.push({ seed: k.screen_name || k.name, label: '@' + (k.screen_name || k.name), on: k.enabled });
+    });
+    w.traders.forEach(function(t){
+      items.push({ seed: t.name, label: t.name + (t.address ? ' ' + shortAddr(t.address) : ''), on: t.enabled });
+    });
+  }
+  $('watch-cnt').textContent = items.length + ' 个';
+  $('watch-list').innerHTML = items.map(function(it){
+    return '<div class="watch-item"><div class="avatar ' + avatarClass(it.seed) + '">' + esc(it.label.charAt(0)) + '</div>' +
+      '<span class="n">' + esc(it.label) + '</span>' +
+      '<span class="st' + (it.on ? '' : ' off') + '">' + (it.on ? '监控中' : '已暂停') + '</span></div>';
+  }).join('');
+}
+function renderAi(ai){
+  if (!ai) return;
+  $('ai-text').innerHTML = esc(ai.headline || '');
+  $('ai-banner').style.display = ai.headline ? '' : 'none';
+  var html = '';
+  if (ai.top_mentions && ai.top_mentions.length){
+    html += '<b>提及热度：</b>' + ai.top_mentions.map(function(m){
+      return '<span class="hl">@' + esc(m.kol) + '</span> $' + esc(m.coin) + ' ×' + m.count;
+    }).join('；') + '<br><br>';
+  }
+  if (ai.risks && ai.risks.length){
+    html += '<b>风险提示：</b>' + ai.risks.map(function(r){
+      return esc(r.trader) + ' ' + esc(r.symbol) + ' 距清算 ' + Number(r.dist).toFixed(1) + '%';
+    }).join('；');
+  }
+  $('ai-mini').innerHTML = html || '近 1 小时无显著信号，继续观察。';
+}
+function renderMiniAlerts(){
+  var top = state.alerts.slice(0, 3);
+  $('mini-alerts').innerHTML = top.map(function(a){
+    var color = a.level === 'red' ? 'var(--up)' : a.level === 'amber' ? 'var(--accent-amber)' : 'var(--accent-sky)';
+    return '<div class="mini-feed-item"><span class="d" style="background:' + color + '"></span>' +
+      '<span class="t"><b>' + esc(a.title) + '</b> · ' + timeAgo(a.ts) + '</span></div>';
+  }).join('') || '<div class="mini-feed-item"><span class="t">暂无告警</span></div>';
+}
+function renderWatchlistDetail(){
+  var w = state.watchlist;
+  if (!w) return;
+  $('kols-cnt').textContent = w.n_kols;
+  $('traders-cnt').textContent = w.n_traders;
+  $('kols-list').innerHTML = w.kols.map(function(k){
+    return '<div class="watch-item"><div class="avatar ' + avatarClass(k.screen_name) + '" style="width:32px;height:32px;font-size:14px">' + esc((k.screen_name || '?').charAt(0)) + '</div>' +
+      '<span class="n">@' + esc(k.screen_name || '') + (k.online ? '' : '（未采集到）') + '</span>' +
+      '<span class="st' + (k.enabled ? '' : ' off') + '">' + (k.enabled ? '监控中' : '已暂停') + '</span></div>';
+  }).join('') || '<div class="empty">无</div>';
+  $('traders-list').innerHTML = w.traders.map(function(t){
+    return '<div class="watch-item"><div class="avatar ' + avatarClass(t.name) + '" style="width:32px;height:32px;font-size:14px">' + esc(t.name.charAt(0)) + '</div>' +
+      '<span class="n">' + esc(t.name) + ' · ' + esc(t.platform || '') + (t.equity != null ? ' · 权益 $' + fmtUsd(t.equity) : '') + '</span>' +
+      '<span class="st' + (t.enabled ? '' : ' off') + '">' + (t.enabled ? '监控中' : '已暂停') + '</span></div>';
+  }).join('') || '<div class="empty">无</div>';
+}
+
+/* ================= 数据拉取 ================= */
+function setConn(ok){
+  $('conn-status').innerHTML = '<span class="dot" style="background:' + (ok ? 'var(--down)' : 'var(--up)') + '"></span>' + (ok ? '数据连接正常' : '连接中断，重试中');
+  $('conn-status').style.color = ok ? '' : 'var(--up)';
+  $('errbar').style.display = ok ? 'none' : 'block';
+}
+async function fetchJson(path){
+  var r = await fetch(apiUrl(path), { cache: 'no-store' });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+async function refresh(){
+  try {
+    var d = await fetchJson('/api/feed?type=all&limit=100');
+    state.feed = d.cards; state.counts = d.counts;
+    var a = await fetchJson('/api/alerts?limit=50');
+    state.alerts = a.alerts; state.unread = a.unread;
+    var w = await fetchJson('/api/watchlist');
+    state.watchlist = w;
+    var ai = await fetchJson('/api/ai-insight');
+    renderFeed(); renderAi(ai); renderStats(w); renderMiniAlerts();
+    setConn(true);
+  } catch (e) {
+    setConn(false);
+  }
+}
+$('read-all').onclick = async function(){
+  try {
+    await fetch(apiUrl('/api/alerts/read'), { method: 'POST', headers: {'Content-Type':'application/json'}, body: '{}' });
+    state.unread = 0;
+    state.alerts.forEach(function(a){ a.unread = 0; });
+    renderAlerts(); renderStats(state.watchlist); renderMiniAlerts();
+  } catch (e) {}
+};
+
+/* 筛选 */
+document.querySelectorAll('#view-feed .fchip').forEach(function(ch){
+  ch.onclick = function(){
+    document.querySelectorAll('#view-feed .fchip').forEach(function(x){ x.classList.remove('on'); });
+    ch.classList.add('on');
+    state.filter = ch.getAttribute('data-f');
+    renderFeed();
+  };
+});
+document.querySelectorAll('[data-af]').forEach(function(ch){
+  ch.onclick = function(){
+    document.querySelectorAll('[data-af]').forEach(function(x){ x.classList.remove('on'); });
+    ch.classList.add('on');
+    renderAlerts();
+  };
+});
+
+/* ================= WebSocket 实时 ================= */
+function connectWs(){
+  try {
+    var base = API_BASE || (location.protocol + '//' + location.host);
+    var wsUrl = base.replace(/^http/, 'ws') + '/ws';
+    var ws = new WebSocket(wsUrl);
+    ws.onmessage = function(ev){
+      try {
+        var m = JSON.parse(ev.data);
+        if (m.event === 'new' && m.id){
+          var c = m;
+          c.card = c.kind === 'tweet' ? 'tweet' : (['open','close','add','reduce','fill'].indexOf(c.kind) >= 0 ? 'trade' : 'alert');
+          state.feed.unshift(c);
+          state.feed.sort(function(a, b){ return b.id - a.id; });
+          if (state.feed.length > 200) state.feed.length = 200;
+          if (c.card === 'alert'){ c.unread = 1; state.alerts.unshift(c); state.unread++; }
+          renderFeed(); renderStats(state.watchlist); renderMiniAlerts();
+        }
+      } catch (e) {}
+    };
+    ws.onclose = function(){ setTimeout(connectWs, 5000); };
+    ws.onerror = function(){ try { ws.close(); } catch(e){} };
+  } catch (e) { setTimeout(connectWs, 5000); }
+}
+
+/* ================= 设置 ================= */
+$('api-base-input').value = API_BASE;
+$('api-base-save').onclick = function(){
+  var v = $('api-base-input').value.trim().replace(/\/$/, '');
+  localStorage.setItem('bitdge_api', v);
+  API_BASE = v;
+  refresh();
+};
+
+/* ================= 启动 ================= */
+refresh();
+setInterval(refresh, POLL_MS);
+connectWs();
+</script>
+</body>
+</html>

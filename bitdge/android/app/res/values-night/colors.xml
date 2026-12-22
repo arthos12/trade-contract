@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 亮色 token（design-bitdge-app v1.0 明主题）；values-night 加载暗色 -->
+    <color name="bg_base">#f5f7fa</color>
+    <color name="bg_card">#ffffff</color>
+    <color name="bg_elev">#f8fafc</color>
+    <color name="bg_inset">#f1f4f8</color>
+    <color name="text_primary">#0f1419</color>
+    <color name="text_secondary">#475569</color>
+    <color name="text_dim">#94a3b8</color>
+    <color name="border">#e2e8f0</color>
+    <color name="border_soft">#eef1f5</color>
+    <color name="up">#e11d48</color>
+    <color name="up_bg">#1ae11d48</color>
+    <color name="down">#059669</color>
+    <color name="down_bg">#1a059669</color>
+    <color name="indigo">#6366f1</color>
+    <color name="indigo_bg">#1a6366f1</color>
+    <color name="amber">#d97706</color>
+    <color name="amber_bg">#1ad97706</color>
+    <color name="sky">#0284c7</color>
+    <color name="sky_bg">#1a0284c7</color>
+    <color name="violet">#7c3aed</color>
+    <color name="violet_bg">#1a7c3aed</color>
+    <color name="white">#ffffff</color>
+    <color name="grad_indigo_a">#6366f1</color>
+    <color name="grad_indigo_b">#8b5cf6</color>
+</resources>

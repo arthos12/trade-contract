@@ -1,0 +1,23 @@
+# 运行配置与密钥（真实 config.json 用 example 复制）
+server/config.json
+bitdge.env
+*.env
+
+# 安卓构建
+android/toolchain/
+android/bitdge.keystore
+android/app/build/
+android/app/obj/
+android/app/gen/
+android/app/dex/
+
+# 运行产物
+data/bitdge.db
+data/bitdge.db-journal
+data/push_queue.jsonl
+logs/
+__pycache__/
+*.pyc
+
+# 验收截图（本地产物）
+data/verify-*

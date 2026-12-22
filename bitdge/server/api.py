@@ -1,0 +1,282 @@
+# -*- coding: utf-8 -*-
+"""
+BitEdge API：FastAPI，REST + WebSocket。
+
+REST（前端只消费这些，见设计交接文档）：
+  GET  /api/health       健康检查
+  GET  /api/feed         动态流卡片（?type=all|tweet|trade&high=1&source=&limit=）
+  GET  /api/alerts       告警列表（?unread=1）
+  POST /api/alerts/read  标记全部已读（body: {"until_id": n}）
+  GET  /api/watchlist    监控对象（推特 KOL + 合约交易员，含实时状态）
+  GET  /api/ai-insight   AI 聚合摘要（实时计算）
+  GET  /api/events       原始事件增量（?since_id=，供 App 轮询同步）
+
+WS：
+  /ws                    新事件实时广播（安卓 App / 网页端直连）
+
+安全：本进程只读密钥用于外发推送；任何接口不得返回 config 里的密钥字段。
+"""
+
+import asyncio
+import json
+import os
+import time
+
+from fastapi import FastAPI, Query, WebSocket, WebSocketDisconnect
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+
+import analysis
+import store
+
+app = FastAPI(title="BitEdge", version="1.0.0")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+_CFG = {}
+_STATE = {}          # monitor 写入的运行时状态（监控对象在线状态/快照）
+_WS_CLIENTS = set()
+_LOOP = None         # uvicorn 的事件循环（startup 时捕获，供采集线程跨线程广播）
+
+
+def set_context(cfg, state):
+    global _CFG, _STATE
+    _CFG = cfg
+    _STATE = state
+
+
+@app.on_event("startup")
+def _capture_loop():
+    global _LOOP
+    _LOOP = asyncio.get_event_loop()
+
+
+# ------------------------------------------------------------------ WS 广播
+
+async def _broadcast(ev):
+    dead = []
+    text = json.dumps(ev, ensure_ascii=False)
+    for ws in list(_WS_CLIENTS):
+        try:
+            await ws.send_text(text)
+        except Exception:
+            dead.append(ws)
+    for ws in dead:
+        _WS_CLIENTS.discard(ws)
+
+
+def broadcast(ev):
+    """monitor 采集线程调用：把事件广播给所有 WS 客户端。"""
+    if _LOOP and _LOOP.is_running():
+        asyncio.run_coroutine_threadsafe(_broadcast(ev), _LOOP)
+
+
+@app.websocket("/ws")
+async def ws_endpoint(ws: WebSocket):
+    await ws.accept()
+    _WS_CLIENTS.add(ws)
+    try:
+        while True:
+            await ws.receive_text()  # 保活读
+    except WebSocketDisconnect:
+        pass
+    finally:
+        _WS_CLIENTS.discard(ws)
+
+
+# ------------------------------------------------------------------ 卡片归一化
+
+TRADE_KINDS = {"open", "close", "add", "reduce", "fill"}
+HIGH_CATEGORIES = {"big_open", "liquidation", "repeat_mention"}
+
+
+def _card(ev):
+    """事件 -> 前端卡片（data 里字段已齐，前端按 kind 渲染）。"""
+    d = ev.get("data") or {}
+    card = {
+        "id": ev["id"],
+        "ts": ev["ts"],
+        "kind": ev["kind"],
+        "title": ev.get("title", ""),
+        "body": ev.get("body", ""),
+        "link": ev.get("link", ""),
+        "source": ev.get("source", ""),
+    }
+    if ev["kind"] == "tweet":
+        card["card"] = "tweet"
+        card.update({k: d.get(k) for k in (
+            "kol", "screen_name", "name", "followers", "verified", "text",
+            "coins", "replies", "retweets", "likes", "tweet_url", "is_retweet")})
+    elif ev["kind"] in TRADE_KINDS:
+        card["card"] = "trade"
+        lev = d.get("lever") or 0
+        pv = float(d.get("position_value") or 0)
+        upl = float(d.get("upl") or 0)
+        margin = pv / float(lev) if lev else 0
+        roe = (upl / margin * 100) if margin else 0
+        card.update({
+            "trader": d.get("trader"),
+            "platform": d.get("platform"),
+            "symbol": d.get("symbol"),
+            "side": d.get("side"),
+            "action": ev["kind"],
+            "entry": d.get("entry"),
+            "mark": d.get("mark"),
+            "liq_px": d.get("liq_px"),
+            "position_value": pv,
+            "lever": lev,
+            "margin": margin,
+            "upl": upl,
+            "roe": roe,
+        })
+    elif ev["kind"] == "alert":
+        card["card"] = "alert"
+        card.update({k: d.get(k) for k in ("category", "level", "trader", "kol",
+                                           "symbol", "coin", "dist", "pnl")})
+    return card
+
+
+# ------------------------------------------------------------------ REST
+
+@app.get("/api/health")
+def health():
+    return {"ok": True, "ts": time.time(), "version": "1.0.0"}
+
+
+@app.get("/api/feed")
+def feed(type: str = Query("all"),
+         high: int = Query(0),
+         source: str = Query(""),
+         limit: int = Query(100)):
+    kinds = None
+    if type == "tweet":
+        kinds = {"tweet"}
+    elif type == "trade":
+        kinds = TRADE_KINDS
+
+    rows = store.latest_events(limit=500)
+    cards = []
+    for ev in rows:
+        if kinds and ev["kind"] not in kinds:
+            continue
+        if high and not (ev["kind"] == "alert"
+                         or (ev["data"] or {}).get("category") in HIGH_CATEGORIES
+                         or (ev["kind"] == "tweet" and (ev["data"] or {}).get("coins"))
+                         or (ev["kind"] in ("open", "add")
+                             and float((ev["data"] or {}).get("position_value") or 0)
+                             >= float(_CFG.get("min_notify_notional") or 100000))):
+            continue
+        if source and ev.get("source") != source:
+            continue
+        cards.append(_card(ev))
+        if len(cards) >= min(limit, 300):
+            break
+    counts = {
+        "all": 0, "tweet": 0, "trade": 0, "high": 0,
+    }
+    for ev in rows:
+        c = _card(ev)
+        if c["card"] == "tweet":
+            counts["tweet"] += 1
+        elif c["card"] == "trade":
+            counts["trade"] += 1
+        if c["card"] == "alert" or (ev["data"] or {}).get("category") in HIGH_CATEGORIES \
+           or (ev["kind"] == "tweet" and (ev["data"] or {}).get("coins")):
+            counts["high"] += 1
+    counts["all"] = counts["tweet"] + counts["trade"]
+    return {"cards": cards, "counts": counts}
+
+
+@app.get("/api/alerts")
+def alerts(unread: int = Query(0), limit: int = Query(100)):
+    rows = store.latest_events(kind="alert", limit=min(limit, 300))
+    last_read = int(store.get_state("last_read_alert_id", 0) or 0)
+    out = []
+    for ev in rows:
+        c = _card(ev)
+        c["unread"] = 1 if ev["id"] > last_read else 0
+        out.append(c)
+    if unread:
+        out = [c for c in out if c["unread"]]
+    return {"alerts": out, "unread": sum(c["unread"] for c in out)}
+
+
+@app.post("/api/alerts/read")
+def alerts_read(body: dict = None):
+    body = body or {}
+    until = int(body.get("until_id") or 0)
+    if not until:
+        rows = store.latest_events(kind="alert", limit=1)
+        until = rows[0]["id"] if rows else 0
+    store.set_state("last_read_alert_id", until)
+    return {"ok": True, "last_read_alert_id": until}
+
+
+@app.get("/api/watchlist")
+def watchlist():
+    traders = []
+    for t in _CFG.get("traders") or []:
+        name = t.get("name") or "未命名"
+        st = (_STATE.get("traders") or {}).get(name) or {}
+        snap = st.get("snapshot") or {}
+        traders.append({
+            "name": name,
+            "platform": t.get("platform"),
+            "address": t.get("address") or t.get("portfolio_id") or t.get("unique_code") or "",
+            "link": t.get("link") or "",
+            "enabled": bool(t.get("enabled", True)),
+            "online": bool(st.get("last_scan")),
+            "last_scan": st.get("last_scan") or 0,
+            "n_positions": snap.get("n_positions", 0),
+            "equity": snap.get("equity"),
+            "notional": snap.get("notional"),
+            "pnl": snap.get("pnl") or {},
+            "positions": snap.get("positions") or [],
+        })
+    kols = []
+    for a in _CFG.get("twitter_accounts") or []:
+        name = a.get("name") or a.get("screen_name") or "未命名"
+        st = (_STATE.get("twitter") or {}).get(name) or {}
+        kols.append({
+            "name": name,
+            "screen_name": a.get("screen_name") or "",
+            "enabled": bool(a.get("enabled", True)),
+            "online": bool(st.get("last_scan")),
+            "last_scan": st.get("last_scan") or 0,
+            "n_tracked": st.get("n_tracked", 0),
+            "channel": st.get("channel") or "",
+        })
+    return {
+        "traders": traders,
+        "kols": kols,
+        "n_traders": len(traders),
+        "n_kols": len(kols),
+        "n_enabled_traders": len([t for t in traders if t["enabled"]]),
+        "n_enabled_kols": len([k for k in kols if k["enabled"]]),
+    }
+
+
+@app.get("/api/ai-insight")
+def ai_insight():
+    return analysis.ai_insight(store, _CFG)
+
+
+@app.get("/api/events")
+def events(since_id: int = Query(0), kind: str = Query(""), limit: int = Query(200)):
+    rows = store.query_events(since_id=since_id, kind=kind or None, limit=min(limit, 500))
+    return {"events": [_card(ev) for ev in rows]}
+
+
+# ------------------------------------------------------------------ 静态网页（可选）
+
+def mount_web(web_dir):
+    """若 web/ 目录存在则挂载到 /（bitdge.com 单页）。"""
+    if not os.path.isdir(web_dir):
+        return
+    from fastapi.staticfiles import StaticFiles
+    app.mount("/", StaticFiles(directory=web_dir, html=True), name="web")
