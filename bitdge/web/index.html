@@ -175,6 +175,7 @@ a{color:inherit;text-decoration:none}
         <div class="gl">管理</div>
         <button class="nav" data-view="kols"><span class="ni">🐦</span>推特 KOL</button>
         <button class="nav" data-view="traders"><span class="ni">📈</span>合约交易员</button>
+        <button class="nav" data-view="panel"><span class="ni">📊</span>合约面板</button>
       </div>
       <div class="sb-group">
         <div class="gl">系统</div>
@@ -236,6 +237,12 @@ a{color:inherit;text-decoration:none}
         </div>
         <div id="view-traders" style="display:none">
           <div class="panel"><h4>📈 合约交易员（服务端配置，<span id="traders-cnt">0</span> 位）</h4><div id="traders-list"></div></div>
+        </div>
+
+        <!-- 合约面板视图（集成原投资面板：熬鹰/龙王/女王 持仓、权益曲线、成交、金融日历） -->
+        <div id="view-panel" style="display:none">
+          <iframe id="panel-frame" title="合约面板" src="about:blank"
+            style="width:100%;height:calc(100vh - 150px);border:0;border-radius:12px;background:transparent"></iframe>
         </div>
 
         <!-- 设置视图 -->
@@ -359,9 +366,9 @@ $('theme-btn').onclick = function(){
 };
 
 /* ================= 视图切换 ================= */
-var TITLES = { feed: '实时动态流', alerts: '告警中心', kols: '推特 KOL', traders: '合约交易员', settings: '设置' };
+var TITLES = { feed: '实时动态流', alerts: '告警中心', kols: '推特 KOL', traders: '合约交易员', panel: '合约面板 · 持仓与权益', settings: '设置' };
 function showView(v){
-  ['feed','alerts','kols','traders','settings'].forEach(function(x){
+  ['feed','alerts','kols','traders','panel','settings'].forEach(function(x){
     $('view-' + x).style.display = (x === v) ? '' : 'none';
   });
   $('detail-col').style.display = (v === 'feed' || v === 'alerts') ? '' : 'none';
@@ -371,6 +378,7 @@ function showView(v){
   $('view-title').textContent = TITLES[v] || 'Bitdge';
   if (v === 'alerts') renderAlerts();
   if (v === 'kols' || v === 'traders') renderWatchlistDetail();
+  if (v === 'panel'){ var f = $('panel-frame'); if (f && f.src.indexOf('/dashboard/') < 0) f.src = '/dashboard/'; }
 }
 document.querySelectorAll('.sb-nav .nav').forEach(function(n){
   n.onclick = function(){ showView(n.getAttribute('data-view')); };
