@@ -239,6 +239,54 @@ def binance_positions(pid, proxy=None):
     return out
 
 
+# ------------------------------------------------------------------ 币安
+
+def binance_fills(pid, proxy=None):
+    """币安带单成交流水（bapi 官方接口，旧项目 orderwatch 生产验证数月）。
+
+    逐笔：时间/币种/方向/均价/数量/已实现盈亏。软限流（11012005）单 tick 放弃下轮补。
+    """
+    if not pid:
+        raise RuntimeError("未配置 portfolio_id")
+    url = f"{BINANCE}/bapi/futures/v1/friendly/future/copy-trade/lead-portfolio/order-history"
+    d = None
+    for attempt in range(3):  # 软限流 11012005 在 tick 内退避重试（6s/12s，旧 orderwatch 验证策略）
+        if attempt:
+            time.sleep(6 * attempt)
+        d = http_json(url, {"portfolioId": int(pid), "pageNumber": 1, "pageSize": 50}, proxy)
+        if d.get("code") in ("000000", None):
+            break
+        if str(d.get("code")) != "11012005":
+            raise RuntimeError(f"Binance: {d.get('message') or d.get('code')}")
+    if d.get("code") not in ("000000", None):
+        raise RuntimeError(f"Binance: {d.get('message') or d.get('code')}")
+    out = []
+    for o in ((d.get("data") or {}).get("list") or []):
+        qty, px = num(o.get("executedQty")), num(o.get("avgPrice"))
+        ps = (o.get("positionSide") or "LONG").upper()
+        side_raw = (o.get("side") or "").upper()
+        is_open = (side_raw, ps) in (("BUY", "LONG"), ("SELL", "SHORT"))
+        sym = (o.get("symbol") or "")
+        for suf in ("USDT", "USDC", "USD"):
+            if sym.endswith(suf):
+                sym = sym[:-len(suf)]
+                break
+        out.append({
+            "tid": str(o.get("orderId") or o.get("orderHash")
+                        or f"{o.get('orderTime')}|{sym}|{side_raw}|{qty}"),
+            "time": int(o.get("orderTime") or 0),
+            "symbol": sym,
+            "side": "buy" if side_raw == "BUY" else "sell",
+            "px": px,
+            "sz": qty,
+            "dir": ("Open " if is_open else "Close ") + ps.capitalize(),
+            "closed_pnl": num(o.get("totalPnl")),
+            "notional": px * qty,
+        })
+    out.sort(key=lambda x: x["time"])
+    return out
+
+
 # ------------------------------------------------------------------ OKX
 
 def okx_positions(code, proxy=None):
@@ -405,7 +453,27 @@ def collect_trader(trader, tstate):
                 })
         tstate["seen_tids"] = list(dict.fromkeys(
             (tstate.get("seen_tids") or []) + [f["tid"] for f in new]))[-3000:]
+    elif platform == "binance":
+        # 币安带单成交流水（bapi 官方接口，旧项目 orderwatch 生产验证）：与 HL 同款 fills
+        pid = (trader.get("portfolio_id") or "").strip()
+        if not pid:
+            import re as _re
+            m = _re.search(r"lead-details/(\d{6,25})", trader.get("link") or "")
+            pid = m.group(1) if m else ""
+        try:
+            bfills = binance_fills(pid, trader.get("proxy", None))
+            snap["fills"] = bfills[-200:]
+            snap["fills_note"] = "币安带单成交流水（bapi 官方接口）"
+        except Exception:
+            snap["fills"] = []  # 失败由外层记录，静默兜底
+        if not initialized:
+            tstate["positions"] = cur
+            tstate["initialized"] = True
+            tstate["snapshot"] = _snap_brief(snap)
+            return [], snap, tstate
     else:
+        snap["fills"] = []
+        snap["fills_note"] = "OKX 带单页不公开逐笔成交，仅持仓差分"
         if not initialized:
             tstate["positions"] = cur
             tstate["initialized"] = True

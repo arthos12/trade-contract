@@ -521,6 +521,7 @@ def perp_detail(name: str, period: str = Query("1w")):
         "curve": cwin[-400:],
         "fills": list(reversed(wfills[-8:])),
         "fills_total": len(wfills),
+        "fills_note": snap.get("fills_note") or "",
         "bias": {
             "long_pct": (long_ntl / bias_ntl * 100) if bias_ntl else 0,
             "short_pct": (short_ntl / bias_ntl * 100) if bias_ntl else 0,
