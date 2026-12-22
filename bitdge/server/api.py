@@ -125,7 +125,7 @@ def _card(ev):
     if ev["kind"] == "tweet":
         card["card"] = "tweet"
         card.update({k: d.get(k) for k in (
-            "kol", "screen_name", "name", "followers", "verified", "text", "text_zh",
+            "kol", "screen_name", "name", "followers", "verified", "avatar", "text", "text_zh",
             "coins", "replies", "retweets", "likes", "tweet_url", "is_retweet",
             "created_at")})
         # AI 中文要点（需求字段名；当前=规则翻译，接入 LLM 后同字段升级）

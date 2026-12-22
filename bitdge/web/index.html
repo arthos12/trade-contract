@@ -472,9 +472,11 @@ function tweetCard(c){
   if ((c.likes || 0) >= 1000) sigs.push('<span class="sig sig-big">💰 大额互动</span>');
   var heat = (c.likes || 0) + (c.retweets || 0) * 2;
   var av = esc((c.name || c.kol || '?').charAt(0));
+  var letterAv = '<div class="avatar ' + avatarClass(c.screen_name || c.kol || '') + '">' + av + '</div>';
+  var avImg = c.avatar ? '<img src="' + esc(c.avatar) + '" style="width:40px;height:40px;border-radius:50%;flex:none" onerror="this.outerHTML=this.dataset.l" data-l="' + esc(letterAv).replace(/"/g, '&quot;') + '">' : letterAv;
   return '<div class="card" data-id="' + c.id + '">' +
     '<div class="card-hd">' +
-      '<div class="avatar ' + avatarClass(c.screen_name || c.kol || '') + '">' + av + '</div>' +
+      avImg +
       '<div class="who"><div class="n">' + esc(c.name || c.kol || '') + (c.verified ? ' <span class="vf">✓</span>' : '') + '</div>' +
       '<div class="sub">@' + esc(c.screen_name || '') + (c.followers ? ' · ' + fmtNum(c.followers) + ' 粉丝' : '') + ' · 推特 KOL</div></div>' +
       '<span class="src-tag src-tw">推特</span><span class="time-r" title="北京时间">' + fmtCN(c.created_at || c.ts) + '</span>' +
@@ -627,8 +629,12 @@ function renderWatchlistDetail(){
   $('kols-cnt').textContent = w.n_kols;
   $('traders-cnt').textContent = w.n_traders;
   $('kols-list').innerHTML = w.kols.map(function(k){
-    return '<div class="watch-item"><div class="avatar ' + avatarClass(k.screen_name || '') + '" style="width:32px;height:32px;font-size:14px;flex:none">' + esc((k.screen_name || '?').charAt(0)) + '</div>' +
-      '<span class="n" title="@' + esc(k.screen_name || '') + '">' + esc(k.alias || k.screen_name || '') + ' <span style="color:var(--text-dim);font-size:12px">@' + esc(k.screen_name || '') + '</span></span>' +
+    var letter = '<div class="avatar ' + avatarClass(k.screen_name || '') + '" style="width:32px;height:32px;font-size:14px;flex:none">' + esc((k.screen_name || '?').charAt(0)) + '</div>';
+    var av = k.avatar
+      ? '<img src="' + esc(k.avatar) + '" style="width:32px;height:32px;border-radius:50%;flex:none" onerror="this.outerHTML=this.dataset.l" data-l="' + esc(letter).replace(/"/g, '&quot;') + '">'
+      : letter;
+    return '<div class="watch-item">' + av +
+      '<span class="n" title="@' + esc(k.screen_name || '') + '">' + esc(k.alias || k.screen_name || '') + ' <span style="color:var(--text-dim);font-size:12px">@' + esc(k.screen_name || '') + (k.followers ? ' · ' + fmtNum(k.followers) + ' 粉丝' : '') + '</span></span>' +
       '<span class="st' + (k.enabled ? '' : ' off') + '">' + esc(k.status || (k.enabled ? '监控中' : '已暂停')) + '</span></div>';
   }).join('') || '<div class="empty">暂无监控 KOL</div>';
   $('traders-list').innerHTML = w.traders.map(function(t){
