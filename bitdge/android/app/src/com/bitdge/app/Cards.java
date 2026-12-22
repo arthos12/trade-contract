@@ -142,6 +142,24 @@ public class Cards {
             card.addView(zt);
         }
 
+        // 推文图片（点击开原文）
+        org.json.JSONArray media = c.optJSONArray("media");
+        if (media != null && media.length() > 0) {
+            final String tweetUrl = c.optString("tweet_url", c.optString("link", ""));
+            for (int i = 0; i < Math.min(media.length(), 4); i++) {
+                String murl = media.optJSONObject(i).optString("url", "");
+                if (murl.isEmpty()) continue;
+                android.widget.ImageView iv = new android.widget.ImageView(ctx);
+                iv.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+                LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(-1, (int) t.dp(200));
+                mlp.setMargins(0, (int) t.dp(6), 0, 0);
+                iv.setLayoutParams(mlp);
+                iv.setOnClickListener(v -> openUrl(tweetUrl));
+                card.addView(iv);
+                Img.load(iv, murl);
+            }
+        }
+
         // 标签行
         StringBuilder tags = new StringBuilder();
         org.json.JSONArray coins = c.optJSONArray("coins");
