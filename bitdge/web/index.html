@@ -820,7 +820,8 @@ function applyFeedFilters(cards){
     }
     return true;
   });
-  out.sort(function(a, b){ return state.fltSort === 'asc' ? a.id - b.id : b.id - a.id; });
+  var tk = function(x){ return Number(x.card === 'tweet' ? (x.created_at || x.ts || 0) : (x.ts || 0)); };
+  out.sort(function(a, b){ return state.fltSort === 'asc' ? tk(a) - tk(b) : tk(b) - tk(a); });
   return out;
 }
 function rebuildWhoOptions(){
