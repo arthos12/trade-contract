@@ -46,6 +46,7 @@ public class MainActivity extends Activity {
     private JSONObject watchlist = new JSONObject();
     private JSONObject aiInsight = new JSONObject();
     private int unread = 0;
+    private boolean lastFetchOk = false;
     private Set<Integer> seenAlertIds = new HashSet<>();
 
     @Override
@@ -115,6 +116,7 @@ public class MainActivity extends Activity {
     }
 
     private void applyData(JSONObject feed, JSONObject alerts, JSONObject wl, JSONObject ai, boolean notifyNew) {
+        lastFetchOk = (feed != null);
         if (feed != null) feedCards = feed.optJSONArray("cards");
         if (alerts != null) {
             alertCards = alerts.optJSONArray("alerts");
@@ -232,8 +234,12 @@ public class MainActivity extends Activity {
             shown++;
         }
         if (shown == 0) {
-            TextView empty = w.tv(feedCards.length() == 0 ? "连接 " + api.getBase() + " 失败或无数据" : "该筛选下暂无动态",
-                    14, t.c(R.color.text_dim), Typeface.NORMAL);
+            String msg = !lastFetchOk
+                    ? "连接 " + api.getBase() + " 失败，请检查网络或 API 地址"
+                    : (feedCards.length() == 0
+                        ? "暂无动态 — 监控运行正常，交易员开单或 KOL 发推后自动出现"
+                        : "该筛选下暂无动态");
+            TextView empty = w.tv(msg, 14, t.c(R.color.text_dim), Typeface.NORMAL);
             empty.setGravity(Gravity.CENTER);
             body.addView(empty, new LinearLayout.LayoutParams(-1, (int) t.dp(120)));
         }
