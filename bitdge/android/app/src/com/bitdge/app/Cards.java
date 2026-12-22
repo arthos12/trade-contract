@@ -140,19 +140,19 @@ public class Cards {
             card.addView(zt);
         }
 
-        // 推文图片（点击放大预览）
+        // 推文图片（点击 App 内全屏放大，不跳推特）
         org.json.JSONArray media = c.optJSONArray("media");
         if (media != null && media.length() > 0) {
-            final String tweetUrl = absTweetUrl(c);
             for (int i = 0; i < Math.min(media.length(), 4); i++) {
                 String murl = media.optJSONObject(i).optString("url", "");
                 if (murl.isEmpty()) continue;
+                final String big = murl + ":large";
                 android.widget.ImageView iv = new android.widget.ImageView(ctx);
                 iv.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
                 LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(-1, (int) t.dp(200));
                 mlp.setMargins(0, (int) t.dp(6), 0, 0);
                 iv.setLayoutParams(mlp);
-                iv.setOnClickListener(v -> openUrl(tweetUrl));
+                iv.setOnClickListener(v -> showImageZoom(big));
                 card.addView(iv);
                 Img.load(iv, murl);
             }
@@ -454,6 +454,18 @@ public class Cards {
         String u = c.optString("tweet_url", c.optString("link", ""));
         if (u.startsWith("/")) return "https://x.com" + u;
         return u.isEmpty() ? "https://x.com" : u;
+    }
+
+    /** 图片 App 内全屏放大（点任意处关闭）。 */
+    private void showImageZoom(String url) {
+        final android.app.Dialog d = new android.app.Dialog(
+                ctx, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
+        android.widget.ImageView iv = new android.widget.ImageView(ctx);
+        iv.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+        d.setContentView(iv);
+        iv.setOnClickListener(v -> d.dismiss());
+        Img.load(iv, url);
+        d.show();
     }
 
     private static String fmtNum(int v) {
