@@ -68,7 +68,7 @@ def load_config():
 
 
 def _emit(ev, push=True):
-    """事件入库 + 广播 + 外发推送。"""
+    """事件入库 + 广播（归一化卡片）+ 外发推送。"""
     import api
     ev_id = store.add_event(
         ev["type"], ev.get("data", {}).get("trader") or ev.get("data", {}).get("kol") or "",
@@ -76,7 +76,8 @@ def _emit(ev, push=True):
     ev_out = dict(ev)
     ev_out["id"] = ev_id
     ev_out["ts"] = time.time()
-    api.broadcast({"event": "new", **ev_out})
+    api.broadcast({"event": "new", "card": api._card(
+        {"id": ev_id, "ts": ev_out["ts"], "kind": ev["type"], "data": ev.get("data")})})
     if push and ev["type"] != "tweet":  # 推文默认只进动态流不 Bark，避免刷屏
         _pusher.push(ev.get("title", ""), ev.get("body", ""), ev.get("link", ""))
     elif push and ev["type"] == "tweet" and (ev.get("data", {}).get("coins")):

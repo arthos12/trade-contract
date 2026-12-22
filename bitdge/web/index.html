@@ -597,13 +597,21 @@ function connectWs(){
     ws.onmessage = function(ev){
       try {
         var m = JSON.parse(ev.data);
-        if (m.event === 'new' && m.id){
-          var c = m;
-          c.card = c.kind === 'tweet' ? 'tweet' : (['open','close','add','reduce','fill'].indexOf(c.kind) >= 0 ? 'trade' : 'alert');
+        if (m.event === 'new' && m.card && m.card.id){
+          var c = m.card;
+          // 去重（轮询与 WS 可能同时到达）
+          for (var i = 0; i < state.feed.length; i++){
+            if (state.feed[i].id === c.id) return;
+          }
           state.feed.unshift(c);
           state.feed.sort(function(a, b){ return b.id - a.id; });
           if (state.feed.length > 200) state.feed.length = 200;
-          if (c.card === 'alert'){ c.unread = 1; state.alerts.unshift(c); state.unread++; }
+          if (c.card === 'alert'){
+            c.unread = 1;
+            state.alerts.unshift(c);
+            if (state.alerts.length > 100) state.alerts.length = 100;
+            state.unread++;
+          }
           renderFeed(); renderStats(state.watchlist); renderMiniAlerts();
         }
       } catch (e) {}

@@ -122,6 +122,7 @@ def _card(ev):
         card.update({
             "trader": d.get("trader"),
             "platform": d.get("platform"),
+            "address": d.get("address", ""),
             "symbol": d.get("symbol"),
             "side": d.get("side"),
             "action": ev["kind"],

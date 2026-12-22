@@ -374,7 +374,8 @@ def collect_trader(trader, tstate):
                     "title": f"【{name}】成交 {f['symbol']}",
                     "body": fill_text(f),
                     "link": link,
-                    "data": {"trader": name, "platform": platform, **f},
+                    "data": {"trader": name, "platform": platform,
+                             "address": trader.get("address", ""), **f},
                 })
         tstate["seen_tids"] = list(dict.fromkeys(
             (tstate.get("seen_tids") or []) + [f["tid"] for f in new]))[-3000:]
@@ -393,7 +394,8 @@ def collect_trader(trader, tstate):
             "title": f"【{name}】{act} {p['symbol']}",
             "body": pos_body(p, ev.get("prev")),
             "link": link,
-            "data": {"trader": name, "platform": p["platform"], **p},
+            "data": {"trader": name, "platform": p["platform"],
+                     "address": trader.get("address", ""), **p},
         })
 
     tstate["positions"] = cur
