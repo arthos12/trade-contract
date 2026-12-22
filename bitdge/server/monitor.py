@@ -13,6 +13,7 @@ Bitdge 监控主程序（腾讯云常驻）：
 
 import json
 import os
+import re
 import sys
 import threading
 import time
@@ -50,6 +51,98 @@ class ManageError(Exception):
         super().__init__(code)
         self.status = status
         self.code = code
+
+
+class AdminError(Exception):
+    """管理员名单接口错误（401 unauthorized / 403 admin_disabled / 404 / 409 / 422）。"""
+    def __init__(self, status, code):
+        super().__init__(code)
+        self.status = status
+        self.code = code
+
+
+# ------------------------------------------------------------------ 名单管理（仅管理员口令通过后经 API 调用）
+#
+# 写入口只在 App「我的 → 管理推特 KOL」，服务端要求 X-Admin-Token（环境变量 BITDGE_ADMIN_TOKEN）。
+# 只改 config.json 的 twitter_accounts，不触碰密钥字段；原子写入 + 热更新 _CFG。
+_HANDLE_RE = re.compile(r"^[A-Za-z0-9_]{1,15}$")
+_ADMIN_LOCK = threading.Lock()
+
+
+def _norm_handle(h):
+    return (h or "").strip().lstrip("@").strip()
+
+
+def _save_accounts(mutate):
+    with _ADMIN_LOCK:
+        with open(CONFIG_PATH, encoding="utf-8") as f:
+            raw = json.load(f)
+        accounts = [dict(a) for a in (raw.get("twitter_accounts") or [])]
+        out = mutate(accounts)
+        raw["twitter_accounts"] = accounts
+        tmp = CONFIG_PATH + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(raw, f, ensure_ascii=False, indent=2)
+            f.write("\n")
+        os.replace(tmp, CONFIG_PATH)
+        load_config()  # 热更新 _CFG / _pusher，保留环境变量覆盖（密钥不落盘）
+        return out
+
+
+def admin_add_kol(handle, name="", enabled=True):
+    h = _norm_handle(handle)
+    if not _HANDLE_RE.match(h):
+        raise AdminError(422, "invalid_handle")
+
+    def mutate(accounts):
+        for a in accounts:
+            if (a.get("screen_name") or "").lower() == h.lower():
+                raise AdminError(409, "duplicate_handle")
+        acct = {"screen_name": h, "name": (name or "").strip() or h, "enabled": bool(enabled)}
+        accounts.append(acct)
+        return acct
+
+    return _save_accounts(mutate)
+
+
+def admin_update_kol(handle, name=None, new_handle=None, enabled=None):
+    h = _norm_handle(handle)
+
+    def mutate(accounts):
+        for i, a in enumerate(accounts):
+            if (a.get("screen_name") or "").lower() != h.lower():
+                continue
+            nh = _norm_handle(new_handle) if new_handle is not None else (a.get("screen_name") or h)
+            if not _HANDLE_RE.match(nh):
+                raise AdminError(422, "invalid_handle")
+            if nh.lower() != h.lower():
+                for b in accounts:
+                    if b is not a and (b.get("screen_name") or "").lower() == nh.lower():
+                        raise AdminError(409, "duplicate_handle")
+            updated = dict(a)
+            if name is not None:
+                updated["name"] = str(name).strip() or nh
+            if new_handle is not None:
+                updated["screen_name"] = nh
+            if enabled is not None:
+                updated["enabled"] = bool(enabled)
+            accounts[i] = updated
+            return updated
+        raise AdminError(404, "not_found")
+
+    return _save_accounts(mutate)
+
+
+def admin_remove_kol(handle):
+    h = _norm_handle(handle)
+
+    def mutate(accounts):
+        for i, a in enumerate(accounts):
+            if (a.get("screen_name") or "").lower() == h.lower():
+                return accounts.pop(i)
+        raise AdminError(404, "not_found")
+
+    return _save_accounts(mutate)
 
 
 # ------------------------------------------------------------------ 最近推文回填（管理员 CLI --backfill）
