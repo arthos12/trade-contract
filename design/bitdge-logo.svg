@@ -6,9 +6,5 @@
     </linearGradient>
   </defs>
   <rect width="64" height="64" rx="15" fill="url(#bd-bg)"/>
-  <g fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="miter" stroke-miterlimit="6">
-    <path d="M20 17V47"/>
-    <path d="M20 17H34L43 24L34 31H20"/>
-    <path d="M20 31H35.5L44 39L35.5 47H20"/>
-  </g>
+  <path fill="#fff" fill-rule="evenodd" d="M18 16H34C41.5 16 45.5 19.5 45.5 24C45.5 27.6 43.8 29.6 41.5 31C43.6 32.3 46 34.8 46 38.5C46 44 41.2 48 34 48H18ZM25 22H36L39.5 27H25ZM25 37H36.5L40 42H25Z"/>
 </svg>
