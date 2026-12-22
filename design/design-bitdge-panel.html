@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>设计稿 · Bitdge 合约面板（合约监控 + 事件监控）</title>
+<title>设计稿 · Bitdge 合约面板（合约监控 + 金融日历）</title>
 <style>
   /* ===== Bitdge 主站 token（与 bitdge.com 线上一致） ===== */
   :root, :root[data-theme="dark"] {
@@ -75,12 +75,7 @@
   .tz{font-size:12.5px;color:var(--text-secondary);background:var(--bg-card);border:1px solid var(--border);border-radius:99px;padding:5px 12px;font-variant-numeric:tabular-nums}
   .tb-right .ic{font-size:19px;color:var(--text-secondary);cursor:pointer}
 
-  /* 面板双子页切换（合约监控 / 事件监控） */
-  .subtabs{display:flex;align-items:center;gap:8px;padding:12px 22px 0;border-bottom:1px solid var(--border);background:var(--bg-base)}
-  .stab{padding:10px 18px;font-size:14.5px;font-weight:700;color:var(--text-secondary);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
-  .stab.on{color:var(--accent-indigo);border-bottom-color:var(--accent-indigo)}
-  .stab .n{font-size:12px;font-weight:600;color:var(--text-dim);margin-left:5px}
-  .subtabs .hint{margin-left:auto;font-size:12.5px;color:var(--text-dim);padding-bottom:10px}
+  .topbar .tb-sub{font-size:12.5px;color:var(--text-dim);padding-left:12px;border-left:1px solid var(--border)}
 
   .pane{padding:16px 22px 30px}
   .spec-note{margin:0 22px 40px;background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:14px 16px;color:#78350f;font-size:13px;line-height:1.85}
@@ -291,11 +286,11 @@
 
 <div class="spec-strip">
   <b>设计稿 · Bitdge 合约面板 v2.0</b>
-  <span>2026-12-23 · 替代 bitdge.com「合约面板」iframe 旧投资仪表盘 · 合约监控 + 事件监控两页完整保留</span>
+  <span>2026-12-23 · 替代 bitdge.com「合约面板」iframe 旧投资仪表盘 · 左侧独立入口：合约面板 + 金融日历（不再用子页切换条）</span>
   <button class="theme-btn" onclick="toggleTheme()">切换主题 🌗</button>
 </div>
 <div class="design-note">
-  <b>给实现 BOT：</b>不再用 iframe 嵌 <code>/dashboard/</code> 旧「投资仪表盘」，改为 Bitdge 主站内原生视图，侧栏「合约面板」选中后呈现 <code>合约监控 / 事件监控</code> 两个子页。两页模块与校准数据 1:1 继承原稿；时间统一北京时间 UTC+8 到分钟。底部黄色块为设计说明，不上线。
+  <b>给实现 BOT：</b>不再用 iframe 嵌 <code>/dashboard/</code> 旧「投资仪表盘」，改为 Bitdge 主站内原生视图。左侧菜单「监控中心」下并列两个独立菜单项：<code>📊 合约面板</code>（默认）与 <code>📅 金融日历</code>，点击整页切换、顶栏标题同步变化，<b>不再使用面板内子页切换条</b>。两页模块与校准数据 1:1 继承原稿；时间统一北京时间 UTC+8 到分钟。底部黄色块为设计说明，不上线。
 </div>
 
 <div class="app">
@@ -339,13 +334,14 @@
       <div class="sb-group">
         <div class="gl">监控中心</div>
         <button class="nav"><span class="ni">📡</span>实时动态流<span class="nb">24</span></button>
+        <button class="nav on" id="nav-perp" onclick="switchPane('perp')"><span class="ni">📊</span>合约面板</button>
+        <button class="nav" id="nav-cal" onclick="switchPane('cal')"><span class="ni">📅</span>金融日历</button>
         <button class="nav"><span class="ni">🔔</span>告警中心<span class="nb">3</span></button>
       </div>
       <div class="sb-group">
         <div class="gl">管理</div>
         <button class="nav"><span class="ni">🐦</span>推特 KOL</button>
         <button class="nav"><span class="ni">📈</span>合约交易员</button>
-        <button class="nav on"><span class="ni">📊</span>合约面板</button>
       </div>
       <div class="sb-group">
         <div class="gl">系统</div>
@@ -361,16 +357,12 @@
 
   <div class="main">
     <div class="topbar">
-      <h1>合约面板</h1>
+      <h1 id="page-title">合约面板</h1>
+      <span class="tb-sub" id="page-sub">合约监控 · 5 仓</span>
       <div class="tb-right">
         <span class="tz">🕐 北京时间 UTC+8 · 时间精确到分钟</span>
         <span class="ic" title="切换主题" onclick="toggleTheme()" style="font-size:16px">🌗</span>
       </div>
-    </div>
-    <div class="subtabs">
-      <div class="stab on" id="tab-perp" onclick="switchPane('perp')">合约监控<span class="n">5 仓</span></div>
-      <div class="stab" id="tab-events" onclick="switchPane('events')">事件监控<span class="n">13 件</span></div>
-      <span class="hint">点击切换 · 两页数据同源</span>
     </div>
 
 <div class="pane pane-perp" id="pane-perp">
@@ -865,9 +857,9 @@
 
 <div class="spec-note">
   <h4>📐 给实现 BOT 的规格（本块不上线）</h4>
-  ① <b>替换 iframe</b>：移除 <code>index.html</code> 中 <code>data-view="panel"</code> 的 <code>&lt;iframe id="panel-frame" src="/dashboard/"&gt;</code>，改为原生 <code>id="view-panel"</code> 视图，内嵌两个子页：<code>合约监控 (perp)</code> 与 <code>事件监控 (events)</code>。<code>/dashboard/</code> 旧投资仪表盘不再作为面板入口（旧文件可保留但不再 iframe 引用）。<br>
-  ② <b>合约监控</b>：1:1 继承 <code>docs/design-perp-monitor.html</code> 全部 7 模块——身份条 / 监控对象 chips / 4 资产卡 / 业绩表现 6 项 / 方向偏向 / 权益曲线 / 当前持仓表（5 仓 11 列）/ 交易记录表（8 笔 8 列）。周期 pill 只驱动业绩与权益曲线，方向偏向为当前持仓时点快照。<br>
-  ③ <b>事件监控</b>：1:1 继承 <code>docs/design-financial-calendar.html</code> v1.2 全部 6 块——美联储政策焦点条 / NVDA 风险条 / 近期关键事件预告 / 类型筛选+月导航 / 月历网格 / 当日事件详情 + 本月关键事件 13 件全量表。事件模型与接口见 <code>memory/design_system.md</code> §金融日历独立页。<br>
+  ① <b>替换 iframe + 左侧双入口</b>：移除 <code>index.html</code> 中 <code>data-view="panel"</code> 的 <code>&lt;iframe id="panel-frame" src="/dashboard/"&gt;</code>，改为 Bitdge 原生视图。左侧菜单「监控中心」下并列两个独立入口：<code>📊 合约面板</code>（默认）与 <code>📅 金融日历</code>，点击整页切换（顶栏标题同步为「合约面板 / 金融日历」），<b>不再使用任何子页切换条 / iframe</b>。<code>/dashboard/</code> 旧投资仪表盘不再作为入口（旧文件可保留但不再引用）。<br>
+  ② <b>合约面板</b>（默认入口）：内容为原有「合约监控」，1:1 继承 <code>docs/design-perp-monitor.html</code> 全部 7 模块——身份条 / 监控对象 chips / 4 资产卡 / 业绩表现 6 项 / 方向偏向 / 权益曲线 / 当前持仓表（5 仓 11 列）/ 交易记录表（8 笔 8 列）。周期 pill 只驱动业绩与权益曲线，方向偏向为当前持仓时点快照。<br>
+  ③ <b>金融日历</b>（左侧第二入口，原事件监控）：1:1 继承 <code>docs/design-financial-calendar.html</code> v1.2 全部 6 块——美联储政策焦点条 / NVDA 风险条 / 近期关键事件预告 / 类型筛选+月导航 / 月历网格 / 当日事件详情 + 本月关键事件 13 件全量表。事件模型与接口见 <code>memory/design_system.md</code> §金融日历独立页。<br>
   ④ <b>数据自洽红线</b>：ROE = uPnL ÷ 保证金（BTC 38.18% / ETH 52.04% / SOL 46.21% / HYPE 64.73% / ZEC 26.76%）；账户权益 $3,842,156.80 = 可用保证金 $923,736 + 总持仓价值 $2,918,420；方向偏向按持仓价值汇总 = 多 90.5% / 空 9.5%；uPnL 之和 = +$344,820；事件计数 13 = 宏观 8 + FOMC 1 + 政策 2 + 财报 1 + 就业 1。<br>
   ⑤ <b>时间口径</b>：全站北京时间 UTC+8，精确到分钟；后端 ISO8601 带 <code>+08:00</code>，前端固定按 UTC+8 渲染，不依赖设备时区。<br>
   ⑥ <b>视觉与配色</b>：沿用 bitdge.com 线上 token（红涨绿跌、侧栏 212px、正文 15px、辅助 12px 保底、明暗双主题）；事件类型色仅作语义分类，不套红绿；红涨绿跌仅用于涨跌与「公布值相对预期的 surprise 方向」。
@@ -879,10 +871,14 @@ function toggleTheme(){
   h.setAttribute('data-theme', h.getAttribute('data-theme')==='dark'?'light':'dark');
 }
 function switchPane(p){
-  document.getElementById('pane-perp').style.display = p==='perp'?'block':'none';
-  document.getElementById('pane-events').style.display = p==='events'?'block':'none';
-  document.getElementById('tab-perp').classList.toggle('on', p==='perp');
-  document.getElementById('tab-events').classList.toggle('on', p==='events');
+  var isPerp = p === 'perp';
+  document.getElementById('pane-perp').style.display = isPerp ? 'block' : 'none';
+  document.getElementById('pane-events').style.display = isPerp ? 'none' : 'block';
+  document.getElementById('nav-perp').classList.toggle('on', isPerp);
+  document.getElementById('nav-cal').classList.toggle('on', !isPerp);
+  document.getElementById('page-title').textContent = isPerp ? '合约面板' : '金融日历';
+  document.getElementById('page-sub').textContent = isPerp ? '合约监控 · 5 仓' : '宏观 · 财报 · 政策 · 13 件';
+  window.scrollTo(0, 0);
 }
 </script>
 </body>
