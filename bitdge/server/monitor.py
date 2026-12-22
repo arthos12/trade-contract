@@ -90,6 +90,34 @@ def _ensure_ids():
 
 # ------------------------------------------------------------------ 推特 KOL 增删改（需求 3.2.1）
 
+def _import_recent_tweets(account_cfg, n=10):
+    """把该 KOL 最近 n 条推文写入动态流（仅写库不推送，含中文翻译；去重靠采集基线 seen_ids）。
+
+    用于添加 KOL / 更换链接后的即时可见性（用户需求：添加后动态流立刻有内容）。
+    """
+    from collectors import twitter as TW
+    name = account_cfg.get("name") or account_cfg.get("screen_name") or "未命名"
+    try:
+        tweets, channel = TW.fetch_account(account_cfg, _CFG)
+    except Exception as e:
+        log(f"回填 {name} 失败：{e}")
+        return 0
+    tweets = sorted(tweets, key=lambda t: t["created_at"], reverse=True)[:n]
+    for t in reversed(tweets):
+        data = {"kol": name, **t}
+        if _CFG.get("translate_to_zh", True):
+            zh = TW.translate_zh(t["text"])
+            if zh:
+                data["text_zh"] = zh
+        store.add_event("tweet", name,
+                        f"【{name}】发推",
+                        (t["text"][:120] + "…") if len(t["text"]) > 120 else t["text"],
+                        t["tweet_url"], data)
+    if tweets:
+        log(f"回填 {name}：{len(tweets)} 条进动态流（通道 {channel}）")
+    return len(tweets)
+
+
 def add_kol(url):
     """新增 KOL：解析 handle → 查重 → 在线识别（昵称/头像/粉丝）→ 落配置 + 建空采集状态。
 
@@ -116,9 +144,10 @@ def add_kol(url):
             "enabled": True,
         }
         _CFG.setdefault("twitter_accounts", []).append(entry)
-        # 空 state：采集线程下个 tick 为其建基线（不刷历史），随后新推文入流
+        # 空 state：采集线程下个 tick 为其建基线（不重复推送）；同时回填最近 10 条进动态流
         _STATE.setdefault("twitter", {})[entry["name"]] = {}
         _persist_cfg_accounts()
+        _import_recent_tweets(entry, 10)
         log(f"新增 KOL @{entry['screen_name']}（{entry['name']}），下个采集周期开始监控")
         return entry
 
@@ -155,6 +184,7 @@ def update_kol(kid, alias=None, url=None, enabled=None):
                 target["avatar"] = prof.get("avatar") or ""
                 target["followers"] = prof.get("followers") or 0
                 st[old_name] = {}  # 换号重置基线
+                _import_recent_tweets(target, 10)  # 新号历史入动态流，旧号历史保留
         new_name = old_name
         if alias is not None and alias.strip():
             new_name = alias.strip()[:30]
@@ -339,8 +369,7 @@ def main():
         return
 
     if "--backfill" in sys.argv:
-        # 导入每个 KOL 最近 N 条推文进动态流（首次部署/新增 KOL 时用，避免空 feed）
-        # 只写库不推送；去重靠首次扫描的 seen_ids，重复执行不会产生重复事件推送风险
+        # 导入每个 KOL 最近 N 条推文进动态流（手动补数据用；添加/换链接已自动回填）
         n = 10
         i = sys.argv.index("--backfill")
         if i + 1 < len(sys.argv) and sys.argv[i + 1].isdigit():
@@ -348,24 +377,7 @@ def main():
         for account in _CFG.get("twitter_accounts") or []:
             if not account.get("enabled", True):
                 continue
-            name = account.get("name") or account.get("screen_name") or "未命名"
-            try:
-                tweets, channel = TW.fetch_account(account, _CFG)
-            except Exception as e:
-                log(f"回填 {name} 失败：{e}")
-                continue
-            tweets = sorted(tweets, key=lambda t: t["created_at"], reverse=True)[:n]
-            for t in reversed(tweets):
-                data = {"kol": name, **t}
-                if _CFG.get("translate_to_zh", True):
-                    zh = TW.translate_zh(t["text"])
-                    if zh:
-                        data["text_zh"] = zh
-                store.add_event("tweet", name,
-                                f"【{name}】发推",
-                                (t["text"][:120] + "…") if len(t["text"]) > 120 else t["text"],
-                                t["tweet_url"], data)
-            log(f"回填 {name}：{len(tweets)} 条（通道 {channel}）")
+            _import_recent_tweets(account, n)
         print(f"回填完成：每个 KOL 最近 {n} 条")
         return
 
