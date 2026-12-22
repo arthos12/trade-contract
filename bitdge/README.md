@@ -43,9 +43,11 @@
 关键字段：
 - `traders[]`：`name / platform(hyperliquid|binance|okx) / address|portfolio_id|unique_code / link / enabled`
 - `twitter_accounts[]`：`screen_name / name / enabled`；开发联调可加 `"fixture": "data/fixtures/xxx.json"`
-- `twitter_backend`：`auto`（默认 selenium→graphql→syndication 自动降级）| `selenium` | `graphql` | `syndication`
+- `twitter_backend`：`auto`（默认 selenium→srv→graphql→syndication 自动降级）| `selenium` | `srv` | `graphql` | `syndication`
 - `twitter_auth_token`：X 的 auth_token cookie，**只存服务端**（也支持环境变量 `TWITTER_AUTH_TOKEN` 覆盖）
-- `channels`：`["bark"]` / `["telegram"]` / 两者；密钥走环境变量 `BARK_KEY` / `TG_BOT_TOKEN` / `TG_CHAT_ID` 优先
+- `twitter_ct0`：X 的 ct0 cookie，配合 auth_token 走 srv 已验证通道（环境变量 `TWITTER_CT0` 覆盖）
+- `twitter_interval`：推特扫描间隔秒数（默认 1200，防封号红线：每账号每小时 ≤3 轮 + 固定抖动；401/403 自动停 30 分钟、429 停 15 分钟）
+- `channels`：`["bark"]` / `["telegram"]` / 两者 / `[]`（**关闭外发**：事件仍入库 + WS 实时广播给 App/网页，不推 Bark/TG；2026-12-22 起生产配置用 `[]`，外发推送由旧 talksignal 负责，保持不变）；密钥走环境变量 `BARK_KEY` / `TG_BOT_TOKEN` / `TG_CHAT_ID` 优先
 - `min_notify_notional`：大额开单告警阈值（名义价值，默认 $100K）
 - `poll_seconds`：采集轮询间隔（默认 60s）
 

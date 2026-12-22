@@ -118,7 +118,7 @@ def _import_recent_tweets(account_cfg, n=10):
     return len(tweets)
 
 
-def add_kol(url):
+def add_kol(url, enabled=None):
     """新增 KOL：解析 handle → 查重 → 在线识别（昵称/头像/粉丝）→ 落配置 + 建空采集状态。
 
     422 kol_not_found（链接无效/账号识别不到）｜409 already_watching。
@@ -141,7 +141,7 @@ def add_kol(url):
             "name": prof["name"],
             "avatar": prof.get("avatar") or "",
             "followers": prof.get("followers") or 0,
-            "enabled": True,
+            "enabled": True if enabled is None else bool(enabled),
         }
         _CFG.setdefault("twitter_accounts", []).append(entry)
         # 空 state：采集线程下个 tick 为其建基线（不重复推送）；同时回填最近 10 条进动态流
@@ -211,6 +211,20 @@ def remove_kol(kid):
         (_STATE.get("twitter") or {}).pop(name, None)
         _persist_cfg_accounts()
         log(f"删除 KOL @{target.get('screen_name')}（{name}），历史事件保留")
+        return target
+
+
+def remove_trader(name):
+    """删除合约交易员（README 契约补充端点，App 用）：停监控、移出配置；历史保留。"""
+    with _MGMT_LOCK:
+        traders = _CFG.get("traders") or []
+        target = next((t for t in traders if (t.get("name") or "") == name), None)
+        if not target:
+            raise ManageError(404, "not_found")
+        traders.remove(target)
+        (_STATE.get("traders") or {}).pop(name, None)
+        _persist_cfg_accounts()
+        log(f"删除交易员 {name}（{target.get('platform', '')}），历史事件保留")
         return target
 
 

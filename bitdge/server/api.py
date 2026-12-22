@@ -96,6 +96,16 @@ TRADE_KINDS = {"open", "close", "add", "reduce", "fill"}
 HIGH_CATEGORIES = {"big_open", "liquidation", "repeat_mention"}
 
 
+def _iso_cn(ts):
+    """unix 秒 → ISO8601 北京时间（红线 4.1：YYYY-MM-DD HH:MM+08:00）。"""
+    try:
+        import datetime as _dt
+        return (_dt.datetime.utcfromtimestamp(float(ts)) + _dt.timedelta(hours=8)) \
+            .strftime("%Y-%m-%d %H:%M+08:00")
+    except Exception:
+        return ""
+
+
 def _card(ev):
     """事件 -> 前端卡片（data 里字段已齐，前端按 kind 渲染）。"""
     d = ev.get("data") or {}
@@ -108,12 +118,17 @@ def _card(ev):
         "link": ev.get("link", ""),
         "source": ev.get("source", ""),
     }
+    # 时间口径（红线 4.1）：推文=原文 created_at；成交=Hyperliquid 成交时间；其余=触发/入库时间
+    t_src = d.get("created_at") or (float(d.get("time")) / 1000 if d.get("time") else None) or ev["ts"]
+    card["time"] = _iso_cn(t_src)
     if ev["kind"] == "tweet":
         card["card"] = "tweet"
         card.update({k: d.get(k) for k in (
             "kol", "screen_name", "name", "followers", "verified", "text", "text_zh",
             "coins", "replies", "retweets", "likes", "tweet_url", "is_retweet",
             "created_at")})
+        # AI 中文要点（需求字段名；当前=规则翻译，接入 LLM 后同字段升级）
+        card["ai_summary"] = d.get("text_zh") or ""
     elif ev["kind"] in TRADE_KINDS:
         card["card"] = "trade"
         lev = d.get("lever") or 0
@@ -229,6 +244,7 @@ from fastapi import Response
 class KolAddIn(BaseModel):
     type: str = "kol"
     url: str = ""
+    enabled: bool | None = None
 
 
 class KolPatchIn(BaseModel):
@@ -282,7 +298,7 @@ def kols_identify(body: KolIdentifyIn):
 def watchlist_add(body: KolAddIn):
     if body.type != "kol":
         return JSONResponse({"error": "unsupported_type"}, status_code=422)
-    entry = monitor.add_kol(body.url)
+    entry = monitor.add_kol(body.url, enabled=body.enabled)
     st = (_STATE.get("twitter") or {}).get(entry.get("name") or "") or {}
     return {"ok": True, "entry": _kol_entry(entry, st)}
 
@@ -297,6 +313,12 @@ def watchlist_patch(kid: str, body: KolPatchIn):
 @app.delete("/api/watchlist/{kid}")
 def watchlist_del(kid: str):
     monitor.remove_kol(kid)
+    return Response(status_code=204)
+
+
+@app.delete("/api/watchlist/traders/{name}")
+def watchlist_del_trader(name: str):
+    monitor.remove_trader(name)
     return Response(status_code=204)
 
 
