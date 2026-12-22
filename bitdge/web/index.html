@@ -105,41 +105,6 @@ a{color:inherit;text-decoration:none}
 .tweet-zh{font-size:14px;line-height:1.6;color:var(--text-secondary);background:var(--bg-elev);border-left:3px solid var(--accent-indigo);border-radius:0 8px 8px 0;padding:8px 12px;margin:2px 0 10px}
 .tweet-zh .zh-tag{display:inline-block;font-size:11px;font-weight:700;color:#fff;background:var(--accent-indigo);border-radius:4px;padding:1px 5px;margin-right:7px;vertical-align:1px}
 .tweet-zh .cash{color:var(--accent-indigo);font-weight:700}
-/* ---- KOL 名单管理（需求 3.2.1） ---- */
-.wl-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
-.wl-add{font-size:12.5px;font-weight:700;color:var(--accent-indigo);background:var(--accent-indigo-bg);border:0;border-radius:7px;padding:5px 11px;cursor:pointer}
-.wl-add:hover{filter:brightness(1.18)}
-.watch-item .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.icon-btn{width:24px;height:24px;border-radius:6px;border:1px solid var(--border);background:var(--bg-elev);color:var(--text-secondary);font-size:13px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;margin-left:6px;flex:none}
-.icon-btn:hover{color:var(--text-primary);border-color:var(--text-dim)}
-.icon-btn.danger{color:var(--danger);border-color:var(--danger)}
-.icon-btn.danger:hover{background:var(--danger-bg)}
-.kol-form{display:none;background:var(--bg-elev);border:1px solid var(--border);border-radius:10px;padding:12px;margin:8px 0}
-.kol-form.open{display:block}
-.kol-form .fi{width:100%;background:var(--bg-inset);border:1px solid var(--border);border-radius:8px;padding:8px 10px;color:var(--text-primary);font-size:13.5px;margin:6px 0;box-sizing:border-box}
-.kol-form .frow{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
-.kol-form .lbl{font-size:12.5px;color:var(--text-secondary)}
-.kol-prev{display:flex;align-items:center;gap:10px;background:var(--bg-inset);border:1px dashed var(--border);border-radius:9px;padding:9px 11px;margin:8px 0;font-size:13px}
-.kol-prev img{width:32px;height:32px;border-radius:50%}
-.kol-prev .sub{color:var(--text-dim);font-size:12px}
-.switch{position:relative;display:inline-block;width:38px;height:21px;flex:none}
-.switch input{opacity:0;width:0;height:0}
-.switch .sl{position:absolute;inset:0;background:var(--border);border-radius:21px;transition:.15s;cursor:pointer}
-.switch .sl:before{content:'';position:absolute;width:16px;height:16px;left:2.5px;top:2.5px;background:#fff;border-radius:50%;transition:.15s}
-.switch input:checked + .sl{background:var(--accent-indigo)}
-.switch input:checked + .sl:before{transform:translateX(16px)}
-.swrow{display:flex;align-items:center;gap:9px;font-size:13px;color:var(--text-secondary);margin:8px 0}
-.mask{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:60;align-items:center;justify-content:center}
-.mask.open{display:flex}
-.modal{background:var(--bg-card);border:1px solid var(--border);border-radius:13px;padding:19px 21px;width:min(400px,90vw);box-shadow:0 12px 44px rgba(0,0,0,.4)}
-.modal h5{margin:0 0 9px;font-size:15.5px;color:var(--text-primary)}
-.modal p{font-size:13px;color:var(--text-secondary);line-height:1.65;margin:0 0 15px}
-.modal .mrow{display:flex;gap:9px;justify-content:flex-end}
-.tbtn2{font-size:13px;font-weight:700;border-radius:8px;padding:7px 15px;cursor:pointer;border:1px solid var(--border);background:var(--bg-elev);color:var(--text-secondary)}
-.tbtn2.pri{background:var(--accent-indigo);border-color:var(--accent-indigo);color:#fff}
-.tbtn2.dgr{background:var(--danger);border-color:var(--danger);color:#fff}
-.toast{position:fixed;left:50%;bottom:29px;transform:translateX(-50%) translateY(20px);background:var(--bg-card);border:1px solid var(--border);color:var(--text-primary);font-size:13.5px;font-weight:600;padding:11px 19px;border-radius:10px;opacity:0;transition:.2s;z-index:70;pointer-events:none;box-shadow:0 8px 30px rgba(0,0,0,.35)}
-.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 .tags{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px}
 .tag-coin{font-size:12.5px;font-weight:700;padding:4px 10px;border-radius:6px;background:var(--bg-elev);color:var(--text-secondary);border:1px solid var(--border)}
 .sig{font-size:12.5px;font-weight:700;padding:4px 10px;border-radius:6px;white-space:nowrap}
@@ -271,8 +236,8 @@ a{color:inherit;text-decoration:none}
         <!-- 监控对象视图 -->
         <div id="view-kols" style="display:none">
           <div class="panel">
-            <div class="wl-head"><h4 style="margin:0">🐦 推特 KOL（服务端配置，<span id="kols-cnt">0</span> 位）</h4><button class="wl-add" id="kol-add-btn">＋ 添加</button></div>
-            <div id="kol-form" class="kol-form"></div>
+            <h4>🐦 推特 KOL（服务端配置，<span id="kols-cnt">0</span> 位）</h4>
+            <div style="font-size:12px;color:var(--text-dim);margin:-4px 0 6px">🔒 名单由管理员维护 · 仅查看</div>
             <div id="kols-list"></div>
           </div>
         </div>
@@ -331,9 +296,6 @@ a{color:inherit;text-decoration:none}
   </div>
 </div>
 
-<!-- 二次确认弹窗 + 全局 toast -->
-<div class="mask" id="mask"><div class="modal" id="modal-box"></div></div>
-<div class="toast" id="toast"></div>
 <script>
 /* ================= 配置 ================= */
 var API_BASE = localStorage.getItem('bitdge_api') || '';   // 空=同源
@@ -598,161 +560,14 @@ function renderWatchlistDetail(){
       : letter;
     return '<div class="watch-item">' + av +
       '<span class="n" title="@' + esc(k.screen_name || '') + '">' + esc(k.alias || k.screen_name || '') + ' <span style="color:var(--text-dim);font-size:12px">@' + esc(k.screen_name || '') + '</span></span>' +
-      '<span class="st' + (k.enabled ? '' : ' off') + '">' + esc(k.status || (k.enabled ? '监控中' : '已暂停')) + '</span>' +
-      '<button class="icon-btn" data-edit="' + esc(k.id || '') + '" title="修改">✎</button>' +
-      '<button class="icon-btn danger" data-del="' + esc(k.id || '') + '" title="删除">✕</button></div>';
-  }).join('') || '<div class="empty">暂无监控 KOL，点右上角＋添加</div>';
-  document.querySelectorAll('#kols-list [data-edit]').forEach(function(b){
-    b.onclick = function(){ openKolEdit(b.getAttribute('data-edit')); };
-  });
-  document.querySelectorAll('#kols-list [data-del]').forEach(function(b){
-    b.onclick = function(){ openKolDel(b.getAttribute('data-del')); };
-  });
+      '<span class="st' + (k.enabled ? '' : ' off') + '">' + esc(k.status || (k.enabled ? '监控中' : '已暂停')) + '</span></div>';
+  }).join('') || '<div class="empty">暂无监控 KOL</div>';
   $('traders-list').innerHTML = w.traders.map(function(t){
     return '<div class="watch-item"><div class="avatar ' + avatarClass(t.name) + '" style="width:32px;height:32px;font-size:14px">' + esc(t.name.charAt(0)) + '</div>' +
       '<span class="n">' + esc(t.name) + ' · ' + esc(t.platform || '') + (t.equity != null ? ' · 权益 $' + fmtUsd(t.equity) : '') + '</span>' +
       '<span class="st' + (t.enabled ? '' : ' off') + '">' + (t.enabled ? '监控中' : '已暂停') + '</span></div>';
   }).join('') || '<div class="empty">无</div>';
 }
-
-/* ================= KOL 名单管理（需求 3.2.1） ================= */
-var _toastTimer = null;
-function toast(msg){
-  var t = $('toast'); t.textContent = msg; t.classList.add('show');
-  clearTimeout(_toastTimer);
-  _toastTimer = setTimeout(function(){ t.classList.remove('show'); }, 2400);
-}
-function apiSend(method, path, body){
-  return fetch(apiUrl(path), {
-    method: method,
-    headers: body ? {'Content-Type': 'application/json'} : undefined,
-    body: body ? JSON.stringify(body) : undefined
-  }).then(async function(r){
-    if (r.status === 204) return { ok: true, status: r.status, data: {} };
-    var d = await r.json().catch(function(){ return {}; });
-    return { ok: r.ok, status: r.status, data: d };
-  });
-}
-var KOL_ERR = { kol_not_found: '未识别到推特账号', already_watching: '已在监控名单中', not_found: '条目不存在' };
-function kolErrText(res){ return (res.data && KOL_ERR[res.data.error]) || ('操作失败（HTTP ' + res.status + '）'); }
-function findKol(id){
-  return ((state.watchlist || {}).kols || []).filter(function(k){ return k.id === id; })[0];
-}
-async function refreshWatchlistOnly(){
-  try {
-    var w = await fetchJson('/api/watchlist');
-    state.watchlist = w;
-    renderWatchlistDetail();
-    renderStats(w);
-  } catch (e) { setConn(false); }
-}
-function switchHtml(id, on){
-  return '<span class="switch"><input type="checkbox" id="' + id + '"' + (on ? ' checked' : '') + '><span class="sl"></span></span>';
-}
-function closeKolForm(){ $('kol-form').classList.remove('open'); $('kol-form').innerHTML = ''; }
-
-/* --- 添加（识别 → 确认） --- */
-function openKolAdd(){
-  var f = $('kol-form');
-  f.innerHTML = '<div class="lbl">推特主页链接或 @handle</div>' +
-    '<input class="fi" id="kf-url" placeholder="https://x.com/xxx 或 @xxx">' +
-    '<div id="kf-prev"></div>' +
-    '<div class="swrow">' + switchHtml('kf-enable', true) + '立即开始监控</div>' +
-    '<div class="frow"><button class="tbtn2" id="kf-cancel">取消</button>' +
-    '<button class="tbtn2" id="kf-identify">识别</button>' +
-    '<button class="tbtn2 pri" id="kf-confirm" style="display:none">确认添加</button></div>';
-  f.classList.add('open');
-  $('kf-cancel').onclick = closeKolForm;
-  $('kf-identify').onclick = doIdentify;
-  $('kf-confirm').onclick = doAdd;
-  $('kf-url').focus();
-}
-async function doIdentify(){
-  var url = ($('kf-url').value || '').trim();
-  if (!url) return;
-  $('kf-identify').textContent = '识别中…';
-  var res = await apiSend('POST', '/api/kols/identify', { url: url });
-  $('kf-identify').textContent = '识别';
-  if (!res.ok){
-    $('kf-prev').innerHTML = '';
-    $('kf-confirm').style.display = 'none';
-    toast(kolErrText(res));
-    return;
-  }
-  var p = res.data.profile || {};
-  window._kolIdentified = p;
-  $('kf-prev').innerHTML = '<div class="kol-prev">' +
-    (p.avatar ? '<img src="' + esc(p.avatar) + '">' : '') +
-    '<div><b>' + esc(p.name || '') + '</b>' + (p.verified ? ' <span class="vf">✓</span>' : '') +
-    '<div class="sub">@' + esc(p.screen_name || '') + (p.followers ? ' · ' + fmtNum(p.followers) + ' 粉丝' : '') + '</div></div></div>';
-  $('kf-confirm').style.display = '';
-}
-async function doAdd(){
-  var url = ($('kf-url').value || '').trim();
-  var enable = $('kf-enable').checked;
-  var res = await apiSend('POST', '/api/watchlist', { type: 'kol', url: url });
-  if (!res.ok){ toast(kolErrText(res)); return; }
-  var h = (res.data.entry || {}).handle || '';
-  if (!enable && (res.data.entry || {}).id){
-    await apiSend('PATCH', '/api/watchlist/' + res.data.entry.id, { enabled: false });
-  }
-  toast('已添加 @' + h + '，开始监控');
-  closeKolForm();
-  refreshWatchlistOnly();
-}
-
-/* --- 修改 --- */
-function openKolEdit(id){
-  var k = findKol(id);
-  if (!k) return;
-  var f = $('kol-form');
-  f.innerHTML = '<div class="lbl">备注名（仅本地显示，不改推特昵称）</div>' +
-    '<input class="fi" id="kf-alias" value="' + esc(k.alias || '') + '" placeholder="' + esc(k.handle || '') + '">' +
-    '<div class="lbl">主页链接 / @handle（改后旧账号停止抓取、新账号入流，历史保留）</div>' +
-    '<input class="fi" id="kf-url" value="' + esc(k.handle ? ('https://x.com/' + k.handle) : '') + '">' +
-    '<div class="swrow">' + switchHtml('kf-enable', k.enabled !== false) + '启用监控</div>' +
-    '<div class="frow"><button class="tbtn2" id="kf-cancel">取消</button>' +
-    '<button class="tbtn2 pri" id="kf-save">保存修改</button></div>';
-  f.classList.add('open');
-  $('kf-cancel').onclick = closeKolForm;
-  $('kf-save').onclick = async function(){
-    var body = {
-      alias: ($('kf-alias').value || '').trim(),
-      url: ($('kf-url').value || '').trim(),
-      enabled: $('kf-enable').checked
-    };
-    var res = await apiSend('PATCH', '/api/watchlist/' + id, body);
-    if (!res.ok){ toast(kolErrText(res)); return; }
-    toast('已保存修改');
-    closeKolForm();
-    refreshWatchlistOnly();
-  };
-}
-
-/* --- 删除（二次确认） --- */
-function showModal(html){ $('modal-box').innerHTML = html; $('mask').classList.add('open'); }
-function closeModal(){ $('mask').classList.remove('open'); }
-function openKolDel(id){
-  var k = findKol(id);
-  if (!k) return;
-  showModal('<h5>删除 @' + esc(k.handle || '') + '？</h5>' +
-    '<p>将立即停止抓取其新推文与新告警；历史动态与告警记录保留；此操作不可恢复。</p>' +
-    '<div class="mrow"><button class="tbtn2" id="md-cancel">取消</button>' +
-    '<button class="tbtn2 dgr" id="md-ok">确认删除</button></div>');
-  $('md-cancel').onclick = closeModal;
-  $('md-ok').onclick = async function(){
-    var res = await apiSend('DELETE', '/api/watchlist/' + id);
-    if (!res.ok){ toast(kolErrText(res)); closeModal(); return; }
-    toast('已删除 @' + (k.handle || ''));
-    closeModal();
-    refreshWatchlistOnly();
-  };
-}
-$('mask').addEventListener('click', function(e){ if (e.target === $('mask')) closeModal(); });
-document.addEventListener('DOMContentLoaded', function(){
-  var b = $('kol-add-btn');
-  if (b) b.onclick = openKolAdd;
-});
 
 /* ================= 数据拉取 ================= */
 function setConn(ok){

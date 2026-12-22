@@ -71,11 +71,7 @@ python monitor.py --replay   # 补发失败队列
 | `GET /api/health` | 健康检查 |
 | `GET /api/feed?type=all\|tweet\|trade&high=1&limit=` | 动态流卡片（含 counts；每张卡带 `time` 字段） |
 | `GET /api/alerts?limit=` / `POST /api/alerts/read` | 告警列表（unread 标记）/ 全部已读 |
-| `GET /api/watchlist` | 名单查询：KOL（`id`=handle、`alias` 备注名、`screen_name`、`enabled`）+ 交易员（含实时持仓快照） |
-| `POST /api/watchlist` | 新增 KOL：`{type:"kol", url, enabled?}`；url 接受主页链接 / `@handle`。`422 {error:"kol_not_found"}` / `409 {error:"already_watching"}` |
-| `PATCH /api/watchlist/{id}` | 修改 KOL：`{alias?, url?, enabled?}`；改链接=旧账号停抓、新账号入流，历史保留；200 返回更新条目；404/409/422 |
-| `DELETE /api/watchlist/{id}` | 删除 KOL：只停抓取，历史 feed/alerts 保留；404 |
-| `DELETE /api/watchlist/traders/{name}` | 删除合约交易员（需求外补充端点，App 保留删除） |
+| `GET /api/watchlist` | 名单**只读**查询：KOL（`id`=handle、`alias` 备注名、`screen_name`、`enabled`）+ 交易员（含实时持仓快照） |
 | `GET /api/ai-insight` | 近 1h 聚合（提及热度/交易/清算风险，规则版） |
 | `GET /api/events?since_id=` | 原始事件增量（App 轮询兜底） |
 | `WS /ws` | 新事件实时广播（归一化卡片 `{event:"new", card:{...}}`） |
@@ -85,7 +81,7 @@ python monitor.py --replay   # 补发失败队列
 
 **AI 中文要点**：推文卡 `ai_summary` 字段，服务端生成后下发即显示（当前为空，接入 LLM 后自动出现）。
 
-**写接口安全提示**：名单写接口无鉴权，公网部署建议 nginx 对 `POST/PATCH/DELETE /api/watchlist*` 加 basic auth 或仅内网开放（部署决策归用户）。
+**名单只读（2026-12-23 修订）**：按用户要求移除名单全部增删改——服务端不提供 `POST/PATCH/DELETE /api/watchlist*`（也不提供 `/api/kols/identify`），网页端与安卓端无添加 / 修改 / 删除入口与弹层；名单由管理员在 `server/config.json` 维护后重启生效，避免公网访客篡改监控数据。
 
 **数据自洽口径（红线）**：ROE = 未实现盈亏 ÷ 保证金（保证金 = 仓位价值 ÷ 杠杆）；
 开仓价 = Hyperliquid `entryPx` 加权均价；uPnL 与 开仓价→标记价 一致；强平价用交易所返回值。
