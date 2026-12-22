@@ -40,7 +40,8 @@ body{font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-se
 .app{display:flex;min-height:calc(100vh - 44px)}
 .sidebar{width:var(--sidebar-w);flex-shrink:0;background:var(--bg-inset);border-right:1px solid var(--border);display:flex;flex-direction:column;position:sticky;top:0;height:calc(100vh - 44px)}
 .sb-logo{display:flex;align-items:center;gap:9px;padding:14px 16px;border-bottom:1px solid var(--border)}
-.sb-logo .logo{width:26px;height:26px;border-radius:7px;background:var(--grad-brand);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:900;color:#fff}
+.sb-logo .logo{width:26px;height:26px;flex-shrink:0}
+.sb-logo .logo svg{width:100%;height:100%;display:block}
 .sb-logo .t{font-size:16px;font-weight:800;letter-spacing:.3px}
 .sb-logo .t em{font-style:normal;color:var(--accent-indigo)}
 .sb-nav{padding:14px 10px;flex:1;overflow-y:auto}
@@ -181,7 +182,7 @@ body{font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-se
 <div class="app">
   <!-- 侧边栏 -->
   <aside class="sidebar">
-    <div class="sb-logo"><div class="logo">B</div><div class="t">Bit<em>dge</em></div></div>
+    <div class="sb-logo"><div class="logo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-label="Bitdge"><defs><linearGradient id="bd-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6366f1"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="url(#bd-g)"/><rect x="16" y="13" width="8" height="38" rx="2.5" fill="#fff"/><path fill="#fff" d="M27 13H40L48 21.5L40 30H27Z"/><path fill="#fff" d="M27 34H40L48 42.5L40 51H27Z"/></svg></div><div class="t">Bit<em>dge</em></div></div>
     <nav class="sb-nav">
       <div class="sb-group">
         <div class="gl">监控中心</div>
@@ -369,6 +370,7 @@ body{font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-se
   <b>配色口径</b>：红涨绿跌（开多/盈利红 <code>--up</code>、开空/亏损绿 <code>--down</code>）；来源 tag 中性（推特天蓝/合约靛蓝），强平价用琥珀警示，信号色仅语义强调。全 token 化，明暗双主题。<br>
   <b>后端分工</b>：监控程序（抓推特 + Hyperliquid 开单）+ 转发程序（推 App/网页）在腾讯云；前端只消费 <code>/api/feed</code> <code>/api/alerts</code> <code>/api/watchlist</code>。口径类决策归用户。<br>
   <b>数据自洽红线（示意数值已校准）</b>：ROE = 未实现盈亏 / 保证金；开仓价 = 加权均价（Hyperliquid entryPx）；uPnL 与开仓价→标记价涨幅一致；强平价按杠杆反推。BTC 多单：均价 $97,367 / 标记 $103,420 / 5x / 保证金 $24,810 / uPnL +$7,712 / ROE +31.1% / 强平 $78,400；ETH 空单：开仓 $3,865 / 标记 $4,620 / 4x / 保证金 $17,050 / uPnL −$13,320 / ROE −78.1% / 强平 $4,820（距 4.3%）。“已暂停”KOL 仍列在监控对象内但标灰，不计入“监控中”。<br>
+  <b>LOGO</b>：与 App 同源 <code>docs/assets/bitdge-logo.svg</code>（几何 B：竖干 + 双锋刃，靛蓝渐变圆角方底）；侧栏显示 26×26。<br>
   <b>分工边界</b>：我只出设计稿+规格；网页前端、安卓 APK、腾讯云监控/转发程序由其他 BOT 实现。
 </div>
 

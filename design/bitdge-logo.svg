@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Bitdge">
+  <defs>
+    <linearGradient id="bd-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6366f1"/>
+      <stop offset="1" stop-color="#8b5cf6"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="url(#bd-bg)"/>
+  <rect x="16" y="13" width="8" height="38" rx="2.5" fill="#fff"/>
+  <path fill="#fff" d="M27 13H40L48 21.5L40 30H27Z"/>
+  <path fill="#fff" d="M27 34H40L48 42.5L40 51H27Z"/>
+</svg>
