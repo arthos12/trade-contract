@@ -153,7 +153,6 @@ html[data-theme="light"] .phone{border-color:#1e293b;box-shadow:0 20px 50px rgba
 .page-hd{padding:16px 16px 12px;flex-shrink:0}
 .page-hd h2{font-size:22px;font-weight:800}
 .page-hd .sub{font-size:13px;color:var(--text-dim);margin-top:3px}
-.add-btn{margin-left:auto;padding:7px 14px;border-radius:9px;background:var(--grad-brand);color:#fff;font-size:13px;font-weight:700;border:none;cursor:pointer}
 .page-hd .row{display:flex;align-items:center}
 .monitor-body{flex:1;overflow-y:auto;padding:0 14px 20px}
 .m-group{margin-bottom:16px}
@@ -166,11 +165,6 @@ html[data-theme="light"] .phone{border-color:#1e293b;box-shadow:0 20px 50px rgba
 .m-item .info .d{font-size:11.5px;color:var(--text-dim);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .m-item .stat{font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:6px;background:var(--accent-indigo-bg);color:var(--accent-indigo)}
 .m-item .stat.off{background:var(--bg-elev);color:var(--text-dim)}
-.m-item .del{font-size:16px;color:var(--text-dim);padding:2px 4px}
-/* 名单行内操作：修改 / 删除 */
-.m-item .m-acts{display:flex;align-items:center;gap:3px;flex-shrink:0}
-.m-item .m-act{width:27px;height:27px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:800;color:var(--text-secondary);background:var(--bg-elev);border:1px solid var(--border)}
-.m-item .m-act.danger{color:var(--danger);background:var(--danger-bg);border-color:transparent}
 
 
 /* 监控页：交易员切换 / 三段切换 / 持仓卡 / 成交记录 */
@@ -286,55 +280,13 @@ html[data-theme="light"] .phone{border-color:#1e293b;box-shadow:0 20px 50px rgba
 .logo-show .meta{font-size:13px;line-height:1.6;color:var(--text-secondary)}
 .logo-show .meta b{color:var(--text-primary);font-size:15px}
 
-/* 名单分组添加 & 添加推特 KOL 弹层 */
-.m-group .gt .g-add{margin-left:auto;background:var(--accent-indigo-bg);color:var(--accent-indigo);border:1px solid transparent;border-radius:99px;padding:4px 11px;font-size:12px;font-weight:800;cursor:pointer;letter-spacing:0}
-.sheet-mask{position:absolute;inset:0;background:rgba(2,6,23,.64);z-index:30;display:flex;align-items:flex-end}
-.sheet{width:100%;background:var(--bg-card);border-top:1px solid var(--border);border-radius:22px 22px 0 0;padding:10px 16px 18px;box-shadow:0 -12px 40px rgba(0,0,0,.45)}
-.sheet .grab{width:42px;height:4px;border-radius:99px;background:var(--border);margin:0 auto 12px}
-.sheet-hd{display:flex;align-items:center;gap:8px;margin-bottom:14px}
-.sheet-hd h3{font-size:18px;font-weight:800}
-.sheet-hd .x{margin-left:auto;width:30px;height:30px;border-radius:99px;background:var(--bg-elev);color:var(--text-secondary);display:flex;align-items:center;justify-content:center;font-size:14px}
-.fld-lb{font-size:12.5px;color:var(--text-secondary);font-weight:700;margin-bottom:6px}
-.fld{display:flex;align-items:center;gap:8px;background:var(--bg-elev);border:1px solid var(--border);border-radius:12px;padding:0 12px;height:46px}
-.fld .ic{font-size:15px;color:var(--text-dim)}
-.fld input{flex:1;background:none;border:none;outline:none;color:var(--text-primary);font-size:14.5px;font-family:"SF Mono",Consolas,monospace;min-width:0}
-.fld .ok{font-size:12px;font-weight:800;color:var(--accent-indigo);white-space:nowrap}
-.recog{display:flex;align-items:center;gap:10px;margin-top:9px;background:var(--accent-indigo-bg);border:1px solid rgba(129,140,248,.35);border-radius:12px;padding:10px 12px}
-.recog .avatar{width:38px;height:38px}
-.recog .n{font-size:14.5px;font-weight:800;display:flex;align-items:center;gap:5px}
-.recog .d{font-size:12px;color:var(--text-secondary);margin-top:2px}
-.recog .tag{margin-left:auto;font-size:11.5px;font-weight:800;color:var(--accent-sky);white-space:nowrap}
-.sheet-note{font-size:12.5px;line-height:1.6;color:var(--text-dim);margin:10px 0 12px}
-.sheet-note b{color:var(--text-secondary)}
-.sheet-row{display:flex;align-items:center;gap:10px;background:var(--bg-elev);border-radius:12px;padding:11px 12px;font-size:14px;font-weight:600;margin-bottom:14px}
-.sheet-row .toggle{margin-left:auto}
-.sheet-acts{display:flex;gap:10px}
-.btn-ghost,.btn-pri{flex:1;height:46px;border-radius:12px;font-size:15px;font-weight:800;border:none;cursor:pointer}
-.btn-ghost{background:var(--bg-elev);color:var(--text-secondary);border:1px solid var(--border)}
-.btn-pri{background:var(--grad-brand);color:#fff}
-.sheet-tip{text-align:center;font-size:11.5px;color:var(--text-dim);margin-top:9px}
-/* 修改弹层补充 + 删除确认对话框 */
-.fld-lb .opt{font-weight:500;color:var(--text-dim);font-size:11.5px;margin-left:4px}
-.fld + .fld-lb{margin-top:12px}
-.recog .tag.mon{color:var(--accent-indigo)}
-.dlg-mask{position:absolute;inset:0;background:rgba(2,6,23,.66);z-index:40;display:flex;align-items:center;justify-content:center;padding:0 24px}
-.dlg{width:100%;max-width:312px;background:var(--bg-card);border:1px solid var(--border);border-radius:18px;padding:18px 16px 16px;box-shadow:0 18px 50px rgba(0,0,0,.5)}
-.dlg-ic{width:40px;height:40px;border-radius:12px;background:var(--danger-bg);color:var(--danger);display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:800;margin-bottom:11px}
-.dlg h3{font-size:17px;font-weight:800;margin-bottom:6px}
-.dlg p{font-size:13px;line-height:1.65;color:var(--text-secondary)}
-.dlg p b{color:var(--text-primary)}
-.dlg-note{font-size:12px;line-height:1.6;color:var(--text-dim);margin-top:8px}
-.dlg-note b{color:var(--text-secondary)}
-.dlg-acts{display:flex;gap:9px;margin-top:14px}
-.btn-danger{background:var(--danger);color:#fff}
-.dlg-tip{text-align:center;font-size:11.5px;color:var(--text-dim);margin-top:9px}
 </style>
 </head>
 <body>
 
 <div class="spec-strip">
   <b>设计稿 · Bitdge 监控 APP（安卓原生视觉）</b>
-  <span>v1.2 · 2026-12-23 · 监控推特KOL + Hyperliquid交易员开单 · KOL 名单支持添加 / 修改 / 删除 · 全站时间统一北京时间 UTC+8（精确到分钟）</span>
+  <span>v1.3 · 2026-12-23 · 监控推特KOL + Hyperliquid交易员开单 · KOL 名单只读（无添加 / 修改 / 删除）· 全站时间统一北京时间 UTC+8（精确到分钟）</span>
   <button class="theme-btn" onclick="toggleTheme()">切换主题</button>
 </div>
 
@@ -445,7 +397,7 @@ html[data-theme="light"] .phone{border-color:#1e293b;box-shadow:0 20px 50px rgba
           <div class="app-top-row"><span style="font-size:20px;line-height:1">‹</span><div class="bn">监控</div></div>
         </div>
         <div class="page-hd" style="padding-bottom:0">
-          <div class="row"><div><h2>监控</h2><div class="sub">合约监控 · 总览 / 持仓 / 成交 / 名单</div></div><button class="add-btn">＋ 添加</button></div>
+          <div class="row"><div><h2>监控</h2><div class="sub">合约监控 · 总览 / 持仓 / 成交 / 名单</div></div></div>
           <div class="trader-pills">
             <div class="tp on"><div class="n">憨巴小龙 ✓</div><div class="a">0x8e09…70c9 · 5 仓</div></div>
             <div class="tp"><div class="n">链上猎手</div><div class="a">0x4b21…9a3f · 1 仓</div></div>
@@ -521,7 +473,7 @@ html[data-theme="light"] .phone{border-color:#1e293b;box-shadow:0 20px 50px rgba
           <div class="app-top-row"><span style="font-size:20px;line-height:1">‹</span><div class="bn">监控</div></div>
         </div>
         <div class="page-hd" style="padding-bottom:0">
-          <div class="row"><div><h2>监控</h2><div class="sub">合约监控 · 总览 / 持仓 / 成交 / 名单</div></div><button class="add-btn">＋ 添加</button></div>
+          <div class="row"><div><h2>监控</h2><div class="sub">合约监控 · 总览 / 持仓 / 成交 / 名单</div></div></div>
           <div class="trader-pills">
             <div class="tp on"><div class="n">憨巴小龙 ✓</div><div class="a">0x8e09…70c9 · 5 仓</div></div>
             <div class="tp"><div class="n">链上猎手</div><div class="a">0x4b21…9a3f · 1 仓</div></div>
@@ -602,7 +554,7 @@ html[data-theme="light"] .phone{border-color:#1e293b;box-shadow:0 20px 50px rgba
           <div class="app-top-row"><span style="font-size:20px;line-height:1">‹</span><div class="bn">监控</div></div>
         </div>
         <div class="page-hd" style="padding-bottom:0">
-          <div class="row"><div><h2>监控</h2><div class="sub">合约监控 · 总览 / 持仓 / 成交 / 名单</div></div><button class="add-btn">＋ 添加</button></div>
+          <div class="row"><div><h2>监控</h2><div class="sub">合约监控 · 总览 / 持仓 / 成交 / 名单</div></div></div>
           <div class="trader-pills">
             <div class="tp on"><div class="n">憨巴小龙 ✓</div><div class="a">0x8e09…70c9 · 5 仓</div></div>
             <div class="tp"><div class="n">链上猎手</div><div class="a">0x4b21…9a3f · 1 仓</div></div>
@@ -641,7 +593,7 @@ html[data-theme="light"] .phone{border-color:#1e293b;box-shadow:0 20px 50px rgba
           <div class="app-top-row"><span style="font-size:20px;line-height:1">‹</span><div class="bn">监控</div></div>
         </div>
         <div class="page-hd" style="padding-bottom:0">
-          <div class="row"><div><h2>监控</h2><div class="sub">合约监控 · 总览 / 持仓 / 成交 / 名单</div></div><button class="add-btn">＋ 添加</button></div>
+          <div class="row"><div><h2>监控</h2><div class="sub">合约监控 · 总览 / 持仓 / 成交 / 名单</div></div></div>
           <div class="trader-pills">
             <div class="tp on"><div class="n">憨巴小龙 ✓</div><div class="a">0x8e09…70c9 · 5 仓</div></div>
             <div class="tp"><div class="n">链上猎手</div><div class="a">0x4b21…9a3f · 1 仓</div></div>
@@ -650,174 +602,23 @@ html[data-theme="light"] .phone{border-color:#1e293b;box-shadow:0 20px 50px rgba
         </div>
         <div class="monitor-body">
           <div class="m-group">
-            <div class="gt">🐦 推特 KOL <span class="cnt">3</span><button class="g-add">＋ 添加</button></div>
-            <div class="m-item"><div class="avatar av-sky">M</div><div class="info"><div class="n">Ether Monk ✓</div><div class="d">@ether_monk · 12.4K 粉</div></div><span class="stat">监控中</span><span class="m-acts"><span class="m-act" title="修改">✎</span><span class="m-act danger" title="删除">✕</span></span></div>
-            <div class="m-item"><div class="avatar av-amber">猫</div><div class="info"><div class="n">镭射猫 ✓</div><div class="d">@397397 · 8.1K 粉</div></div><span class="stat">监控中</span><span class="m-acts"><span class="m-act" title="修改">✎</span><span class="m-act danger" title="删除">✕</span></span></div>
-            <div class="m-item"><div class="avatar av-violet">A</div><div class="info"><div class="n">Ali Martinez</div><div class="d">@ali_charts · 92K 粉</div></div><span class="stat off">已暂停</span><span class="m-acts"><span class="m-act" title="修改">✎</span><span class="m-act danger" title="删除">✕</span></span></div>
+            <div class="gt">🐦 推特 KOL <span class="cnt">3</span></div>
+            <div class="m-item"><div class="avatar av-sky">M</div><div class="info"><div class="n">Ether Monk ✓</div><div class="d">@ether_monk · 12.4K 粉</div></div><span class="stat">监控中</span></div>
+            <div class="m-item"><div class="avatar av-amber">猫</div><div class="info"><div class="n">镭射猫 ✓</div><div class="d">@397397 · 8.1K 粉</div></div><span class="stat">监控中</span></div>
+            <div class="m-item"><div class="avatar av-violet">A</div><div class="info"><div class="n">Ali Martinez</div><div class="d">@ali_charts · 92K 粉</div></div><span class="stat off">已暂停</span></div>
           </div>
           <div class="m-group">
             <div class="gt">📈 合约交易员 <span class="cnt">2</span></div>
-            <div class="m-item"><div class="avatar av-indigo">憨</div><div class="info"><div class="n">憨巴小龙 ✓</div><div class="d mono">0x8e09…70c9 · Hyperliquid</div></div><span class="stat">监控中</span><span class="m-acts"><span class="m-act danger" title="删除">✕</span></span></div>
-            <div class="m-item"><div class="avatar av-amber">0x</div><div class="info"><div class="n">链上猎手</div><div class="d mono">0x4b21…9a3f · Hyperliquid</div></div><span class="stat">监控中</span><span class="m-acts"><span class="m-act danger" title="删除">✕</span></span></div>
+            <div class="m-item"><div class="avatar av-indigo">憨</div><div class="info"><div class="n">憨巴小龙 ✓</div><div class="d mono">0x8e09…70c9 · Hyperliquid</div></div><span class="stat">监控中</span></div>
+            <div class="m-item"><div class="avatar av-amber">0x</div><div class="info"><div class="n">链上猎手</div><div class="d mono">0x4b21…9a3f · Hyperliquid</div></div><span class="stat">监控中</span></div>
           </div>
-          <div class="ai-bar" style="margin:0"><span class="robot">＋</span><span class="t">推特填 <b>主页链接</b>，交易员填 <b>Hyperliquid 地址</b>；KOL 行内 <b>✎ 修改</b>（备注名 / 链接 / 启停）、<b>✕ 删除</b>（二次确认）。</span></div>
+          <div class="ai-bar" style="margin:0"><span class="robot">🔒</span><span class="t">名单由管理员在后台统一维护，App 端<b>仅查看</b>；不提供添加 / 修改 / 删除入口，避免误改监控数据。</span></div>
         </div>
         <div class="tabbar">
           <div class="tab"><span class="ti">📡</span>动态流</div>
           <div class="tab on"><span class="ti">👥</span>监控</div>
           <div class="tab"><span class="ti">🔔<span class="nb">3</span></span>告警</div>
           <div class="tab"><span class="ti">⚙</span>我的</div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 监控页 · ②-e 名单 · 添加推特 KOL（底部弹层） -->
-  <div class="phone-wrap">
-    <div class="phone-label">②-e 名单 · 添加推特 KOL（底部弹层）</div>
-    <div class="phone">
-      <div class="notch"></div>
-      <div class="statusbar"><span>00:24</span><span class="sb-icons">▮▮▮ ⌁ ▰</span></div>
-      <div class="screen">
-        <div class="app-top">
-          <div class="app-top-row"><span style="font-size:20px;line-height:1">‹</span><div class="bn">监控</div></div>
-        </div>
-        <div class="page-hd" style="padding-bottom:0">
-          <div class="row"><div><h2>监控</h2><div class="sub">合约监控 · 总览 / 持仓 / 成交 / 名单</div></div></div>
-          <div class="trader-pills">
-            <div class="tp on"><div class="n">憨巴小龙 ✓</div><div class="a">0x8e09…70c9 · 5 仓</div></div>
-            <div class="tp"><div class="n">链上猎手</div><div class="a">0x4b21…9a3f · 1 仓</div></div>
-          </div>
-          <div class="seg"><span class="">总览</span><span class="">持仓 <b>5</b></span><span class="">交易记录 <b>8</b></span><span class="on">名单 <b>5</b></span></div>
-        </div>
-        <div class="monitor-body">
-          <div class="m-group">
-            <div class="gt">🐦 推特 KOL <span class="cnt">3</span><button class="g-add">＋ 添加</button></div>
-            <div class="m-item"><div class="avatar av-sky">M</div><div class="info"><div class="n">Ether Monk ✓</div><div class="d">@ether_monk · 12.4K 粉</div></div><span class="stat">监控中</span><span class="m-acts"><span class="m-act" title="修改">✎</span><span class="m-act danger" title="删除">✕</span></span></div>
-            <div class="m-item"><div class="avatar av-amber">猫</div><div class="info"><div class="n">镭射猫 ✓</div><div class="d">@397397 · 8.1K 粉</div></div><span class="stat">监控中</span><span class="m-acts"><span class="m-act" title="修改">✎</span><span class="m-act danger" title="删除">✕</span></span></div>
-            <div class="m-item"><div class="avatar av-violet">A</div><div class="info"><div class="n">Ali Martinez</div><div class="d">@ali_charts · 92K 粉</div></div><span class="stat off">已暂停</span><span class="m-acts"><span class="m-act" title="修改">✎</span><span class="m-act danger" title="删除">✕</span></span></div>
-          </div>
-          <div class="m-group">
-            <div class="gt">📈 合约交易员 <span class="cnt">2</span></div>
-            <div class="m-item"><div class="avatar av-indigo">憨</div><div class="info"><div class="n">憨巴小龙 ✓</div><div class="d mono">0x8e09…70c9 · Hyperliquid</div></div><span class="stat">监控中</span><span class="m-acts"><span class="m-act danger" title="删除">✕</span></span></div>
-            <div class="m-item"><div class="avatar av-amber">0x</div><div class="info"><div class="n">链上猎手</div><div class="d mono">0x4b21…9a3f · Hyperliquid</div></div><span class="stat">监控中</span><span class="m-acts"><span class="m-act danger" title="删除">✕</span></span></div>
-          </div>
-        </div>
-      </div>
-      <div class="sheet-mask">
-        <div class="sheet">
-          <div class="grab"></div>
-          <div class="sheet-hd"><h3>添加推特 KOL</h3><span class="x">✕</span></div>
-          <div class="fld-lb">推特主页链接 / @handle</div>
-          <div class="fld"><span class="ic">🔗</span><input value="https://x.com/cryptoyoda" readonly><span class="ok">✓ 已识别</span></div>
-          <div class="recog">
-            <div class="avatar av-violet">C</div>
-            <div><div class="n">Crypto Yoda ✓</div><div class="d">@cryptoyoda · 186K 粉丝 · 推特 KOL</div></div>
-            <span class="tag">＋ 新成员</span>
-          </div>
-          <div class="sheet-note">自动读取昵称 / 头像 / 粉丝数，无需手填；确认后 <b>腾讯云后端</b>开始抓取该账号推文，按<b>北京时间 UTC+8</b> 进入动态流。链接无效会提示「未识别到推特账号」。</div>
-          <div class="sheet-row">立即开始监控<div class="toggle on"></div></div>
-          <div class="sheet-acts"><button class="btn-ghost">取消</button><button class="btn-pri">确认添加</button></div>
-          <div class="sheet-tip">当前已监控 3 位 KOL · 添加后 4 位</div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 监控页 · ②-f 名单 · 修改推特 KOL（底部弹层） -->
-  <div class="phone-wrap" id="s2f">
-    <div class="phone-label">②-f 名单 · 修改推特 KOL（点行内 ✎ 进入）</div>
-    <div class="phone">
-      <div class="notch"></div>
-      <div class="statusbar"><span>00:24</span><span class="sb-icons">▮▮▮ ⌁ ▰</span></div>
-      <div class="screen">
-        <div class="app-top">
-          <div class="app-top-row"><span style="font-size:20px;line-height:1">‹</span><div class="bn">监控</div></div>
-        </div>
-        <div class="page-hd" style="padding-bottom:0">
-          <div class="row"><div><h2>监控</h2><div class="sub">合约监控 · 总览 / 持仓 / 成交 / 名单</div></div></div>
-          <div class="trader-pills">
-            <div class="tp on"><div class="n">憨巴小龙 ✓</div><div class="a">0x8e09…70c9 · 5 仓</div></div>
-            <div class="tp"><div class="n">链上猎手</div><div class="a">0x4b21…9a3f · 1 仓</div></div>
-          </div>
-          <div class="seg"><span class="">总览</span><span class="">持仓 <b>5</b></span><span class="">交易记录 <b>8</b></span><span class="on">名单 <b>5</b></span></div>
-        </div>
-        <div class="monitor-body">
-          <div class="m-group">
-            <div class="gt">🐦 推特 KOL <span class="cnt">3</span><button class="g-add">＋ 添加</button></div>
-            <div class="m-item"><div class="avatar av-sky">M</div><div class="info"><div class="n">Ether Monk ✓</div><div class="d">@ether_monk · 12.4K 粉</div></div><span class="stat">监控中</span><span class="m-acts"><span class="m-act" title="修改">✎</span><span class="m-act danger" title="删除">✕</span></span></div>
-            <div class="m-item"><div class="avatar av-amber">猫</div><div class="info"><div class="n">镭射猫 ✓</div><div class="d">@397397 · 8.1K 粉</div></div><span class="stat">监控中</span><span class="m-acts"><span class="m-act" title="修改">✎</span><span class="m-act danger" title="删除">✕</span></span></div>
-            <div class="m-item"><div class="avatar av-violet">A</div><div class="info"><div class="n">Ali Martinez</div><div class="d">@ali_charts · 92K 粉</div></div><span class="stat off">已暂停</span><span class="m-acts"><span class="m-act" title="修改">✎</span><span class="m-act danger" title="删除">✕</span></span></div>
-          </div>
-          <div class="m-group">
-            <div class="gt">📈 合约交易员 <span class="cnt">2</span></div>
-            <div class="m-item"><div class="avatar av-indigo">憨</div><div class="info"><div class="n">憨巴小龙 ✓</div><div class="d mono">0x8e09…70c9 · Hyperliquid</div></div><span class="stat">监控中</span><span class="m-acts"><span class="m-act danger" title="删除">✕</span></span></div>
-            <div class="m-item"><div class="avatar av-amber">0x</div><div class="info"><div class="n">链上猎手</div><div class="d mono">0x4b21…9a3f · Hyperliquid</div></div><span class="stat">监控中</span><span class="m-acts"><span class="m-act danger" title="删除">✕</span></span></div>
-          </div>
-        </div>
-      </div>
-      <div class="sheet-mask">
-        <div class="sheet">
-          <div class="grab"></div>
-          <div class="sheet-hd"><h3>修改推特 KOL</h3><span class="x">✕</span></div>
-          <div class="fld-lb">备注名<span class="opt">仅本地显示，不改推特昵称</span></div>
-          <div class="fld"><span class="ic">🏷</span><input value="Ether Monk" style="font-family:inherit"></div>
-          <div class="fld-lb">推特主页链接 / @handle</div>
-          <div class="fld"><span class="ic">🔗</span><input value="https://x.com/ether_monk"><span class="ok">✓ 已识别</span></div>
-          <div class="recog">
-            <div class="avatar av-sky">M</div>
-            <div><div class="n">Ether Monk ✓</div><div class="d">@ether_monk · 12.4K 粉丝 · 推特 KOL</div></div>
-            <span class="tag mon">监控中</span>
-          </div>
-          <div class="sheet-note">改主页链接会重新识别账号：<b>旧账号停止抓取，新账号推文入流</b>；只改备注名不影响抓取。历史推文与告警保留。链接无效提示「未识别到推特账号」，重复则提示「已在监控名单中」。</div>
-          <div class="sheet-row">启用监控<div class="toggle on"></div></div>
-          <div class="sheet-acts"><button class="btn-ghost">取消</button><button class="btn-pri">保存修改</button></div>
-          <div class="sheet-tip">修改即时生效 · 全站时间北京时间 UTC+8</div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 监控页 · ②-g 名单 · 删除推特 KOL（二次确认对话框） -->
-  <div class="phone-wrap" id="s2g">
-    <div class="phone-label">②-g 名单 · 删除推特 KOL（二次确认）</div>
-    <div class="phone">
-      <div class="notch"></div>
-      <div class="statusbar"><span>00:24</span><span class="sb-icons">▮▮▮ ⌁ ▰</span></div>
-      <div class="screen">
-        <div class="app-top">
-          <div class="app-top-row"><span style="font-size:20px;line-height:1">‹</span><div class="bn">监控</div></div>
-        </div>
-        <div class="page-hd" style="padding-bottom:0">
-          <div class="row"><div><h2>监控</h2><div class="sub">合约监控 · 总览 / 持仓 / 成交 / 名单</div></div></div>
-          <div class="trader-pills">
-            <div class="tp on"><div class="n">憨巴小龙 ✓</div><div class="a">0x8e09…70c9 · 5 仓</div></div>
-            <div class="tp"><div class="n">链上猎手</div><div class="a">0x4b21…9a3f · 1 仓</div></div>
-          </div>
-          <div class="seg"><span class="">总览</span><span class="">持仓 <b>5</b></span><span class="">交易记录 <b>8</b></span><span class="on">名单 <b>5</b></span></div>
-        </div>
-        <div class="monitor-body">
-          <div class="m-group">
-            <div class="gt">🐦 推特 KOL <span class="cnt">3</span><button class="g-add">＋ 添加</button></div>
-            <div class="m-item"><div class="avatar av-sky">M</div><div class="info"><div class="n">Ether Monk ✓</div><div class="d">@ether_monk · 12.4K 粉</div></div><span class="stat">监控中</span><span class="m-acts"><span class="m-act" title="修改">✎</span><span class="m-act danger" title="删除">✕</span></span></div>
-            <div class="m-item"><div class="avatar av-amber">猫</div><div class="info"><div class="n">镭射猫 ✓</div><div class="d">@397397 · 8.1K 粉</div></div><span class="stat">监控中</span><span class="m-acts"><span class="m-act" title="修改">✎</span><span class="m-act danger" title="删除">✕</span></span></div>
-            <div class="m-item"><div class="avatar av-violet">A</div><div class="info"><div class="n">Ali Martinez</div><div class="d">@ali_charts · 92K 粉</div></div><span class="stat off">已暂停</span><span class="m-acts"><span class="m-act" title="修改">✎</span><span class="m-act danger" title="删除">✕</span></span></div>
-          </div>
-          <div class="m-group">
-            <div class="gt">📈 合约交易员 <span class="cnt">2</span></div>
-            <div class="m-item"><div class="avatar av-indigo">憨</div><div class="info"><div class="n">憨巴小龙 ✓</div><div class="d mono">0x8e09…70c9 · Hyperliquid</div></div><span class="stat">监控中</span><span class="m-acts"><span class="m-act danger" title="删除">✕</span></span></div>
-            <div class="m-item"><div class="avatar av-amber">0x</div><div class="info"><div class="n">链上猎手</div><div class="d mono">0x4b21…9a3f · Hyperliquid</div></div><span class="stat">监控中</span><span class="m-acts"><span class="m-act danger" title="删除">✕</span></span></div>
-          </div>
-        </div>
-      </div>
-      <div class="dlg-mask">
-        <div class="dlg">
-          <div class="dlg-ic">✕</div>
-          <h3>删除推特 KOL？</h3>
-          <p>确定删除 <b>@ether_monk</b>（Ether Monk）？</p>
-          <div class="dlg-note">删除后<b>腾讯云后端立即停止抓取其新推文与新告警</b>；已产生的动态流与告警记录保留。此操作不可恢复。</div>
-          <div class="dlg-acts"><button class="btn-ghost">取消</button><button class="btn-ghost btn-danger" style="border:none">确认删除</button></div>
-          <div class="dlg-tip">删除后监控 KOL 3 → 2 位 · 名单 5 → 4</div>
         </div>
       </div>
     </div>
@@ -939,8 +740,8 @@ html[data-theme="light"] .phone{border-color:#1e293b;box-shadow:0 20px 50px rgba
 <div class="design-note">
   <h3>设计说明（给实现 BOT / 豆包）</h3>
   <b>定位</b>：Bitdge = 监控指定推特 KOL 发言 + Hyperliquid 交易员开单，推到安卓 App 与电脑网页（bitdge.com）。本稿为<b>安卓原生 App 视觉</b>，非 WebView 套壳；后端监控/转发程序在腾讯云，前端只消费接口。<br>
-  <b>五屏（监控页集成原「合约监控」，含四个切换态）</b>：① 实时动态流 ② 监控（顶部交易员切换 +「总览 / 持仓 / 交易记录 / 名单」四段切换，<b>默认总览</b>：身份条 + 4 资产卡 + 业绩表现 6 项 + 方向偏向条 + 权益曲线；持仓为 5 仓位明细卡；交易记录为 8 笔成交时间线；名单为 KOL/交易员分组管理：推特 KOL 分组头「＋ 添加」→ ②-e 底部弹层：填主页链接自动识别→确认添加，3→4 位；点 KOL 行 <b>✎</b> → ②-f 修改弹层（备注名 / 主页链接 / 启用监控，保存修改）；点 KOL 行 <b>✕</b> → ②-g 删除二次确认（停止抓取、历史保留，3→2 位））③ 告警中心 ④ 我的 ⑤ 开单详情。<br>
-  <b>名单 CRUD（新增 / 修改 / 删除）</b>：行内操作固定常驻（行内操作 27×27 圆角按钮，✎ 修改 / ✕ 删除用 <code>--danger</code>）；修改弹层字段 = 备注名（仅本地显示，不改推特昵称）+ 推特主页链接/@handle（改链接则重新识别，旧账号停抓、新账号入流）+ 启用监控开关（关=列表显示「已暂停」）；删除必须二次确认，确认后名单移除该行、监控 KOL 3→2、名单 5→4，<b>已产生的动态流与告警保留</b>，不可恢复。成功后 toast（已保存修改 / 已删除 @handle），空名单显示「暂无监控 KOL，点右上角＋添加」。接口：新增 <code>POST /api/watchlist {type:"kol",url}</code>、修改 <code>PATCH /api/watchlist/{id} {alias?,url?,enabled?}</code>、删除 <code>DELETE /api/watchlist/{id}</code>；无效链接 422、重复 409、不存在 404。<br>
+  <b>五屏（监控页集成原「合约监控」，含四个切换态）</b>：① 实时动态流 ② 监控（顶部交易员切换 +「总览 / 持仓 / 交易记录 / 名单」四段切换，<b>默认总览</b>：身份条 + 4 资产卡 + 业绩表现 6 项 + 方向偏向条 + 权益曲线；持仓为 5 仓位明细卡；交易记录为 8 笔成交时间线；名单为 KOL / 交易员分组只读清单：推特 KOL 3 位 + 合约交易员 2 位，含「监控中 / 已暂停」状态；<b>无「＋ 添加」入口、无行内 ✎ / ✕ 操作、无添加 / 修改 / 删除弹层</b>）③ 告警中心 ④ 我的 ⑤ 开单详情。<br>
+  <b>名单只读（红线，2026-12-23 修订）</b>：监控名单（推特 KOL / 合约交易员）<b>由管理员在后台统一维护</b>，App 与网页端一律只读展示：不提供「＋ 添加」入口（含监控页右上角与分组头），不提供添加 / 修改 / 删除弹层、表单或行内 ✎ / ✕ 操作；前端不调用任何写接口，后端不向公开端暴露 <code>POST / PATCH / DELETE /api/watchlist</code>，仅保留 <code>GET</code> 读取，避免他人新增或篡改监控数据；如需调整名单由管理员在后台操作。<br>
   <b>动态流卡片字段</b>：推文 = KOL 头像/名字/认证/handle/<b>真实发布时间</b> + 原文（$代币高亮）+ <b>AI 中文要点</b> + 代币标签 + 信号徽章（🔥多次提及/💰大额/⏳早期）+ 互动数(评论/转发/点赞) + 原文链接；开单 = 交易员 + 地址 + 币种与方向同行 + 开仓价/标记价/仓位/杠杆 + 未实现盈亏 + ROE + 链上链接。<br>
   <b>时间口径（红线）</b>：全站统一<b>北京时间 UTC+8</b>，精确到分钟（<code>YYYY-MM-DD HH:MM</code> 或列表简写 <code>MM-DD HH:MM</code>），不使用「X 分钟前/小时前」相对时间。推文时间取推特原文 <code>created_at</code> 转 UTC+8（<b>非抓取/入库时间</b>）；开单与交易记录取 Hyperliquid 链上成交时间；告警取触发时间。首屏顶部标「2026-12-23 · 北京时间 UTC+8 · 推文 = 原文发布时间」，服务器下发 ISO8601 带 <code>+08:00</code> 偏移量，前端按本地格式展示到分钟。<br>
   <b>配色口径</b>：红涨绿跌全站一致（开多/盈利红 <code>--up</code>，开空/亏损绿 <code>--down</code>）；来源区分用中性 tag（推特=天蓝、合约=靛蓝），信号色仅作语义强调。全部 token 化，禁硬编码色，明暗双主题。<br>
