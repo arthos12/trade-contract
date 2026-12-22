@@ -140,10 +140,10 @@ public class Cards {
             card.addView(zt);
         }
 
-        // 推文图片（点击开原文）
+        // 推文图片（点击放大预览）
         org.json.JSONArray media = c.optJSONArray("media");
         if (media != null && media.length() > 0) {
-            final String tweetUrl = c.optString("tweet_url", c.optString("link", ""));
+            final String tweetUrl = absTweetUrl(c);
             for (int i = 0; i < Math.min(media.length(), 4); i++) {
                 String murl = media.optJSONObject(i).optString("url", "");
                 if (murl.isEmpty()) continue;
@@ -447,6 +447,13 @@ public class Cards {
     private void addGap(LinearLayout row, int dp) {
         View g = new View(ctx);
         row.addView(g, (int) t.dp(dp), 1);
+    }
+
+    /** 推文链接绝对化（srv permalink 可能是相对路径）。 */
+    private static String absTweetUrl(JSONObject c) {
+        String u = c.optString("tweet_url", c.optString("link", ""));
+        if (u.startsWith("/")) return "https://x.com" + u;
+        return u.isEmpty() ? "https://x.com" : u;
     }
 
     private static String fmtNum(int v) {

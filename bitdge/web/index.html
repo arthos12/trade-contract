@@ -108,8 +108,11 @@ a{color:inherit;text-decoration:none}
 .tweet-zh{font-size:14px;line-height:1.6;color:var(--text-translate);background:var(--bg-elev);border-left:3px solid var(--accent-indigo);border-radius:0 8px 8px 0;padding:8px 12px;margin:2px 0 10px}
 .tweet-zh .zh-tag{display:inline-block;font-size:11px;font-weight:700;color:#fff;background:var(--accent-indigo);border-radius:4px;padding:1px 5px;margin-right:7px;vertical-align:1px}
 .tweet-zh .cash{color:var(--accent-indigo);font-weight:700}
+.lb{display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:100;align-items:center;justify-content:center;cursor:zoom-out}
+.lb.open{display:flex}
+.lb img{max-width:94vw;max-height:92vh;border-radius:10px;object-fit:contain}
 .tweet-media{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px;margin:8px 0 10px}
-.tweet-media img{width:100%;max-height:320px;object-fit:cover;border-radius:10px;border:1px solid var(--border-soft);cursor:pointer;display:block}
+.tweet-media img{width:100%;max-height:320px;object-fit:cover;border-radius:10px;border:1px solid var(--border-soft);cursor:zoom-in;display:block}
 .tags{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px}
 .tag-coin{font-size:12.5px;font-weight:700;padding:4px 10px;border-radius:6px;background:var(--bg-elev);color:var(--text-secondary);border:1px solid var(--border)}
 .sig{font-size:12.5px;font-weight:700;padding:4px 10px;border-radius:6px;white-space:nowrap}
@@ -402,6 +405,7 @@ a{color:inherit;text-decoration:none}
   </div>
 </div>
 
+<div class="lb" id="lb"><img id="lb-img" alt=""></div>
 <script>
 /* ================= 配置 ================= */
 var API_BASE = '';   // 网页端固定同源消费 /api（不提供设置页，不允许替换 API 地址）
@@ -514,7 +518,7 @@ function tweetCard(c){
     '</div>' +
     '<div class="tweet-body">' + hlCash(c.text || '') + '</div>' +
     ((c.media || []).length ? '<div class="tweet-media">' + (c.media || []).slice(0, 4).map(function(m){
-      return '<img src="' + esc(m.url) + '" referrerpolicy="no-referrer" loading="lazy" onclick="window.open(\'' + esc(c.tweet_url || c.link || '#') + '\',\'_blank\')">';
+      return '<img src="' + esc(m.url) + '" referrerpolicy="no-referrer" loading="lazy" onclick="showLb(\'' + esc(m.url) + ':large\')">';
     }).join('') + '</div>' : '') +
     (c.text_zh ? '<div class="tweet-zh"><span class="zh-tag">译</span>' + hlCash(c.text_zh) + '</div>' : '') +
     ((coins || sigs.length) ? '<div class="tags">' + coins + sigs.join('') + '</div>' : '') +
@@ -523,7 +527,7 @@ function tweetCard(c){
       '<span class="ft-i">💬 ' + fmtNum(c.replies) + '</span>' +
       '<span class="ft-i">🔁 ' + fmtNum(c.retweets) + '</span>' +
       '<span class="ft-i">❤️ ' + fmtNum(c.likes) + '</span>' +
-      '<a class="ft-i" style="margin-left:auto" href="' + esc(c.tweet_url || c.link || '#') + '" target="_blank" rel="noopener">原文链接 ↗</a>' +
+      '<a class="ft-i" style="margin-left:auto" href="' + esc(absUrl(c.tweet_url || c.link)) + '" target="_blank" rel="noopener">原文链接 ↗</a>' +
     '</div></div>';
 }
 
@@ -711,6 +715,18 @@ function renderDetailPanes(){
       (f.closed_pnl ? '<span class="' + pnlClass(f.closed_pnl) + '" style="font-weight:700">' + (f.closed_pnl >= 0 ? '+' : '') + fmtMoney(f.closed_pnl) + '</span>' : '') + '</div>';
   }).join('') : '<div style="color:var(--text-dim);font-size:13px">暂无成交记录</div>';
 }
+
+/* ================= 图片灯箱（点开即放大，不再跳页） ================= */
+function showLb(url){
+  var b = $('lb');
+  $('lb-img').src = url;
+  b.classList.add('open');
+}
+$('lb').onclick = function(){ this.classList.remove('open'); $('lb-img').src = ''; };
+document.addEventListener('keydown', function(e){
+  if (e.key === 'Escape'){ $('lb').classList.remove('open'); $('lb-img').src = ''; }
+});
+function absUrl(u){ return (u && u.charAt(0) === '/') ? ('https://x.com' + u) : (u || '#'); }
 
 /* ================= 数据拉取 ================= */
 function setConn(ok){

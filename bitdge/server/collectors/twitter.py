@@ -176,6 +176,9 @@ def fetch_srv_syndication(screen_name, auth_token, ct0, proxy=None):
             ts = int(_dt.strptime(t.get("created_at") or "", "%a %b %d %H:%M:%S %z %Y").timestamp())
         except Exception:
             ts = int(time.time())
+        permalink = t.get("permalink") or ""
+        if permalink.startswith("/"):
+            permalink = "https://x.com" + permalink
         out.append({
             "screen_name": u.get("screen_name") or screen_name,
             "name": u.get("name") or screen_name,
@@ -189,7 +192,7 @@ def fetch_srv_syndication(screen_name, auth_token, ct0, proxy=None):
             "retweets": t.get("retweet_count") or 0,
             "likes": t.get("favorite_count") or 0,
             "tweet_id": str(tid),
-            "tweet_url": t.get("permalink") or f"https://x.com/{screen_name}/status/{tid}",
+            "tweet_url": permalink or f"https://x.com/{screen_name}/status/{tid}",
             "is_retweet": text.startswith("RT @"),
             "created_at": ts,
         })
