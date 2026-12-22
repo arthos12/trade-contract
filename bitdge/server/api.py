@@ -237,6 +237,10 @@ class KolPatchIn(BaseModel):
     enabled: bool | None = None
 
 
+class KolIdentifyIn(BaseModel):
+    url: str = ""
+
+
 @app.exception_handler(monitor.ManageError)
 async def _manage_err(req, exc):
     return JSONResponse({"error": exc.code}, status_code=exc.status)
@@ -259,6 +263,19 @@ def _kol_entry(a, st):
         "n_tracked": st.get("n_tracked", 0),
         "channel": st.get("channel") or "",
     }
+
+
+@app.post("/api/kols/identify")
+def kols_identify(body: KolIdentifyIn):
+    """识别推特账号（添加/改链接前的预览，无副作用）。422 kol_not_found。"""
+    from collectors import twitter as TW
+    sn = TW.parse_handle(body.url)
+    if not sn:
+        raise monitor.ManageError(422, "kol_not_found")
+    try:
+        return {"ok": True, "profile": TW.probe_account(sn, _CFG)}
+    except Exception:
+        raise monitor.ManageError(422, "kol_not_found")
 
 
 @app.post("/api/watchlist")

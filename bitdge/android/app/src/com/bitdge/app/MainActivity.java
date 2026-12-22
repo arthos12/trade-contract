@@ -305,11 +305,22 @@ public class MainActivity extends Activity {
 
         JSONArray kols = watchlist.optJSONArray("kols");
         JSONArray traders = watchlist.optJSONArray("traders");
-        body.addView(w.groupTitle("🐦", "推特 KOL", kols != null ? kols.length() : 0));
+        LinearLayout kolHead = w.h();
+        kolHead.setGravity(Gravity.CENTER_VERTICAL);
+        TextView kolTitle = w.groupTitle("🐦", "推特 KOL", kols != null ? kols.length() : 0);
+        kolHead.addView(kolTitle, new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView kolAdd = w.tv("＋ 添加", 12.5f, t.c(R.color.indigo), Typeface.BOLD);
+        kolAdd.setBackground(t.roundedStroke(t.c(R.color.indigo_bg), t.c(R.color.indigo), 7f, 1f));
+        kolAdd.setPadding((int) t.dp(10), (int) t.dp(5), (int) t.dp(10), (int) t.dp(5));
+        kolAdd.setOnClickListener(v -> showKolAddSheet());
+        kolHead.addView(kolAdd);
+        body.addView(kolHead);
         View g2 = new View(this);
         body.addView(g2, new LinearLayout.LayoutParams(1, (int) t.dp(8)));
         if (kols != null) for (int i = 0; i < kols.length(); i++)
             body.addView(monitorItem(kols.optJSONObject(i), true));
+        if (kols == null || kols.length() == 0)
+            body.addView(w.aiBar("暂无监控 KOL，点上方＋添加"));
         View g3 = new View(this);
         body.addView(g3, new LinearLayout.LayoutParams(1, (int) t.dp(14)));
         body.addView(w.groupTitle("📈", "合约交易员", traders != null ? traders.length() : 0));
@@ -320,7 +331,7 @@ public class MainActivity extends Activity {
 
         LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(-1, -2);
         alp.setMargins(0, (int) t.dp(14), 0, 0);
-        LinearLayout hint = w.aiBar("增删监控对象在服务端 config.json 执行（腾讯云），App 只读展示。");
+        LinearLayout hint = w.aiBar("推特 KOL 可直接在本页增删改；合约交易员在服务端配置，App 只读。");
         hint.setLayoutParams(alp);
         body.addView(hint);
 
@@ -369,7 +380,137 @@ public class MainActivity extends Activity {
         st.setBackground(t.rounded(on ? t.c(R.color.down_bg) : t.c(R.color.bg_elev), 6f));
         st.setPadding((int) t.dp(8), (int) t.dp(3), (int) t.dp(8), (int) t.dp(3));
         row.addView(st);
+
+        // KOL 行内管理：✎ 修改 / ✕ 删除（需求 3.2.1）
+        if (isKol && !it.optString("id", "").isEmpty()) {
+            TextView edit = kolOpBtn("✎", R.color.text_dim, R.color.text_primary);
+            edit.setOnClickListener(v -> showKolEditSheet(it));
+            row.addView(edit);
+            TextView del = kolOpBtn("✕", R.color.danger, R.color.danger);
+            del.setOnClickListener(v -> confirmKolDelete(it));
+            row.addView(del);
+        }
         return row;
+    }
+
+    /** 27×27 行内操作按钮（✎/✕）。 */
+    private TextView kolOpBtn(String label, int colorNormal, int colorText) {
+        TextView b = w.tv(label, 13, t.c(colorText), Typeface.BOLD);
+        b.setGravity(Gravity.CENTER);
+        b.setBackground(t.roundedStroke(t.c(R.color.bg_elev), t.c(R.color.border), 6f, 1f));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams((int) t.dp(27), (int) t.dp(27));
+        lp.setMargins((int) t.dp(6), 0, 0, 0);
+        b.setLayoutParams(lp);
+        return b;
+    }
+
+    private void toast(String msg) {
+        android.widget.Toast.makeText(this, msg, android.widget.Toast.LENGTH_SHORT).show();
+    }
+
+    private String kolErrText(Exception e) {
+        String m = e == null ? "" : String.valueOf(e.getMessage());
+        if ("kol_not_found".equals(m)) return "未识别到推特账号";
+        if ("already_watching".equals(m)) return "已在监控名单中";
+        if ("not_found".equals(m)) return "条目不存在";
+        return "操作失败，请重试";
+    }
+
+    /** 添加 KOL 底部弹层（②-e）。 */
+    private void showKolAddSheet() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding((int) t.dp(18), (int) t.dp(16), (int) t.dp(18), (int) t.dp(6));
+        box.addView(w.tv("添加推特 KOL", 16, t.c(R.color.text_primary), Typeface.BOLD));
+        android.widget.EditText url = kolInput("推特主页链接或 @handle");
+        box.addView(url);
+        android.widget.CheckBox en = new android.widget.CheckBox(this);
+        en.setText("立即开始监控");
+        en.setTextColor(t.c(R.color.text_secondary));
+        en.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        en.setChecked(true);
+        box.addView(en);
+        android.app.AlertDialog dlg = new android.app.AlertDialog.Builder(this)
+                .setView(box)
+                .setNegativeButton("取消", null)
+                .setPositiveButton("添加", null)
+                .create();
+        dlg.setOnShowListener(d -> dlg.getButton(android.app.AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener(v -> new Thread(() -> {
+                    try {
+                        JSONObject r = api.addKol(url.getText().toString().trim());
+                        String id = r.optJSONObject("entry") != null ? r.optJSONObject("entry").optString("id") : "";
+                        if (!en.isChecked() && !id.isEmpty())
+                            api.patchKol(id, null, null, false);
+                        runOnUiThread(() -> { toast("已添加，开始监控"); dlg.dismiss(); refresh(); });
+                    } catch (Exception ex) {
+                        runOnUiThread(() -> toast(kolErrText(ex)));
+                    }
+                }).start()));
+        dlg.show();
+    }
+
+    /** 修改 KOL 底部弹层（②-f）。 */
+    private void showKolEditSheet(JSONObject k) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding((int) t.dp(18), (int) t.dp(16), (int) t.dp(18), (int) t.dp(6));
+        box.addView(w.tv("修改 @" + k.optString("screen_name", ""), 16, t.c(R.color.text_primary), Typeface.BOLD));
+        box.addView(w.tv("备注名（仅本地显示）", 12, t.c(R.color.text_secondary), Typeface.BOLD));
+        android.widget.EditText alias = kolInput(k.optString("alias", k.optString("name", "")));
+        box.addView(alias);
+        box.addView(w.tv("主页链接 / @handle（改后旧账号停抓）", 12, t.c(R.color.text_secondary), Typeface.BOLD));
+        android.widget.EditText url = kolInput("https://x.com/" + k.optString("screen_name", ""));
+        box.addView(url);
+        android.widget.CheckBox en = new android.widget.CheckBox(this);
+        en.setText("启用监控");
+        en.setTextColor(t.c(R.color.text_secondary));
+        en.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        en.setChecked(k.optBoolean("enabled", true));
+        box.addView(en);
+        android.app.AlertDialog dlg = new android.app.AlertDialog.Builder(this)
+                .setView(box)
+                .setNegativeButton("取消", null)
+                .setPositiveButton("保存修改", null)
+                .create();
+        dlg.setOnShowListener(d -> dlg.getButton(android.app.AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener(v -> new Thread(() -> {
+                    try {
+                        api.patchKol(k.optString("id"), alias.getText().toString().trim(),
+                                url.getText().toString().trim(), en.isChecked());
+                        runOnUiThread(() -> { toast("已保存修改"); dlg.dismiss(); refresh(); });
+                    } catch (Exception ex) {
+                        runOnUiThread(() -> toast(kolErrText(ex)));
+                    }
+                }).start()));
+        dlg.show();
+    }
+
+    /** 删除 KOL 二次确认（②-g）。 */
+    private void confirmKolDelete(JSONObject k) {
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("删除 @" + k.optString("screen_name", "") + "？")
+                .setMessage("将立即停止抓取其新推文与新告警；历史动态与告警记录保留；此操作不可恢复。")
+                .setNegativeButton("取消", null)
+                .setPositiveButton("确认删除", (d, w2) -> new Thread(() -> {
+                    try {
+                        api.deleteKol(k.optString("id"));
+                        runOnUiThread(() -> { toast("已删除 @" + k.optString("screen_name", "")); refresh(); });
+                    } catch (Exception ex) {
+                        runOnUiThread(() -> toast(kolErrText(ex)));
+                    }
+                }).start())
+                .show();
+    }
+
+    private android.widget.EditText kolInput(String hint) {
+        android.widget.EditText e = new android.widget.EditText(this);
+        e.setHint(hint);
+        e.setTextColor(t.c(R.color.text_primary));
+        e.setHintTextColor(t.c(R.color.text_dim));
+        e.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+        e.setSingleLine(true);
+        return e;
     }
 
     // ---------------------------------------------------------------- 屏3 告警

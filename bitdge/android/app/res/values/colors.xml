@@ -12,6 +12,8 @@
     <color name="border_soft">#212a36</color>
     <color name="up">#f43f5e</color>
     <color name="up_bg">#21f43f5e</color>
+    <color name="danger">#ef4444</color>
+    <color name="danger_bg">#21ef4444</color>
     <color name="down">#10b981</color>
     <color name="down_bg">#2110b981</color>
     <color name="indigo">#818cf8</color>

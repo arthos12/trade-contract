@@ -66,6 +66,62 @@ public class ApiClient {
         catch (Exception e) { Log.w(TAG, "ai: " + e.getMessage()); return null; }
     }
 
+    /** 通用写请求（POST/PATCH/DELETE）。出错抛 RuntimeException，message = 服务端 error 码。 */
+    private JSONObject req(String method, String path, JSONObject body) throws Exception {
+        HttpURLConnection c = (HttpURLConnection) new URL(base + path).openConnection();
+        c.setConnectTimeout(TIMEOUT);
+        c.setReadTimeout(TIMEOUT);
+        c.setRequestMethod(method);
+        c.setRequestProperty("Accept", "application/json");
+        if (body != null) {
+            c.setDoOutput(true);
+            c.setRequestProperty("Content-Type", "application/json");
+            c.getOutputStream().write(body.toString().getBytes(StandardCharsets.UTF_8));
+        }
+        int code = c.getResponseCode();
+        if (code == 204) { c.disconnect(); return new JSONObject(); }
+        BufferedReader r = new BufferedReader(new InputStreamReader(
+                code < 400 ? c.getInputStream() : c.getErrorStream(), StandardCharsets.UTF_8));
+        StringBuilder sb = new StringBuilder();
+        String line;
+        while ((line = r.readLine()) != null) sb.append(line);
+        r.close();
+        c.disconnect();
+        if (code >= 400) {
+            String msg = "HTTP " + code;
+            try {
+                String e = new JSONObject(sb.toString()).optString("error");
+                if (!e.isEmpty()) msg = e;
+            } catch (Exception ignored) { }
+            throw new RuntimeException(msg);
+        }
+        return new JSONObject(sb.toString());
+    }
+
+    /** 识别推特账号（预览，无副作用）。 */
+    public JSONObject identifyKol(String url) throws Exception {
+        return req("POST", "/api/kols/identify", new JSONObject().put("url", url));
+    }
+
+    public JSONObject addKol(String url) throws Exception {
+        JSONObject b = new JSONObject();
+        b.put("type", "kol");
+        b.put("url", url);
+        return req("POST", "/api/watchlist", b);
+    }
+
+    public JSONObject patchKol(String id, String alias, String url, boolean enabled) throws Exception {
+        JSONObject b = new JSONObject();
+        if (alias != null) b.put("alias", alias);
+        if (url != null) b.put("url", url);
+        b.put("enabled", enabled);
+        return req("PATCH", "/api/watchlist/" + id, b);
+    }
+
+    public JSONObject deleteKol(String id) throws Exception {
+        return req("DELETE", "/api/watchlist/" + id, null);
+    }
+
     public static JSONArray optArr(JSONObject o, String k) {
         if (o == null) return new JSONArray();
         return o.optJSONArray(k) != null ? o.optJSONArray(k) : new JSONArray();
