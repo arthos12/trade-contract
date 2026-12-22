@@ -8,6 +8,7 @@
     <color name="text_primary">#0f1419</color>
     <color name="text_secondary">#475569</color>
     <color name="text_dim">#94a3b8</color>
+    <color name="text_translate">#1e293b</color>
     <color name="border">#e2e8f0</color>
     <color name="border_soft">#eef1f5</color>
     <color name="up">#e11d48</color>

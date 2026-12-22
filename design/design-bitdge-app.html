@@ -7,7 +7,7 @@
 <style>
 :root{
   --bg-base:#0f1419; --bg-card:#1a2029; --bg-hover:#232b36; --bg-elev:#262f3d;
-  --text-primary:#f8fafc; --text-secondary:#94a3b8; --text-dim:#64748b;
+  --text-primary:#f8fafc; --text-secondary:#94a3b8; --text-dim:#64748b; --text-translate:#e2e8f0;
   --border:#2a3340; --border-soft:#212a36;
   --up:#f43f5e; --up-bg:rgba(244,63,94,.13);
   --down:#10b981; --down-bg:rgba(16,185,129,.13);
@@ -21,7 +21,7 @@
 }
 html[data-theme="light"]{
   --bg-base:#f5f7fa; --bg-card:#ffffff; --bg-hover:#eef1f5; --bg-elev:#f8fafc;
-  --text-primary:#0f1419; --text-secondary:#475569; --text-dim:#94a3b8;
+  --text-primary:#0f1419; --text-secondary:#475569; --text-dim:#94a3b8; --text-translate:#1e293b;
   --border:#e2e8f0; --border-soft:#eef1f5;
   --up:#e11d48; --up-bg:rgba(225,29,72,.10);
   --down:#059669; --down-bg:rgba(5,150,105,.10);
@@ -109,8 +109,9 @@ html[data-theme="light"] .phone{border-color:#1e293b;box-shadow:0 20px 50px rgba
 /* 推文正文 */
 .tweet-body{padding:9px 12px 4px;font-size:15px;line-height:1.6;color:var(--text-primary)}
 .tweet-body .cash{color:var(--accent-indigo);font-weight:700}
-.tweet-sum{margin:6px 12px 0;padding:7px 10px;background:var(--bg-elev);border-left:2px solid var(--accent-indigo);border-radius:0 8px 8px 0;font-size:12.5px;line-height:1.5;color:var(--text-secondary)}
-.tweet-sum b{color:var(--accent-indigo);font-weight:700}
+.tweet-zh{margin:6px 12px 0;padding:7px 10px;background:var(--bg-elev);border:1px solid var(--border);border-left:3px solid var(--accent-indigo);border-radius:6px;font-size:13px;line-height:1.55;color:var(--text-translate)}
+.tweet-zh .zh-tag{display:inline-block;font-size:10.5px;font-weight:700;color:#fff;background:var(--accent-indigo);border-radius:4px;padding:1px 5px;margin-right:6px;vertical-align:1px}
+.tweet-zh .cash{color:var(--accent-indigo);font-weight:700}
 .tweet-time{font-size:12px;color:var(--text-secondary);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 .tags{display:flex;gap:6px;flex-wrap:wrap;padding:4px 12px 8px}
 .tag-coin{font-size:12px;font-weight:700;padding:3px 9px;border-radius:6px;background:var(--bg-elev);color:var(--text-secondary);border:1px solid var(--border)}
@@ -349,7 +350,7 @@ html[data-theme="light"] .phone{border-color:#1e293b;box-shadow:0 20px 50px rgba
               <span class="src-tag src-tw">推特</span>
             </div>
             <div class="tweet-body">SOL ecosystem is heating up again. Watching <span class="cash">$SOL</span> and <span class="cash">$JUP</span> closely into the week — accumulation zones forming.</div>
-            <div class="tweet-sum"><b>AI 要点</b> · SOL 生态回暖，关注 $SOL / $JUP 累积区间（1 小时内第 3 次提及）</div>
+            <div class="tweet-zh"><span class="zh-tag">译</span> SOL 生态回暖，关注 <span class="cash">$SOL</span> / <span class="cash">$JUP</span> 累积区间（1 小时内第 3 次提及）</div>
             <div class="tags">
               <span class="tag-coin">$SOL</span><span class="tag-coin">$JUP</span>
               <span class="sig sig-fire">🔥 1h 内 3 次提及</span>
@@ -742,9 +743,10 @@ html[data-theme="light"] .phone{border-color:#1e293b;box-shadow:0 20px 50px rgba
   <b>定位</b>：Bitdge = 监控指定推特 KOL 发言 + Hyperliquid 交易员开单，推到安卓 App 与电脑网页（bitdge.com）。本稿为<b>安卓原生 App 视觉</b>，非 WebView 套壳；后端监控/转发程序在腾讯云，前端只消费接口。<br>
   <b>五屏（监控页集成原「合约监控」，含四个切换态）</b>：① 实时动态流 ② 监控（顶部交易员切换 +「总览 / 持仓 / 交易记录 / 名单」四段切换，<b>默认总览</b>：身份条 + 4 资产卡 + 业绩表现 6 项 + 方向偏向条 + 权益曲线；持仓为 5 仓位明细卡；交易记录为 8 笔成交时间线；名单为 KOL / 交易员分组只读清单：推特 KOL 3 位 + 合约交易员 2 位，含「监控中 / 已暂停」状态；<b>无「＋ 添加」入口、无行内 ✎ / ✕ 操作、无添加 / 修改 / 删除弹层</b>）③ 告警中心 ④ 我的 ⑤ 开单详情。<br>
   <b>名单只读（红线，2026-12-23 修订）</b>：监控名单（推特 KOL / 合约交易员）<b>由管理员在后台统一维护</b>，App 与网页端一律只读展示：不提供「＋ 添加」入口（含监控页右上角与分组头），不提供添加 / 修改 / 删除弹层、表单或行内 ✎ / ✕ 操作；前端不调用任何写接口，后端不向公开端暴露 <code>POST / PATCH / DELETE /api/watchlist</code>，仅保留 <code>GET</code> 读取，避免他人新增或篡改监控数据；如需调整名单由管理员在后台操作。<br>
-  <b>动态流卡片字段</b>：推文 = KOL 头像/名字/认证/handle/<b>真实发布时间</b> + 原文（$代币高亮）+ <b>AI 中文要点</b> + 代币标签 + 信号徽章（🔥多次提及/💰大额/⏳早期）+ 互动数(评论/转发/点赞) + 原文链接；开单 = 交易员 + 地址 + 币种与方向同行 + 开仓价/标记价/仓位/杠杆 + 未实现盈亏 + ROE + 链上链接。<br>
+  <b>动态流卡片字段</b>：推文 = KOL 头像/名字/认证/handle/<b>真实发布时间</b> + 原文（$代币高亮）+ <b>中文译文（「译」徽标块，仅外文推文显示）</b> + 代币标签 + 信号徽章（🔥多次提及/💰大额/⏳早期）+ 互动数(评论/转发/点赞) + 原文链接；开单 = 交易员 + 地址 + 币种与方向同行 + 开仓价/标记价/仓位/杠杆 + 未实现盈亏 + ROE + 链上链接。<br>
   <b>时间口径（红线）</b>：全站统一<b>北京时间 UTC+8</b>，精确到分钟（<code>YYYY-MM-DD HH:MM</code> 或列表简写 <code>MM-DD HH:MM</code>），不使用「X 分钟前/小时前」相对时间。推文时间取推特原文 <code>created_at</code> 转 UTC+8（<b>非抓取/入库时间</b>）；开单与交易记录取 Hyperliquid 链上成交时间；告警取触发时间。首屏顶部标「2026-12-23 · 北京时间 UTC+8 · 推文 = 原文发布时间」，服务器下发 ISO8601 带 <code>+08:00</code> 偏移量，前端按本地格式展示到分钟。<br>
   <b>配色口径</b>：红涨绿跌全站一致（开多/盈利红 <code>--up</code>，开空/亏损绿 <code>--down</code>）；来源区分用中性 tag（推特=天蓝、合约=靛蓝），信号色仅作语义强调。全部 token 化，禁硬编码色，明暗双主题。<br>
+  <b>中文译文可读性（红线，2026-12-23 修订）</b>：译文块文字必须用高对比正文色 <code>--text-translate</code>（暗 <code>#e2e8f0</code> / 亮 <code>#1e293b</code>，对应 Android <code>R.color.text_translate</code>），对 <code>--bg-elev</code> 背景对比度暗色约 11:1、亮色约 14:1；<b>禁止用 <code>--text-secondary</code> / <code>--text-dim</code> 灰色显示译文</b>。译文块底色 <code>--bg-elev</code> + 左侧 3px 靛蓝竖线 +「译」徽标（白字靛蓝底），字号 13px、行高 1.55；中文推文不显示译文块。<br>
   <b>字号</b>（层级分明）：推文正文 15px、标题 22-26px、人名/告警标题 15px、辅助信息 12px 保底；开单卡 4 列金额为 13px + 等宽数字 + 收紧字距防溢出——手机端阅读清晰。<br>
   <b>数据自洽红线（示意数值已校准）</b>：与「合约监控」独立页同源同数：ROE = uPnL ÷ 保证金；账户权益 = 可用保证金 + 总持仓价值（$923,736 + $2,918,420 = $3,842,156）；方向偏向按持仓价值汇总（多 $2.64M=90.5% / 空 $0.28M=9.5%）；杠杆率 = 总持仓价值 ÷ 保证金 = 3.16x；未实现盈亏 = 持仓表 uPnL 之和 = +$344,820。BTC 多单：$94,280 / $103,420 / 4x / 仓位 $1,240,500 / 保证金 $310,125 / uPnL +$118,420 / ROE +38.18% / 强平 $78,150；链上猎手 ETH 空单：$3,865→$4,620 / 4x / uPnL −$13,320 / ROE −78.1% / 强平 $4,820（距 4.3%）。最大回撤用中性色，平仓盈利用 📈 红、亏损用 📉 绿。<br>
   <div class="logo-show"><div class="lg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-label="Bitdge"><defs><linearGradient id="bd2-bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#F6A98B"/><stop offset="0.52" stop-color="#F7C88E"/><stop offset="1" stop-color="#F2A6B8"/></linearGradient><radialGradient id="bd2-glow" cx="47" cy="16" r="34" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFF8EC" stop-opacity="0.45"/><stop offset="1" stop-color="#FFF8EC" stop-opacity="0"/></radialGradient><radialGradient id="bd2-warm" cx="12" cy="54" r="30" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFE6C4" stop-opacity="0.30"/><stop offset="1" stop-color="#FFE6C4" stop-opacity="0"/></radialGradient><radialGradient id="bd2-dot" cx="48" cy="15" r="13" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.28"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient><clipPath id="bd2-clip"><rect width="64" height="64" rx="16"/></clipPath></defs><g clip-path="url(#bd2-clip)"><rect width="64" height="64" fill="url(#bd2-bg)"/><rect width="64" height="64" fill="url(#bd2-glow)"/><rect width="64" height="64" fill="url(#bd2-warm)"/><rect width="64" height="64" fill="url(#bd2-dot)"/><!-- 下弧：合约开单流 --><path d="M23 56C35 55 41 40 47 24" fill="none" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round" opacity="0.58"/><!-- 左弧：推特 KOL 内容流 --><path d="M11 39C22 41 32 31 42 21" fill="none" stroke="#FFFFFF" stroke-width="5.0" stroke-linecap="round" opacity="0.92"/><!-- 汇聚后的可执行信号 --><circle cx="48" cy="15" r="4.4" fill="#FFFFFF" opacity="0.96"/><circle cx="48" cy="15" r="2.0" fill="#FFFDF8"/></g></svg></div><div class="meta"><b>Bitdge 应用图标</b> · 64×64 矢量，温润暖色渐变圆角方底（珊瑚橙→蜜金→柔粉）+ 两道从不同来源汇向右上光点的圆头柔光弧：粗实左弧代表「推特 KOL 内容流」、纤淡下弧代表「合约开单流」，光点即两流汇聚后生成的可执行信号；柔和流体光感，无硬边、无字母<br>用于 App 启动图标，导出按 1024×1024 等比放大，保持圆角比例 r=15/64；首屏顶栏按用户要求不放 LOGO / LIVE / 字标，仅保留铃铛</div></div>

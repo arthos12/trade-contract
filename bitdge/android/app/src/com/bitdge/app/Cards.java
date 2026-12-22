@@ -132,7 +132,7 @@ public class Cards {
         // 中文翻译（非中文推文由服务端翻译，展示为中文）
         String zh = c.optString("text_zh", "");
         if (!zh.isEmpty()) {
-            TextView zt = tv("译  " + zh, 13.5f, t.c(R.color.text_secondary), Typeface.NORMAL);
+            TextView zt = tv("译  " + zh, 13.5f, t.c(R.color.text_translate), Typeface.NORMAL);
             zt.setLineSpacing(0, 1.4f);
             zt.setBackground(t.roundedStroke(t.c(R.color.bg_elev), t.c(R.color.border), 6f, 1f));
             zt.setPadding((int) t.dp(10), (int) t.dp(7), (int) t.dp(10), (int) t.dp(7));
