@@ -96,7 +96,7 @@ python monitor.py --replay   # 补发失败队列
 ## 三、电脑网页端 `web/index.html`
 
 - 单文件、原生 HTML/CSS/JS，明暗双主题（token 化，红涨绿跌）。
-- 默认**同源**消费 API（nginx 把 bitdge.com 指到 8000 端口即可）；跨源时在「设置」里填 API 地址。
+- **固定同源**消费 API（nginx 把 bitdge.com 指到 8000 端口即可）；**网页端不提供系统设置，不允许替换 API 地址**——无设置页、无 API 地址输入，前端不读写 `localStorage` 的 `bitdge_api`，所有请求（REST + WS）均发往当前域名。
 - 三栏布局/卡片字段/计数一致按 `design/design-bitdge-web.html` 1:1；WS 实时 + 30s 轮询兜底。
 
 ## 四、安卓端 `android/`

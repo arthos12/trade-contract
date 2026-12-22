@@ -256,10 +256,6 @@ a{color:inherit;text-decoration:none}
         <button class="nav" data-view="kols"><span class="ni">🐦</span>推特 KOL</button>
         <button class="nav" data-view="traders"><span class="ni">📈</span>合约交易员</button>
       </div>
-      <div class="sb-group">
-        <div class="gl">系统</div>
-        <button class="nav" data-view="settings"><span class="ni">⚙</span>设置</button>
-      </div>
     </nav>
     <div class="sb-foot">
       <div class="live" id="conn-status"><span class="dot"></span>数据连接正常</div>
@@ -341,24 +337,6 @@ a{color:inherit;text-decoration:none}
           <div id="cal-body"><div class="empty">加载中…</div></div>
         </div>
 
-        <!-- 设置视图 -->
-        <div id="view-settings" style="display:none">
-          <div class="panel">
-            <h4>⚙ 设置</h4>
-            <div class="me-row" style="display:flex;align-items:center;gap:11px;padding:10px 2px;font-size:14.5px">
-              <span style="width:90px;color:var(--text-secondary)">API 地址</span>
-              <input id="api-base-input" class="mono" style="flex:1;background:var(--bg-elev);border:1px solid var(--border);border-radius:8px;padding:8px 10px;color:var(--text-primary);font-size:13px" placeholder="默认同源">
-              <span class="tbtn" id="api-base-save">保存</span>
-            </div>
-            <div class="me-row" style="padding:10px 2px;font-size:13px;color:var(--text-dim)">
-              为空 = 与网页同源（bitdge.com 部署时自动同源）。改后自动重连。
-            </div>
-            <div class="me-row" style="display:flex;align-items:center;gap:11px;padding:10px 2px;font-size:14.5px;border-top:1px solid var(--border-soft)">
-              <span style="width:90px;color:var(--text-secondary)">旧版面板</span>
-              <a href="/dashboard/" target="_blank" rel="noopener" style="color:var(--accent-indigo);font-size:13.5px;text-decoration:none">合约监控面板（熬鹰 / 龙王 / 女王 持仓与权益）↗</a>
-            </div>
-          </div>
-        </div>
       </div>
 
       <aside class="detail-col" id="detail-col">
@@ -388,7 +366,7 @@ a{color:inherit;text-decoration:none}
 
 <script>
 /* ================= 配置 ================= */
-var API_BASE = localStorage.getItem('bitdge_api') || '';   // 空=同源
+var API_BASE = '';   // 网页端固定同源消费 /api（不提供设置页，不允许替换 API 地址）
 var POLL_MS = 30000;
 var state = { feed: [], counts: {}, filter: 'all', alerts: [], unread: 0, sinceId: 0 };
 
@@ -455,9 +433,9 @@ $('theme-btn').onclick = function(){
 };
 
 /* ================= 视图切换 ================= */
-var TITLES = { feed: '实时动态流', alerts: '告警中心', kols: '推特 KOL', traders: '合约交易员', panel: '合约面板', calendar: '金融日历', settings: '设置' };
+var TITLES = { feed: '实时动态流', alerts: '告警中心', kols: '推特 KOL', traders: '合约交易员', panel: '合约面板', calendar: '金融日历' };
 function showView(v){
-  ['feed','alerts','kols','traders','panel','calendar','settings'].forEach(function(x){
+  ['feed','alerts','kols','traders','panel','calendar'].forEach(function(x){
     $('view-' + x).style.display = (x === v) ? '' : 'none';
   });
   $('detail-col').style.display = (v === 'feed' || v === 'alerts') ? '' : 'none';
@@ -733,15 +711,6 @@ function connectWs(){
     ws.onerror = function(){ try { ws.close(); } catch(e){} };
   } catch (e) { setTimeout(connectWs, 5000); }
 }
-
-/* ================= 设置 ================= */
-$('api-base-input').value = API_BASE;
-$('api-base-save').onclick = function(){
-  var v = $('api-base-input').value.trim().replace(/\/$/, '');
-  localStorage.setItem('bitdge_api', v);
-  API_BASE = v;
-  refresh();
-};
 
 /* ================= 启动 ================= */
 refresh();
