@@ -11,7 +11,7 @@
 - 增删走 monitor.admin_*：原子写 config.json 的 twitter_accounts（保留密钥字段）+ load_config() 热更新，
   CLI 为独立进程——本工具自动重启加载（App 走 API 才是进程内热更新）；下轮采集自动补抓资料。
 - App 端管理走 /api/admin/kols* + X-Admin-Token（环境变量 BITDGE_ADMIN_TOKEN），与本工具并存。
-- admin_add 不立即探测（识别失败也由下轮采集兜底），add 后立即回填最近 10 条让 feed 可见。
+- admin_add 不探测：重启后首轮采集经 profile 链自动补昵称/头像/粉丝；add 后立即回填最近 10 条让 feed 可见。
 """
 import os
 import sys
@@ -58,20 +58,8 @@ def main():
         e = monitor.admin_add_kol(h, name=alias or h)
         acc = next(a for a in monitor._CFG["twitter_accounts"]
                    if (a.get("screen_name") or "").lower() == (e.get("screen_name") or "").lower())
-        # 立即探测补全资料 + 回填 feed（admin_add 本身不探测）
-        try:
-            p = TW.probe_account(e["screen_name"], monitor._CFG)
-            acc["avatar"] = p.get("avatar") or ""
-            acc["followers"] = p.get("followers") or 0
-            if alias == "":
-                acc["name"] = p.get("name") or e["screen_name"]
-            monitor._persist_cfg_accounts()
-            monitor.load_config()
-        except Exception as ex:
-            print("（探测失败，下轮采集自动补：", ex, "）")
-        acc2 = next(a for a in monitor._CFG["twitter_accounts"]
-                    if (a.get("screen_name") or "").lower() == e["screen_name"].lower())
-        n = monitor._import_recent_tweets(acc2, 10)
+        # 资料不主动探测：重启后首轮采集的 profile 链自动补昵称/头像/粉丝（v1.7）
+        n = monitor._import_recent_tweets(acc, 10)
         print(f"已添加 @{e['screen_name']}，回填 {n} 条，热更新后名单：")
         _verify()
     elif cmd == "del":
