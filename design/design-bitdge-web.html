@@ -7,7 +7,7 @@
 <style>
 :root{
   --bg-base:#0f1419; --bg-card:#1a2029; --bg-hover:#232b36; --bg-elev:#262f3d; --bg-inset:#141a22;
-  --text-primary:#f8fafc; --text-secondary:#94a3b8; --text-dim:#64748b;
+  --text-primary:#f8fafc; --text-secondary:#94a3b8; --text-dim:#64748b; --text-translate:#e2e8f0;
   --border:#2a3340; --border-soft:#212a36;
   --up:#f43f5e; --up-bg:rgba(244,63,94,.13);
   --down:#10b981; --down-bg:rgba(16,185,129,.13);
@@ -21,7 +21,7 @@
 }
 html[data-theme="light"]{
   --bg-base:#f5f7fa; --bg-card:#ffffff; --bg-hover:#eef1f5; --bg-elev:#f8fafc; --bg-inset:#f1f4f8;
-  --text-primary:#0f1419; --text-secondary:#475569; --text-dim:#94a3b8;
+  --text-primary:#0f1419; --text-secondary:#475569; --text-dim:#94a3b8; --text-translate:#1e293b;
   --border:#e2e8f0; --border-soft:#eef1f5;
   --up:#e11d48; --up-bg:rgba(225,29,72,.10);
   --down:#059669; --down-bg:rgba(5,150,105,.10);
@@ -117,8 +117,9 @@ body{font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-se
 /* 推文 */
 .tweet-body{font-size:15px;line-height:1.65;color:var(--text-primary);margin:10px 0}
 .tweet-body .cash{color:var(--accent-indigo);font-weight:700}
-.tweet-sum{margin:0 0 11px;padding:9px 12px;background:var(--bg-elev);border-left:2px solid var(--accent-indigo);border-radius:0 8px 8px 0;font-size:13px;line-height:1.55;color:var(--text-secondary)}
-.tweet-sum b{color:var(--accent-indigo);font-weight:700}
+.tweet-zh{margin:2px 0 11px;padding:9px 12px;background:var(--bg-elev);border-left:3px solid var(--accent-indigo);border-radius:0 8px 8px 0;font-size:14px;line-height:1.6;color:var(--text-translate)}
+.tweet-zh .zh-tag{display:inline-block;font-size:11px;font-weight:700;color:#fff;background:var(--accent-indigo);border-radius:4px;padding:1px 5px;margin-right:7px;vertical-align:1px}
+.tweet-zh .cash{color:var(--accent-indigo);font-weight:700}
 .time-r{font-variant-numeric:tabular-nums;color:var(--text-secondary)}
 .tags{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px}
 .tag-coin{font-size:12.5px;font-weight:700;padding:4px 10px;border-radius:6px;background:var(--bg-elev);color:var(--text-secondary);border:1px solid var(--border)}
@@ -388,7 +389,7 @@ body{font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-se
               <span class="src-tag src-tw">推特</span><span class="time-r" title="推文原始发布时间 · 北京时间 UTC+8">2026-12-23 00:16</span>
             </div>
             <div class="tweet-body">SOL ecosystem is heating up again. Watching <span class="cash">$SOL</span> and <span class="cash">$JUP</span> closely into the week — accumulation zones forming. Not financial advice.</div>
-            <div class="tweet-sum"><b>AI 要点</b> · SOL 生态回暖，关注 $SOL / $JUP 累积区间；该 KOL 近 1 小时已 3 次提及，历史同类信号后 24h 平均 +6.2%。</div>
+            <div class="tweet-zh"><span class="zh-tag">译</span> SOL 生态回暖，关注 <span class="cash">$SOL</span> / <span class="cash">$JUP</span> 累积区间；该 KOL 近 1 小时已 3 次提及，历史同类信号后 24h 平均 +6.2%。</div>
             <div class="tags">
               <span class="tag-coin">$SOL</span><span class="tag-coin">$JUP</span>
               <span class="sig sig-fire">🔥 1h 内 3 次提及</span>
@@ -427,7 +428,7 @@ body{font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-se
               <span class="src-tag src-tw">推特</span><span class="time-r" title="推文原始发布时间 · 北京时间 UTC+8">2026-12-22 23:24</span>
             </div>
             <div class="tweet-body"><span class="cash">$BTC</span> — $100K is the level to watch. Over 2.1M wallets now in profit at current prices. Watch for a retest of the breakout zone.</div>
-            <div class="tweet-sum"><b>AI 要点</b> · $BTC 关键阻力位 $100K，当前超 210 万钱包处于盈利，留意突破区间回踩。</div>
+            <div class="tweet-zh"><span class="zh-tag">译</span> <span class="cash">$BTC</span> 关键阻力位 $100K，当前超 210 万钱包处于盈利，留意突破区间回踩。</div>
             <div class="tags">
               <span class="tag-coin">$BTC</span>
               <span class="sig sig-early">⏳ 关键位分析</span>
@@ -649,9 +650,10 @@ body{font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-se
   <h3>设计说明（给实现 BOT / 豆包）</h3>
   <b>定位</b>：本页 = Bitdge 电脑端网页（bitdge.com），部署在腾讯云。<b>与安卓 App 同源数据、不同布局</b>：App 用 5 屏手机流程，网页用桌面三栏（侧边栏 + 中间动态流 + 右侧监控概览/AI/告警）。<br>
   <b>两个视图（同源同数据）</b>：① 视图①「实时动态流」桌面三栏：左=侧边栏（实时动态流默认 / <b>合约监控</b> / 告警 / AI研判 + 监控名单（推特 KOL / 合约交易员，只读）；网页端无「系统」分组，不提供转发配置 / 设置，不可替换 API 地址）；中=动态流；右=监控概览（4 统计卡 + 交易员切换 + <b>「总览（默认）/ 持仓 / 交易记录 / 名单」四段切换</b> + AI 摘要 + 最新告警）。② 视图②「合约监控」（点击侧栏入口进入，本稿下方完整呈现）：<b>1:1 集成原 design-perp-monitor.html 全部 7 模块</b>——身份条 / 4 资产卡 / 业绩表现 6 项 / 方向偏向条 / 权益曲线 / 当前持仓表（5 仓 11 列）/ 交易记录表（8 笔 8 列）。与 App「监控」页四态同源。<br>
-  <b>卡片字段</b>：与 App 一致——推文含 handle/粉丝/<b>真实发布时间</b>/原文($代币高亮)/<b>AI 中文要点</b>/代币标签/信号徽章/互动数/原文链接；开单含地址/币种/方向/开仓价/标记价/强平价/仓位/杠杆/盈亏/ROE/详情链接。网页更强调用网格铺开 5 项关键数据。<br>
+  <b>卡片字段</b>：与 App 一致——推文含 handle/粉丝/<b>真实发布时间</b>/原文($代币高亮)/<b>中文译文（「译」徽标块，仅外文推文显示）</b>/代币标签/信号徽章/互动数/原文链接；开单含地址/币种/方向/开仓价/标记价/强平价/仓位/杠杆/盈亏/ROE/详情链接。网页更强调用网格铺开 5 项关键数据。<br>
   <b>时间口径（红线）</b>：全站统一<b>北京时间 UTC+8</b>，精确到分钟（<code>YYYY-MM-DD HH:MM</code> 或列表简写 <code>MM-DD HH:MM</code>），不使用「X 分钟前/小时前」相对时间。推文时间取推特原文 <code>created_at</code> 转 UTC+8（<b>非抓取/入库时间</b>），在卡片右上角展示并带 title 说明；开单与交易记录取 Hyperliquid 链上成交时间；告警取触发时间。接口下发 ISO8601 带 <code>+08:00</code> 偏移量，前端固定按 UTC+8 渲染到分钟。<br>
   <b>配色口径</b>：红涨绿跌（开多/盈利红 <code>--up</code>、开空/亏损绿 <code>--down</code>）；来源 tag 中性（推特天蓝/合约靛蓝），强平价用琥珀警示，信号色仅语义强调。全 token 化，明暗双主题。<br>
+  <b>中文译文可读性（红线，2026-12-23 修订）</b>：译文块（<code>.tweet-zh</code>）文字必须用高对比正文色 <code>--text-translate</code>——暗色 <code>#e2e8f0</code> 对 <code>--bg-elev #262f3d</code> 对比度约 11:1，亮色 <code>#1e293b</code> 对 <code>#f8fafc</code> 约 14:1——<b>禁止再用 <code>--text-secondary</code> / <code>--text-dim</code> 等次要灰显示译文</b>（原 <code>#94a3b8</code> 在深底上对比度仅 5.3:1，视觉发灰、难读）。译文与原文同级重要：字号 14px、行高 1.6，不与原文拉开层级；底色保持 <code>--bg-elev</code> + 左侧 3px 靛蓝竖线，「译」徽标 <code>.zh-tag</code> 白字靛蓝底；中文推文不显示译文块。<br>
   <b>后端分工</b>：监控程序（抓推特 + Hyperliquid 开单）+ 转发程序（推 App/网页）在腾讯云；前端只消费 <code>/api/feed</code> <code>/api/alerts</code> <code>/api/watchlist</code>。口径类决策归用户。<br>
   <b>名单只读（红线，2026-12-23 修订）</b>：监控名单（推特 KOL / 合约交易员）<b>由管理员在后台统一维护</b>，网页端（含右栏「名单」态与「监控名单」侧栏页）一律只读展示：不提供「＋ 添加」按钮、添加 / 修改 / 删除表单或行内 ✎ / ✕ 操作，不出现「＋ 添加交易员」chip；前端不调用写接口，后端不向公开端暴露 <code>POST / PATCH / DELETE /api/watchlist</code>，仅保留 <code>GET</code> 读取，避免其他访客新增或篡改监控数据；如需调整名单由管理员在后台操作。右栏「监控中」徽章用靛蓝 <code>--accent-indigo</code>（非绿色，避免与跌语义冲突），「已暂停」灰显但计入总数。<br>
   <b>网页端不开放系统设置（红线，2026-12-23 修订）</b>：网页端侧栏<b>不设「系统」分组</b>，无「转发配置」与「设置」入口、无任何系统设置页或表单；<b>不提供 API 地址替换</b>（不出现 API 地址输入框 / 保存按钮，不读写 <code>localStorage</code> 的 API 地址，不接受 URL 参数覆盖）——前端固定<b>同源</b>消费 <code>/api/*</code> 与 <code>/ws</code>（与 bitdge.com 同域），防止访客把数据源改到第三方或伪造服务。系统配置（API 地址、转发配置、监控名单）仅由管理员在服务器端维护，App 端设置不作用于网页。<br>

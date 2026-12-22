@@ -79,7 +79,8 @@ python monitor.py --replay   # 补发失败队列
 **时间口径（红线 4.1）**：所有卡片带 `time`（ISO8601，`YYYY-MM-DD HH:MM+08:00`）。
 推文取原文 `created_at`，成交取 Hyperliquid 成交时间，告警取触发时间；前端禁止相对时间。
 
-**AI 中文要点**：推文卡 `ai_summary` 字段，服务端生成后下发即显示（当前为空，接入 LLM 后自动出现）。
+**中文译文（`text_zh`）**：非中文推文由服务端翻译并下发 `text_zh`，网页端与安卓端渲染为「译」徽标块（网页 `.tweet-zh` / 安卓 Cards.java），中文推文不显示译文块。
+**译文可读性（2026-12-23 修订）**：译文文字必须用高对比 `--text-translate`（暗 `#e2e8f0` / 亮 `#1e293b`，Android `R.color.text_translate`），对 `--bg-elev` 背景对比度 ≥ 10:1，禁止用 `--text-secondary` / `--text-dim` 灰色显示译文。
 
 **名单只读（2026-12-23 修订）**：按用户要求移除名单全部增删改——服务端不提供 `POST/PATCH/DELETE /api/watchlist*`（也不提供 `/api/kols/identify`），网页端与安卓端无添加 / 修改 / 删除入口与弹层；名单由管理员在 `server/config.json` 维护后重启生效，避免公网访客篡改监控数据。
 
