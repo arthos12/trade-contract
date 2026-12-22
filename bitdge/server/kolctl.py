@@ -9,7 +9,7 @@
 
 说明（v1.8 安全模型）：
 - 增删走 monitor.admin_*：原子写 config.json 的 twitter_accounts（保留密钥字段）+ load_config() 热更新，
-  **无需重启**；下一轮采集自动补抓昵称/头像/粉丝（profile）。
+  CLI 为独立进程——本工具自动重启加载（App 走 API 才是进程内热更新）；下轮采集自动补抓资料。
 - App 端管理走 /api/admin/kols* + X-Admin-Token（环境变量 BITDGE_ADMIN_TOKEN），与本工具并存。
 - admin_add 不立即探测（识别失败也由下轮采集兜底），add 后立即回填最近 10 条让 feed 可见。
 """
@@ -32,7 +32,10 @@ def _boot():
 
 
 def _verify():
-    time.sleep(2)
+    """CLI 是独立进程：admin 写入只落盘 config，运行中的服务需重启加载（App 走 API 才是进程内热更新）。"""
+    import subprocess
+    subprocess.run(["systemctl", "restart", "bitdge"], check=True)
+    time.sleep(5)
     out = urllib.request.urlopen("http://127.0.0.1:8020/api/watchlist", timeout=10).read().decode()
     import json
     d = json.loads(out)
@@ -51,8 +54,7 @@ def main():
     if cmd == "add":
         handle = sys.argv[2]
         alias = sys.argv[3] if len(sys.argv) > 3 else ""
-        from collectors import twitter as TW
-        h = TW.parse_handle(handle) or handle.lstrip("@")
+        h = monitor._norm_handle(handle)
         e = monitor.admin_add_kol(h, name=alias or h)
         acc = next(a for a in monitor._CFG["twitter_accounts"]
                    if (a.get("screen_name") or "").lower() == (e.get("screen_name") or "").lower())
