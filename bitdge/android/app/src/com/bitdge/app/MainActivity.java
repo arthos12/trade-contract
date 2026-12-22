@@ -58,6 +58,7 @@ public class MainActivity extends Activity {
     private JSONObject perpData = null;
     private String perpFor = "";
     private boolean perpLoading = false;
+    private boolean perpFailed = false;
     private final java.util.Map<String, JSONObject> perpCache = new java.util.HashMap<>();
 
     @Override
@@ -411,8 +412,11 @@ public class MainActivity extends Activity {
                 n.setSingleLine(true);
                 n.setEllipsize(android.text.TextUtils.TruncateAt.END);
                 tp.addView(n);
-                tp.addView(w.tv(Theme.shortAddr(x.optString("address", "")) + " · "
-                        + x.optInt("n_positions", 0) + " 仓", 11.5f, t.c(R.color.text_dim), Typeface.NORMAL));
+                TextView psub = w.tv(Theme.shortAddr(x.optString("address", "")) + " · "
+                        + x.optInt("n_positions", 0) + " 仓", 11.5f, t.c(R.color.text_dim), Typeface.NORMAL);
+                psub.setSingleLine(true);
+                psub.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                tp.addView(psub);
                 tp.setOnClickListener(v -> {
                     if (!tn.equals(monitorTrader)) { monitorTrader = tn; monitorSeg = "pos"; }
                     showTab(1);
@@ -474,7 +478,13 @@ public class MainActivity extends Activity {
             boolean ready = perpData != null && tname.equals(perpFor);
             JSONArray fills = ready ? perpData.optJSONArray("fills") : null;
             if (fills == null || fills.length() == 0) {
-                body.addView(emptyText(ready ? "暂无成交" : "正在加载交易明细…"));
+                if (perpFailed) {
+                    TextView err = emptyText("交易明细加载失败，点击重试");
+                    err.setOnClickListener(v -> { perpCache.remove(tname); ensurePerp(tname); showTab(1); });
+                    body.addView(err);
+                } else {
+                    body.addView(emptyText(ready ? "暂无成交" : "正在加载交易明细…"));
+                }
             } else {
                 // ⚡ 高频：同一币种 1 小时内 ≥ 3 笔
                 java.util.Set<String> hotSyms = new java.util.HashSet<>();
@@ -513,10 +523,11 @@ public class MainActivity extends Activity {
     private void ensurePerp(String name) {
         if (name == null || name.isEmpty()) return;
         JSONObject cached = perpCache.get(name);
-        if (cached != null) { perpData = cached; perpFor = name; perpLoading = false; return; }
+        if (cached != null) { perpData = cached; perpFor = name; perpLoading = false; perpFailed = false; return; }
         if (perpLoading && name.equals(perpFor)) return;
         perpFor = name;
         perpLoading = true;
+        perpFailed = false;
         new Thread(() -> {
             JSONObject pd = api.perp(name);
             runOnUiThread(() -> {
@@ -524,8 +535,11 @@ public class MainActivity extends Activity {
                 if (pd != null && name.equals(perpFor)) {
                     perpData = pd;
                     perpCache.put(name, pd);
-                    if (curTab == 1 && "fills".equals(monitorSeg)) showTab(1);
+                    perpFailed = false;
+                } else if (name.equals(perpFor)) {
+                    perpFailed = true;   // 加载失败：界面显示重试，不再永远"正在加载"
                 }
+                if (curTab == 1 && "fills".equals(monitorSeg)) showTab(1);
             });
         }).start();
     }
