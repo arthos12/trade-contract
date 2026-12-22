@@ -305,16 +305,7 @@ public class MainActivity extends Activity {
 
         JSONArray kols = watchlist.optJSONArray("kols");
         JSONArray traders = watchlist.optJSONArray("traders");
-        LinearLayout kolHead = w.h();
-        kolHead.setGravity(Gravity.CENTER_VERTICAL);
-        TextView kolTitle = w.groupTitle("🐦", "推特 KOL", kols != null ? kols.length() : 0);
-        kolHead.addView(kolTitle, new LinearLayout.LayoutParams(0, -2, 1f));
-        TextView kolAdd = w.tv("＋ 添加", 12.5f, t.c(R.color.indigo), Typeface.BOLD);
-        kolAdd.setBackground(t.roundedStroke(t.c(R.color.indigo_bg), t.c(R.color.indigo), 7f, 1f));
-        kolAdd.setPadding((int) t.dp(10), (int) t.dp(5), (int) t.dp(10), (int) t.dp(5));
-        kolAdd.setOnClickListener(v -> showKolAddSheet());
-        kolHead.addView(kolAdd);
-        body.addView(kolHead);
+        body.addView(w.groupTitle("🐦", "推特 KOL", kols != null ? kols.length() : 0));
         View g2 = new View(this);
         body.addView(g2, new LinearLayout.LayoutParams(1, (int) t.dp(8)));
         if (kols != null) for (int i = 0; i < kols.length(); i++)
@@ -331,7 +322,7 @@ public class MainActivity extends Activity {
 
         LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(-1, -2);
         alp.setMargins(0, (int) t.dp(14), 0, 0);
-        LinearLayout hint = w.aiBar("推特 KOL 可直接在本页增删改；合约交易员在服务端配置，App 只读。");
+        LinearLayout hint = w.aiBar("名单由服务端统一管理（后台增删改），App 只读展示。");
         hint.setLayoutParams(alp);
         body.addView(hint);
 
@@ -381,15 +372,7 @@ public class MainActivity extends Activity {
         st.setPadding((int) t.dp(8), (int) t.dp(3), (int) t.dp(8), (int) t.dp(3));
         row.addView(st);
 
-        // KOL 行内管理：✎ 修改 / ✕ 删除（需求 3.2.1）
-        if (isKol && !it.optString("id", "").isEmpty()) {
-            TextView edit = kolOpBtn("✎", R.color.text_dim, R.color.text_primary);
-            edit.setOnClickListener(v -> showKolEditSheet(it));
-            row.addView(edit);
-            TextView del = kolOpBtn("✕", R.color.danger, R.color.danger);
-            del.setOnClickListener(v -> confirmKolDelete(it));
-            row.addView(del);
-        }
+        // KOL 名单管理暂收后台（服务端 API 保留）：行内不渲染 ✎/✕，见 showKolAddSheet 等（停用保留）
         return row;
     }
 

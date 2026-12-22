@@ -106,6 +106,7 @@ def hl_positions(addr, proxy=None):
         "platform": "hyperliquid",
         "equity": num(ms.get("accountValue")),
         "notional": num(ms.get("totalNtlPos")),
+        "margin_used": num(ms.get("totalMarginUsed")),
         "positions": [],
     }
     for item in d.get("assetPositions") or []:
@@ -152,15 +153,39 @@ def hl_fills(addr, proxy=None):
 
 
 def hl_portfolio(addr, proxy=None):
+    """权益历史曲线 [[ts_ms, value], ...]（合约面板权益曲线/回撤用）。
+
+    HL 返回按周期分桶（week/month/allTime，值为 accountValueHistory），
+    取 allTime 全量，窗口过滤交给前端/API。
+    """
     d = http_json(HL_INFO, {"type": "portfolio", "user": addr}, proxy)
-    res = {}
-    if not isinstance(d, list):
-        return res
-    for item in d:
-        hist = item.get("pnlHistory") or []
-        if hist:
-            res[item.get("name") or ""] = num(hist[-1][1]) - num(hist[0][1])
-    return res
+    buckets = {}
+    if isinstance(d, list):
+        for item in d:
+            if isinstance(item, (list, tuple)) and len(item) == 2 and isinstance(item[1], dict):
+                buckets[str(item[0])] = item[1]
+            elif isinstance(item, dict):
+                buckets[str(item.get("period") or item.get("name") or "")] = item
+    hist = []
+    for key in ("allTime", "month", "week"):
+        b = buckets.get(key)
+        if b:
+            hist = b.get("accountValueHistory") or []
+            if hist:
+                break
+    if not hist:
+        for b in buckets.values():
+            hist = b.get("accountValueHistory") or b.get("pnlHistory") or []
+            if hist:
+                break
+    out = []
+    for pt in hist:
+        try:
+            out.append([int(pt[0]), float(pt[1])])
+        except Exception:
+            continue
+    out.sort(key=lambda x: x[0])
+    return out
 
 
 def hl_mids(coins, proxy=None):
@@ -262,9 +287,9 @@ def snapshot(trader):
         for p in snap["positions"]:
             p["mark"] = mids.get(p["symbol"]) or (p["position_value"] / p["qty"] if p["qty"] else 0)
         try:
-            snap["pnl"] = hl_portfolio(addr, proxy)
+            snap["curve"] = hl_portfolio(addr, proxy)
         except Exception:
-            snap["pnl"] = {}
+            snap["curve"] = []
         return snap
     if platform == "binance":
         pid = (trader.get("portfolio_id") or "").strip()
@@ -359,6 +384,7 @@ def collect_trader(trader, tstate):
     if platform == "hyperliquid":
         addr = trader.get("address")
         fills = hl_fills(addr, trader.get("proxy", None))
+        snap["fills"] = fills[-200:]  # 合约面板交易记录用（含时间线/胜率/回撤计算）
         seen = set(tstate.get("seen_tids") or [])
         new = [f for f in fills if f["tid"] not in seen]
         if not initialized:
@@ -409,7 +435,10 @@ def _snap_brief(snap):
         "platform": snap.get("platform"),
         "equity": snap.get("equity"),
         "notional": snap.get("notional"),
+        "margin_used": snap.get("margin_used"),
         "pnl": snap.get("pnl") or {},
+        "curve": snap.get("curve") or [],
+        "fills": snap.get("fills") or [],
         "n_positions": len(snap.get("positions") or []),
         "positions": snap.get("positions") or [],
     }

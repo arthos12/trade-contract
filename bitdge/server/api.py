@@ -358,6 +358,111 @@ def watchlist():
     }
 
 
+@app.get("/api/perp/{name}")
+def perp_detail(name: str, period: str = Query("1w")):
+    """合约面板数据源（设计说明 §8）：身份/资产卡/业绩/方向偏向/权益曲线/持仓/成交。
+
+    数据自洽（红线 §7）：ROE=uPnL÷保证金；杠杆率=持仓名义÷权益；回撤=曲线峰谷。
+    """
+    t = next((x for x in (_CFG.get("traders") or []) if (x.get("name") or "") == name), None)
+    if not t:
+        raise monitor.ManageError(404, "not_found")
+    st = (_STATE.get("traders") or {}).get(name) or {}
+    snap = st.get("snapshot") or {}
+    pos = snap.get("positions") or []
+    curve = [[float(a) / 1000, float(b)] for a, b in (snap.get("curve") or [])]
+    fills = snap.get("fills") or []
+
+    equity = float(snap.get("equity") or 0)
+    notional = float(snap.get("notional") or 0)
+    margin_used = float(snap.get("margin_used") or 0)
+    available = max(equity - margin_used, 0.0)
+    upl = sum(float(p.get("upl") or 0) for p in pos)
+    long_ntl = sum(float(p.get("position_value") or 0) for p in pos if p.get("side") == "long")
+    short_ntl = sum(float(p.get("position_value") or 0) for p in pos if p.get("side") == "short")
+    bias_ntl = long_ntl + short_ntl
+
+    WIN = {"1w": 7 * 86400, "1m": 31 * 86400, "3m": 92 * 86400, "all": 10 ** 10}
+    w = WIN.get(period, 7 * 86400)
+    now = time.time()
+    wfills = [f for f in fills if now - float(f.get("time") or 0) / 1000 <= w]
+    closes = [f for f in wfills if float(f.get("closed_pnl") or 0) != 0]
+    wins = [f for f in closes if float(f.get("closed_pnl") or 0) > 0]
+    cwin = [[a, b] for a, b in curve if now - a <= w]
+    pnl_win = (cwin[-1][1] - cwin[0][1]) if len(cwin) > 1 else 0.0
+    peak, max_dd = 0.0, 0.0
+    for _, v in cwin:
+        peak = max(peak, v)
+        if peak > 0:
+            max_dd = max(max_dd, (peak - v) / peak * 100)
+
+    return {
+        "name": name,
+        "platform": t.get("platform"),
+        "address": t.get("address") or t.get("portfolio_id") or t.get("unique_code") or "",
+        "link": t.get("link") or "",
+        "enabled": bool(t.get("enabled", True)),
+        "online": bool(st.get("last_scan")),
+        "equity": equity, "notional": notional,
+        "margin_used": margin_used, "available": available,
+        "leverage": (notional / equity) if equity else 0,
+        "upl": upl,
+        "spot_est": max(equity - notional, 0.0),
+        "positions": pos,
+        "curve": cwin[-400:],
+        "fills": list(reversed(wfills[-8:])),
+        "fills_total": len(wfills),
+        "bias": {
+            "long_pct": (long_ntl / bias_ntl * 100) if bias_ntl else 0,
+            "short_pct": (short_ntl / bias_ntl * 100) if bias_ntl else 0,
+            "long_notional": long_ntl, "short_notional": short_ntl,
+        },
+        "perf": {
+            "win_rate": (len(wins) / len(closes) * 100) if closes else 0,
+            "max_dd": max_dd,
+            "n_trades": len(wfills),
+            "n_closes": len(closes),
+            "upl": upl,
+            "pnl": pnl_win,
+        },
+        "period": period,
+    }
+
+
+@app.get("/api/calendar/events")
+def calendar_events(frm: str = Query(""), to: str = Query(""), types: str = Query("")):
+    """金融日历（设计说明 §8）：事件模型见需求文档，含 policyFocus / riskAlerts。"""
+    import fincal
+    tlist = [x for x in (types or "").split(",") if x] or None
+    return fincal.build_calendar(frm or _today_bj(), to or _month_end_bj(), tlist)
+
+
+def _today_bj():
+    import datetime as _dt
+    return (_dt.datetime.utcnow() + _dt.timedelta(hours=8)).date().isoformat()
+
+
+def _month_end_bj():
+    import datetime as _dt
+    d = (_dt.datetime.utcnow() + _dt.timedelta(hours=8)).date()
+    nxt = (d.replace(day=28) + _dt.timedelta(days=6)).replace(day=1)
+    return (nxt - _dt.timedelta(days=1)).isoformat()
+
+
+@app.get("/api/calendar/remind")
+def calendar_remind():
+    import fincal
+    return {"remind": fincal.load_reminders()}
+
+
+@app.post("/api/calendar/remind")
+def calendar_remind_set(body: dict = None):
+    import fincal
+    body = body or {}
+    fincal.set_reminder(str(body.get("event_id") or ""), bool(body.get("on")))
+    return {"ok": True, "remind": fincal.load_reminders()}
+
+
 @app.get("/api/ai-insight")
 def ai_insight():
     return analysis.ai_insight(store, _CFG)
