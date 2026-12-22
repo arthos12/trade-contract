@@ -356,14 +356,14 @@ html[data-theme="light"] .phone{border-color:#1e293b;box-shadow:0 20px 50px rgba
 
 <div class="spec-strip">
   <b>设计稿 · Bitdge 监控 APP（安卓原生视觉）</b>
-  <span>v1.9 · 2026-12-23 · 4 Tab：动态流 / 监控 / 信号 / 我的 · 监控重设计（概况条 + 4 摘要 + 持仓距强平条 + 明细筛选）· 信号重设计（筛选 + 处理建议 + 触发规则 + 铃铛未读联动）· 添加/管理 KOL 在「我的」（管理员口令）· 首屏页头极简</span>
+  <span>v1.10 · 2026-12-23 · 4 Tab：动态流 / 监控 / 信号 / 我的 · 监控重设计（概况条 + 4 摘要 + 持仓距强平条 + 明细筛选）· 信号重设计（筛选 + 处理建议 + 触发规则 + 铃铛未读联动）· 添加/管理 KOL 在「我的」（管理员口令）· 首屏页头极简 · 实现方 = KIMI</span>
   <button class="theme-btn" onclick="toggleTheme()">切换主题</button>
 </div>
 
 <div class="stage-title">
   <h1>Bitdge — 推特 &amp; 合约开单监控</h1>
   <p>安卓原生 App 视觉稿（4 Tab · 8 屏）· 手机 390×780 · 明暗双主题 · 全部 token 化</p>
-  <span class="badge">只出设计稿+规格 · 代码由 BOT 实现</span>
+  <span class="badge">只出设计稿+规格 · 代码由 KIMI / 服务端 BOT 实现</span>
 </div>
 
 <div class="phones">
@@ -838,7 +838,7 @@ html[data-theme="light"] .phone{border-color:#1e293b;box-shadow:0 20px 50px rgba
 </div>
 
 <div class="design-note">
-  <h3>设计说明（给实现 BOT / 豆包）</h3>
+  <h3>设计说明（给实现方 KIMI）</h3>
   <b>定位</b>：Bitdge = 监控指定推特 KOL 发言 + Hyperliquid 交易员开单，推到安卓 App 与电脑网页（bitdge.com）。本稿为<b>安卓原生 App 视觉</b>，非 WebView 套壳；后端监控/转发程序在腾讯云，前端只消费接口。<br>
   <b>四 Tab 信息架构（v1.9 · 2026-12-23 重设计）</b>：<b>① 动态流 ② 监控 ③ 信号 ④ 我的</b>；原「监控」页只保留名单 → 拆成「监控（KOL 持仓 + 交易明细）」；原告警中心重构为<b>「信号」</b>（v1.9 定名，重设计为「只提醒需要处理的事」）；「添加 / 管理 KOL」收进「我的」。<br>
   <b>① 动态流（首屏）</b>：<b>页头极简</b>——只保留右上角铃铛与 5 个筛选 chips，不放时间说明条、AI 洞察条等无关信息；<b>时间口径写在细节里</b>（卡片时间用绝对时间到分钟，下钻详情页时间线标「（北京时间）」，详情页脚注注明时区与来源）。四类卡片按时间倒序混排——<b>推文卡 / 开单卡 / 成交明细卡 / 持仓快照卡</b>；筛选 chips 固定 5 个：<b>全部 / 推特 / 开单 / 明细 / 持仓</b>（开单 = open·add·reduce·close 仓位事件；明细 = fill 逐笔成交；持仓 = 当前持仓快照，按更新时间显示「持仓快照 HH:MM」）。推文卡 = KOL 真实头像 / 真实昵称 / 认证 / @handle / 粉丝数 / 真实发布时间 / 原文（$代币高亮）/ 中文译文（「译」徽标块）/ 代币标签 / 信号徽章 / 互动数 / 原文链接；开单卡 = 交易员 + 地址 + 币种与方向（新仓·加仓·减仓·平仓）+ 开仓价 / 标记价 / 仓位 / 杠杆 + 未实现盈亏 + ROE；<b>成交明细卡</b> = 交易员 + 时间 + 币种 + 方向 + 成交价 / 成交数量 / 名义价值 / 已实现盈亏；<b>持仓快照卡</b> = 交易员 + 币种 + 方向·杠杆 + 开仓价 / 标记价 / 仓位价值 / 强平价 + 未实现盈亏 / ROE / 距强平。<br>
@@ -863,7 +863,7 @@ html[data-theme="light"] .phone{border-color:#1e293b;box-shadow:0 20px 50px rgba
   <b>数据自洽（示意数值已校准）</b>：憨巴小龙账户权益 $3,842,156.80；5 仓合计 $2,918,420（BTC 1,240,500 + ETH 682,300 + SOL 418,900 + HYPE 298,400 + ZEC 278,320）；uPnL 合计 +$344,820；ROE = uPnL ÷ 保证金（BTC +118,420 ÷ 310,125 = +38.18%）；BTC 三笔建仓 $480K + $450K + $310.5K = $1.24M；成交明细 BTC 加仓 3.29 × $94,280 = $310,181；SOL 减仓 100 × $212.60 = $21,260，相对 $184.20 已实现 +$2,840；链上猎手 ETH 空单：$3,865 → $4,620、4x、仓位 $68,220、保证金 $17,055、uPnL −$13,320、ROE −78.1%、强平 $4,820（距 4.3%）。<br>
   <b>字号</b>：推文正文 15px、页面标题 22px、卡片标题 15px、辅助信息 11.5px 保底；卡片金额用等宽数字 + 收紧字距防溢出。<br>
     <div class="logo-show"><div class="lg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-label="Bitdge"><defs><linearGradient id="bd2-bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#F6A98B"/><stop offset="0.52" stop-color="#F7C88E"/><stop offset="1" stop-color="#F2A6B8"/></linearGradient><radialGradient id="bd2-glow" cx="47" cy="16" r="34" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFF8EC" stop-opacity="0.45"/><stop offset="1" stop-color="#FFF8EC" stop-opacity="0"/></radialGradient><radialGradient id="bd2-warm" cx="12" cy="54" r="30" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFE6C4" stop-opacity="0.30"/><stop offset="1" stop-color="#FFE6C4" stop-opacity="0"/></radialGradient><radialGradient id="bd2-dot" cx="48" cy="15" r="13" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.28"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient><clipPath id="bd2-clip"><rect width="64" height="64" rx="16"/></clipPath></defs><g clip-path="url(#bd2-clip)"><rect width="64" height="64" fill="url(#bd2-bg)"/><rect width="64" height="64" fill="url(#bd2-glow)"/><rect width="64" height="64" fill="url(#bd2-warm)"/><rect width="64" height="64" fill="url(#bd2-dot)"/><!-- 下弧：合约开单流 --><path d="M23 56C35 55 41 40 47 24" fill="none" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round" opacity="0.58"/><!-- 左弧：推特 KOL 内容流 --><path d="M11 39C22 41 32 31 42 21" fill="none" stroke="#FFFFFF" stroke-width="5.0" stroke-linecap="round" opacity="0.92"/><!-- 汇聚后的可执行信号 --><circle cx="48" cy="15" r="4.4" fill="#FFFFFF" opacity="0.96"/><circle cx="48" cy="15" r="2.0" fill="#FFFDF8"/></g></svg></div><div class="meta"><b>Bitdge 应用图标</b> · 64×64 矢量，温润暖色渐变圆角方底（珊瑚橙→蜜金→柔粉）+ 两道从不同来源汇向右上光点的圆头柔光弧：粗实左弧代表「推特 KOL 内容流」、纤淡下弧代表「合约开单流」，光点即两流汇聚后生成的可执行信号；柔和流体光感，无硬边、无字母<br>用于 App 启动图标，导出按 1024×1024 等比放大，保持圆角比例 r=15/64；首屏顶栏按用户要求不放 LOGO / LIVE / 字标，仅保留铃铛</div></div>
-  <b>分工边界</b>：我只出设计稿 + 规格；安卓 APK、网页前端、腾讯云监控 / 转发程序由其他 BOT 实现。
+  <b>分工边界</b>：我只出设计稿 + 规格；安卓 APK 与网页前端由 KIMI 实现（无安卓 BOT / 无豆包），腾讯云监控 / 转发程序由服务端 BOT 实现。
 </div>
 
 <script>
