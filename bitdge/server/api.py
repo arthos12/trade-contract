@@ -237,8 +237,13 @@ def feed(type: str = Query("all"),
         if source and ev.get("source") != source:
             continue
         cards.append(_card(ev))
-        if len(cards) >= min(limit, 300):
-            break
+    # 按时间倒序：推文=原文发布时间，开单/成交/告警=事件时间（入库序不等于时间序）
+    def _t(c):
+        if c.get("card") == "tweet":
+            return float(c.get("created_at") or c.get("ts") or 0)
+        return float(c.get("ts") or 0)
+    cards.sort(key=_t, reverse=True)
+    cards = cards[:min(limit, 300)]
     counts = {
         "all": 0, "tweet": 0, "trade": 0, "high": 0,
     }

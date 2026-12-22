@@ -757,7 +757,11 @@ function connectWs(){
             if (state.feed[i].id === c.id) return;
           }
           state.feed.unshift(c);
-          state.feed.sort(function(a, b){ return b.id - a.id; });
+          var tk = function(x){
+            if (x.card === 'tweet') return Number(x.created_at || x.ts || 0);
+            return Number(x.ts || 0);
+          };
+          state.feed.sort(function(a, b){ return tk(b) - tk(a); });
           if (state.feed.length > 200) state.feed.length = 200;
           if (c.card === 'alert'){
             c.unread = 1;
