@@ -72,6 +72,9 @@ body{font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-se
 .feed-col{flex:1;min-width:0;padding:18px 22px 40px}
 .detail-col{width:var(--detail-w);flex-shrink:0;border-left:1px solid var(--border);background:var(--bg-inset);padding:18px 16px;position:sticky;top:60px;height:calc(100vh - 60px);overflow-y:auto}
 
+/* 时区标签 */
+.tz-tag{font-size:12px;color:var(--text-dim);background:var(--bg-elev);border:1px solid var(--border);border-radius:7px;padding:5px 9px;white-space:nowrap;font-variant-numeric:tabular-nums}
+
 /* 筛选 */
 .toolbar{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
 .fchip{padding:8px 16px;border-radius:99px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-secondary);font-size:14px;font-weight:600}
@@ -112,6 +115,9 @@ body{font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-se
 /* 推文 */
 .tweet-body{font-size:15px;line-height:1.65;color:var(--text-primary);margin:10px 0}
 .tweet-body .cash{color:var(--accent-indigo);font-weight:700}
+.tweet-sum{margin:0 0 11px;padding:9px 12px;background:var(--bg-elev);border-left:2px solid var(--accent-indigo);border-radius:0 8px 8px 0;font-size:13px;line-height:1.55;color:var(--text-secondary)}
+.tweet-sum b{color:var(--accent-indigo);font-weight:700}
+.time-r{font-variant-numeric:tabular-nums;color:var(--text-secondary)}
 .tags{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px}
 .tag-coin{font-size:12.5px;font-weight:700;padding:4px 10px;border-radius:6px;background:var(--bg-elev);color:var(--text-secondary);border:1px solid var(--border)}
 .sig{font-size:12.5px;font-weight:700;padding:4px 10px;border-radius:6px;white-space:nowrap}
@@ -281,7 +287,7 @@ body{font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-se
 
 <div class="spec-strip">
   <b>Bitdge 监控 · 电脑网页（bitdge.com）</b>
-  <span>v1.0 · 2026-12-22 · 桌面三栏布局 · 与安卓 App 同源数据 · 红涨绿跌</span>
+  <span>v1.1 · 2026-12-23 · 桌面三栏布局 · 与安卓 App 同源数据 · 全站时间统一北京时间 UTC+8（精确到分钟）</span>
   <button class="theme-btn" onclick="toggleTheme()">切换主题</button>
 </div>
 
@@ -321,6 +327,7 @@ body{font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-se
       <h1>实时动态流</h1>
       <span class="live"><span class="dot"></span>LIVE</span>
       <div class="tb-right">
+        <span class="tz-tag">🕐 北京时间 UTC+8 · 推文=原文发布时间</span>
         <div class="search">🔍 搜索 KOL / 地址 / 币种</div>
         <span class="ic">🔔<span class="nb">3</span></span>
         <span class="ic">⚙</span>
@@ -358,7 +365,7 @@ body{font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-se
             <div class="card-hd">
               <div class="avatar av-indigo">憨</div>
               <div class="who"><div class="n">憨巴小龙 <span class="vf">✓</span></div><div class="sub mono">0x8e09…70c9 · Hyperliquid 交易员</div></div>
-              <span class="src-tag src-hl">合约开单</span><span class="time-r">2 分钟前</span>
+              <span class="src-tag src-hl">合约开单</span><span class="time-r" title="链上成交时间 · 北京时间 UTC+8">2026-12-23 00:22</span>
             </div>
             <div class="trade-row"><span class="trade-coin">BTC <small>PERP</small></span><span class="side-badge side-long">开多 · 加仓</span></div>
             <div class="trade-grid">
@@ -380,9 +387,10 @@ body{font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-se
             <div class="card-hd">
               <div class="avatar av-sky">M</div>
               <div class="who"><div class="n">Ether Monk <span class="vf">✓</span></div><div class="sub">@ether_monk · 12.4K 粉丝 · 推特 KOL</div></div>
-              <span class="src-tag src-tw">推特</span><span class="time-r">8 分钟前</span>
+              <span class="src-tag src-tw">推特</span><span class="time-r" title="推文原始发布时间 · 北京时间 UTC+8">2026-12-23 00:16</span>
             </div>
             <div class="tweet-body">SOL ecosystem is heating up again. Watching <span class="cash">$SOL</span> and <span class="cash">$JUP</span> closely into the week — accumulation zones forming. Not financial advice.</div>
+            <div class="tweet-sum"><b>AI 要点</b> · SOL 生态回暖，关注 $SOL / $JUP 累积区间；该 KOL 近 1 小时已 3 次提及，历史同类信号后 24h 平均 +6.2%。</div>
             <div class="tags">
               <span class="tag-coin">$SOL</span><span class="tag-coin">$JUP</span>
               <span class="sig sig-fire">🔥 1h 内 3 次提及</span>
@@ -396,7 +404,7 @@ body{font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-se
             <div class="card-hd">
               <div class="avatar av-amber">0x</div>
               <div class="who"><div class="n">链上猎手</div><div class="sub mono">0x4b21…9a3f · Hyperliquid 交易员</div></div>
-              <span class="src-tag src-hl">合约开单</span><span class="time-r">21 分钟前</span>
+              <span class="src-tag src-hl">合约开单</span><span class="time-r" title="链上成交时间 · 北京时间 UTC+8">2026-12-23 00:03</span>
             </div>
             <div class="trade-row"><span class="trade-coin">ETH <small>PERP</small></span><span class="side-badge side-short">开空 · 新仓</span></div>
             <div class="trade-grid">
@@ -418,9 +426,10 @@ body{font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-se
             <div class="card-hd">
               <div class="avatar av-violet">A</div>
               <div class="who"><div class="n">Ali Martinez <span class="vf">✓</span></div><div class="sub">@ali_charts · 92K 粉丝 · 推特 KOL</div></div>
-              <span class="src-tag src-tw">推特</span><span class="time-r">1 小时前</span>
+              <span class="src-tag src-tw">推特</span><span class="time-r" title="推文原始发布时间 · 北京时间 UTC+8">2026-12-22 23:24</span>
             </div>
             <div class="tweet-body"><span class="cash">$BTC</span> — $100K is the level to watch. Over 2.1M wallets now in profit at current prices. Watch for a retest of the breakout zone.</div>
+            <div class="tweet-sum"><b>AI 要点</b> · $BTC 关键阻力位 $100K，当前超 210 万钱包处于盈利，留意突破区间回踩。</div>
             <div class="tags">
               <span class="tag-coin">$BTC</span>
               <span class="sig sig-early">⏳ 关键位分析</span>
@@ -533,9 +542,9 @@ body{font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-se
 
         <div class="panel">
           <h4>⚡ 最新告警</h4>
-          <div class="mini-feed-item"><span class="d" style="background:var(--up)"></span><span class="t"><b>大额加仓</b> 憨巴小龙 BTC 多 $1.24M · 2 分钟前</span></div>
-          <div class="mini-feed-item"><span class="d" style="background:var(--accent-sky)"></span><span class="t"><b>连续提及</b> ether_monk → $SOL · 8 分钟前</span></div>
-          <div class="mini-feed-item"><span class="d" style="background:var(--accent-amber)"></span><span class="t"><b>清算风险</b> 链上猎手 ETH 空距 4.3% · 21 分钟前</span></div>
+          <div class="mini-feed-item"><span class="d" style="background:var(--up)"></span><span class="t"><b>大额加仓</b> 憨巴小龙 BTC 多 $1.24M · 12-23 00:22</span></div>
+          <div class="mini-feed-item"><span class="d" style="background:var(--accent-sky)"></span><span class="t"><b>连续提及</b> ether_monk → $SOL · 12-23 00:16</span></div>
+          <div class="mini-feed-item"><span class="d" style="background:var(--accent-amber)"></span><span class="t"><b>清算风险</b> 链上猎手 ETH 空距 4.3% · 12-23 00:03</span></div>
         </div>
       </aside>
     </div>
@@ -568,7 +577,7 @@ body{font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-se
   </aside>
   <div class="main">
     <div class="topbar"><h1>合约监控</h1><span class="pv-badge">Hyperliquid · 链上交易员</span>
-      <div class="tb-right"><span class="pv-pill on">1W</span><span class="pv-pill">1M</span><span class="pv-pill">3M</span><span class="pv-pill">全部</span><span class="pv-pill">↻ 刷新</span></div>
+      <div class="tb-right"><span class="tz-tag">🕐 北京时间 UTC+8</span><span class="pv-pill on">1W</span><span class="pv-pill">1M</span><span class="pv-pill">3M</span><span class="pv-pill">全部</span><span class="pv-pill">↻ 刷新</span></div>
     </div>
     <div class="pv-main">
       <!-- ① 身份条 -->
@@ -635,7 +644,7 @@ body{font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-se
           <tr><td class="l mono">09-11 19:33</td><td class="l"><span class="sy">ETH</span></td><td class="l"><span class="pv-dir short">空</span><span class="pv-act">平仓</span></td><td class="mono">$3,510</td><td class="mono">12.0</td><td class="mono">$42,120</td><td class="mono" style="color:var(--down)">−$4,860</td><td class="l"><a href="#" class="pv-link mono">0x3f…68 ↗</a></td></tr>
           <tr><td class="l mono">09-11 16:08</td><td class="l"><span class="sy">SOL</span></td><td class="l"><span class="pv-dir long">多</span><span class="pv-act">开仓</span><span class="pv-sig fast">⚡高频</span></td><td class="mono">$188.40</td><td class="mono">2,100</td><td class="mono">$395,640</td><td class="mono pv-empty">—</td><td class="l"><a href="#" class="pv-link mono">0x6c…d1 ↗</a></td></tr>
         </tbody></table>
-        <div class="pv-legend"><span>🔥 大额建仓 &gt;$100K</span><span>⚡ 高频（1h 内 ≥3 笔）</span><span>方向：<b style="color:var(--up)">多/红</b> · <b style="color:var(--down)">空/绿</b></span><span>已实现盈亏仅平仓/减仓腿有值，开仓显示 —</span></div>
+        <div class="pv-legend"><span>🔥 大额建仓 &gt;$100K</span><span>⚡ 高频（1h 内 ≥3 笔）</span><span>方向：<b style="color:var(--up)">多/红</b> · <b style="color:var(--down)">空/绿</b></span><span>已实现盈亏仅平仓/减仓腿有值，开仓显示 —</span><span>时间：北京时间 UTC+8</span></div>
       </div>
     </div>
   </div>
@@ -645,7 +654,8 @@ body{font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-se
   <h3>设计说明（给实现 BOT / 豆包）</h3>
   <b>定位</b>：本页 = Bitdge 电脑端网页（bitdge.com），部署在腾讯云。<b>与安卓 App 同源数据、不同布局</b>：App 用 5 屏手机流程，网页用桌面三栏（侧边栏 + 中间动态流 + 右侧监控概览/AI/告警）。<br>
   <b>两个视图（同源同数据）</b>：① 视图①「实时动态流」桌面三栏：左=侧边栏（实时动态流默认 / <b>合约监控</b> / 告警 / AI研判 + KOL/交易员管理 + 转发配置）；中=动态流；右=监控概览（4 统计卡 + 交易员切换 + <b>「总览（默认）/ 持仓 / 交易记录 / 名单」四段切换</b> + AI 摘要 + 最新告警）。② 视图②「合约监控」（点击侧栏入口进入，本稿下方完整呈现）：<b>1:1 集成原 design-perp-monitor.html 全部 7 模块</b>——身份条 / 4 资产卡 / 业绩表现 6 项 / 方向偏向条 / 权益曲线 / 当前持仓表（5 仓 11 列）/ 交易记录表（8 笔 8 列）。与 App「监控」页四态同源。<br>
-  <b>卡片字段</b>：与 App 一致——推文含 handle/粉丝/正文($代币高亮)/代币标签/信号徽章/互动数/原文；开单含地址/币种/方向/开仓价/标记价/强平价/仓位/杠杆/盈亏/ROE/详情链接。网页更强调用网格铺开 5 项关键数据。<br>
+  <b>卡片字段</b>：与 App 一致——推文含 handle/粉丝/<b>真实发布时间</b>/原文($代币高亮)/<b>AI 中文要点</b>/代币标签/信号徽章/互动数/原文链接；开单含地址/币种/方向/开仓价/标记价/强平价/仓位/杠杆/盈亏/ROE/详情链接。网页更强调用网格铺开 5 项关键数据。<br>
+  <b>时间口径（红线）</b>：全站统一<b>北京时间 UTC+8</b>，精确到分钟（<code>YYYY-MM-DD HH:MM</code> 或列表简写 <code>MM-DD HH:MM</code>），不使用「X 分钟前/小时前」相对时间。推文时间取推特原文 <code>created_at</code> 转 UTC+8（<b>非抓取/入库时间</b>），在卡片右上角展示并带 title 说明；开单与交易记录取 Hyperliquid 链上成交时间；告警取触发时间。接口下发 ISO8601 带 <code>+08:00</code> 偏移量，前端固定按 UTC+8 渲染到分钟。<br>
   <b>配色口径</b>：红涨绿跌（开多/盈利红 <code>--up</code>、开空/亏损绿 <code>--down</code>）；来源 tag 中性（推特天蓝/合约靛蓝），强平价用琥珀警示，信号色仅语义强调。全 token 化，明暗双主题。<br>
   <b>后端分工</b>：监控程序（抓推特 + Hyperliquid 开单）+ 转发程序（推 App/网页）在腾讯云；前端只消费 <code>/api/feed</code> <code>/api/alerts</code> <code>/api/watchlist</code>。口径类决策归用户。<br>
   <b>数据自洽红线（示意数值已校准）</b>：与原「合约监控」独立页同源同数：ROE = uPnL ÷ 保证金；账户权益 = 可用保证金 + 总持仓价值（$923,736 + $2,918,420 = $3,842,156）；方向偏向按持仓价值汇总（多 $2.64M=90.5% / 空 $0.28M=9.5%）；杠杆率 = 总持仓价值 ÷ 保证金 = 3.16x；未实现盈亏 = 持仓表 uPnL 之和 = +$344,820。BTC 多单：$94,280 / $103,420 / 4x / 仓位 $1,240,500 / 保证金 $310,125 / uPnL +$118,420 / ROE +38.18% / 强平 $78,150；链上猎手 ETH 空单：$3,865→$4,620 / 4x / uPnL −$13,320 / ROE −78.1% / 强平 $4,820（距 4.3%）。周期 pill 只驱动业绩/权益曲线/交易记录，方向偏向为当前持仓时点快照；“已暂停”KOL 标灰但仍计入“正在监控”。<br>
