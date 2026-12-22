@@ -271,7 +271,6 @@ a{color:inherit;text-decoration:none}
   <div class="main">
     <div class="topbar">
       <h1 id="view-title">实时动态流</h1>
-      <span class="live"><span class="dot"></span>LIVE</span>
       <div class="tb-right">
         <span class="ic" id="bell-btn">🔔<span class="nb" id="nb-bell" style="display:none">0</span></span>
         <span class="ic" id="theme-btn" title="切换主题">🌙</span>
@@ -362,24 +361,36 @@ a{color:inherit;text-decoration:none}
       </div>
 
       <aside class="detail-col" id="detail-col">
-        <div class="dc-h">📊 监控概览 <span class="live">实时</span></div>
-        <div class="stat-grid">
-          <div class="stat"><div class="k">监控 KOL</div><div class="v" id="s-kols">0 <small>位</small></div></div>
-          <div class="stat"><div class="k">监控交易员</div><div class="v" id="s-traders">0 <small>位</small></div></div>
-          <div class="stat"><div class="k">今日动态</div><div class="v" id="s-today">0 <small>条</small></div></div>
-          <div class="stat"><div class="k">未读告警</div><div class="v" style="color:var(--up)" id="s-unread">0 <small>条</small></div></div>
+        <div class="dc-h">📊 监控概览</div>
+        <div class="seg" id="dc-seg" style="margin:0 0 12px">
+          <button data-dc="overview" class="on">总览</button>
+          <button data-dc="pos">持仓</button>
+          <button data-dc="fills">交易记录</button>
+          <button data-dc="list">名单</button>
         </div>
-        <div class="panel">
-          <h4>👀 正在监控 <span class="badge" id="watch-cnt" style="background:var(--down-bg);color:var(--down)">0 个</span></h4>
-          <div id="watch-list"></div>
+        <div id="dc-overview">
+          <div class="stat-grid">
+            <div class="stat"><div class="k">监控 KOL</div><div class="v" id="s-kols">0 <small>位</small></div></div>
+            <div class="stat"><div class="k">监控交易员</div><div class="v" id="s-traders">0 <small>位</small></div></div>
+            <div class="stat"><div class="k">今日动态</div><div class="v" id="s-today">0 <small>条</small></div></div>
+            <div class="stat"><div class="k">未读告警</div><div class="v" style="color:var(--up)" id="s-unread">0 <small>条</small></div></div>
+          </div>
+          <div class="panel">
+            <h4>🤖 AI 研判摘要</h4>
+            <div class="ai-mini" id="ai-mini">加载中…</div>
+          </div>
+          <div class="panel">
+            <h4>⚡ 最新告警</h4>
+            <div id="mini-alerts"></div>
+          </div>
         </div>
-        <div class="panel">
-          <h4>🤖 AI 研判摘要</h4>
-          <div class="ai-mini" id="ai-mini">加载中…</div>
-        </div>
-        <div class="panel">
-          <h4>⚡ 最新告警</h4>
-          <div id="mini-alerts"></div>
+        <div id="dc-pos" style="display:none"><div class="panel"><h4>📌 当前持仓</h4><div id="dc-pos-body">加载中…</div></div></div>
+        <div id="dc-fills" style="display:none"><div class="panel"><h4>🧾 近期成交</h4><div id="dc-fills-body">加载中…</div></div></div>
+        <div id="dc-list" style="display:none">
+          <div class="panel">
+            <h4>👀 正在监控 <span class="badge" id="watch-cnt" style="background:var(--down-bg);color:var(--down)">0 个</span></h4>
+            <div id="watch-list"></div>
+          </div>
         </div>
       </aside>
     </div>
@@ -649,6 +660,43 @@ function renderWatchlistDetail(){
   }).join('') || '<div class="empty">无</div>';
 }
 
+/* ================= 右栏四段（需求 2.2：总览/持仓/交易记录/名单） ================= */
+var _dcView = 'overview';
+document.querySelectorAll('#dc-seg button').forEach(function(b){
+  b.onclick = function(){
+    _dcView = b.getAttribute('data-dc');
+    document.querySelectorAll('#dc-seg button').forEach(function(x){ x.classList.remove('on'); });
+    b.classList.add('on');
+    ['overview','pos','fills','list'].forEach(function(k){
+      $('dc-' + k).style.display = (k === _dcView) ? '' : 'none';
+    });
+  };
+});
+function renderDetailPanes(){
+  var w = state.watchlist;
+  // 持仓：第一个有持仓的交易员
+  var t = (w && w.traders || []).filter(function(x){ return (x.positions || []).length; })[0];
+  $('dc-pos-body').innerHTML = t
+    ? '<div style="font-size:12px;color:var(--text-dim);margin-bottom:7px">' + esc(t.name) + ' · ' + (t.positions || []).length + ' 仓</div>' +
+      (t.positions || []).map(function(p){
+        var margin = p.lever ? p.position_value / p.lever : 0;
+        var roe = margin ? p.upl / margin * 100 : 0;
+        return '<div class="watch-item"><b style="width:52px">' + esc(p.symbol) + '</b>' +
+          '<span class="' + (p.side === 'long' ? 'pn-long' : 'pn-short') + '" style="width:34px">' + (p.side === 'long' ? '多' : '空') + '</span>' +
+          '<span class="n">' + esc(String(p.lever || '—')) + 'x · ' + fmtMoney(p.position_value) + '</span>' +
+          '<span class="' + pnlClass(roe) + '" style="font-weight:800">' + (roe >= 0 ? '+' : '') + roe.toFixed(1) + '%</span></div>';
+      }).join('')
+    : '<div style="color:var(--text-dim);font-size:13px">当前无持仓</div>';
+  // 交易记录：动态流里的 fill 卡前 8
+  var fills = (state.feed || []).filter(function(c){ return c.kind === 'fill'; }).slice(0, 8);
+  $('dc-fills-body').innerHTML = fills.length ? fills.map(function(f){
+    return '<div class="watch-item"><span class="tm2" style="width:108px;font-size:11.5px;color:var(--text-dim)">' + fmtCN(f.ts) + '</span>' +
+      '<b style="width:46px">' + esc(f.symbol || '') + '</b>' +
+      '<span class="n">' + esc(f.side === 'buy' ? '买入' : '卖出') + ' ' + fmtMoney(f.position_value || 0) + '</span>' +
+      (f.closed_pnl ? '<span class="' + pnlClass(f.closed_pnl) + '" style="font-weight:700">' + (f.closed_pnl >= 0 ? '+' : '') + fmtMoney(f.closed_pnl) + '</span>' : '') + '</div>';
+  }).join('') : '<div style="color:var(--text-dim);font-size:13px">暂无成交记录</div>';
+}
+
 /* ================= 数据拉取 ================= */
 function setConn(ok){
   $('conn-status').innerHTML = '<span class="dot" style="background:' + (ok ? 'var(--down)' : 'var(--up)') + '"></span>' + (ok ? '数据连接正常' : '连接中断，重试中');
@@ -669,7 +717,7 @@ async function refresh(){
     var w = await fetchJson('/api/watchlist');
     state.watchlist = w;
     var ai = await fetchJson('/api/ai-insight');
-    renderFeed(); renderAi(ai); renderStats(w); renderMiniAlerts();
+    renderFeed(); renderAi(ai); renderStats(w); renderMiniAlerts(); renderDetailPanes();
     setConn(true);
   } catch (e) {
     setConn(false);
