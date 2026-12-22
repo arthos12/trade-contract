@@ -13,6 +13,10 @@ rsync -a --delete \
   --exclude 'server/config.json' \
   "$SRC/server" "$SRC/web" "$SRC/deploy" "$SRC/README.md" "$DEST/"
 
+# 版本可追溯：部署即记录 git 版本（线上跑的是哪个版本随时可查，见 AGENTS.md 版本纪律）
+GIT_HASH=$(git -C "$SRC" rev-parse --short HEAD 2>/dev/null || echo unknown)
+echo "$GIT_HASH $(date '+%F %T') install.sh deploy" > "$DEST/VERSION"
+
 [ -f "$DEST/server/config.json" ] || cp "$DEST/server/config.example.json" "$DEST/server/config.json"
 echo "!! 请先编辑 $DEST/server/config.json（traders / twitter_accounts / channels）"
 echo "!! 密钥建议写 $DEST/bitdge.env：TWITTER_AUTH_TOKEN=... BARK_KEY= ..."
