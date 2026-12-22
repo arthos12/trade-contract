@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-BitEdge 安卓 APK 构建脚本（无 Gradle，跨平台）：
+Bitdge 安卓 APK 构建脚本（无 Gradle，跨平台）：
   aapt2 compile/link -> javac -> d8 -> zipalign -> apksigner
 
 依赖（环境变量或默认 toolchain 路径）：
@@ -132,7 +132,7 @@ def build():
              "-alias", "bitdge", "-keyalg", "RSA", "-keysize", "2048",
              "-validity", "10000",
              "-storepass", "bitdge123", "-keypass", "bitdge123",
-             "-dname", "CN=BitEdge, OU=Dev, O=bitdge.com"])
+             "-dname", "CN=Bitdge, OU=Dev, O=bitdge.com"])
     if os.path.exists(final):
         os.remove(final)
     run([tool("apksigner"), "sign",

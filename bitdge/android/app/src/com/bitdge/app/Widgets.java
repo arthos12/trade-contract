@@ -36,7 +36,7 @@ public class Widgets {
         return v;
     }
 
-    /** 品牌标：B logo + BitEdge */
+    /** 品牌标：B logo + Bitdge */
     public LinearLayout brand() {
         LinearLayout b = h();
         TextView logo = tv("B", 16, t.c(R.color.white), Typeface.BOLD);

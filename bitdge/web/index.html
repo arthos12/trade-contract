@@ -354,7 +354,7 @@ function showView(v){
   document.querySelectorAll('.sb-nav .nav').forEach(function(n){
     n.classList.toggle('on', n.getAttribute('data-view') === v);
   });
-  $('view-title').textContent = TITLES[v] || 'BitEdge';
+  $('view-title').textContent = TITLES[v] || 'Bitdge';
   if (v === 'alerts') renderAlerts();
   if (v === 'kols' || v === 'traders') renderWatchlistDetail();
 }

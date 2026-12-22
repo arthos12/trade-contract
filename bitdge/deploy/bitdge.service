@@ -1,5 +1,5 @@
 [Unit]
-Description=BitEdge monitor + API (twitter & contract signal monitor)
+Description=Bitdge monitor + API (twitter & contract signal monitor)
 After=network-online.target
 Wants=network-online.target
 

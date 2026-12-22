@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-BitEdge 监控主程序（腾讯云常驻）：
+Bitdge 监控主程序（腾讯云常驻）：
 
   python monitor.py            # 常驻：采集循环 + uvicorn API（同进程）
   python monitor.py --once     # 只跑一轮采集（调试）
@@ -179,7 +179,7 @@ def main():
         return
 
     if "--test" in sys.argv:
-        ok = _pusher.push("【BitEdge】监控自检", "推送通道正常，监控已就绪", "")
+        ok = _pusher.push("【Bitdge】监控自检", "推送通道正常，监控已就绪", "")
         print("测试推送：", "ok" if ok else "失败（检查 bark_key/telegram 配置）")
         return
 

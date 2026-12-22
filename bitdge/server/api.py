@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-BitEdge API：FastAPI，REST + WebSocket。
+Bitdge API：FastAPI，REST + WebSocket。
 
 REST（前端只消费这些，见设计交接文档）：
   GET  /api/health       健康检查
@@ -29,7 +29,7 @@ from fastapi.responses import JSONResponse
 import analysis
 import store
 
-app = FastAPI(title="BitEdge", version="1.0.0")
+app = FastAPI(title="Bitdge", version="1.0.0")
 
 app.add_middleware(
     CORSMiddleware,

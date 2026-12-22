@@ -16,7 +16,7 @@ import java.nio.charset.StandardCharsets;
 /** 服务端 API 客户端：只读 REST，30s 超时，全部 try/catch。 */
 public class ApiClient {
 
-    private static final String TAG = "BitEdgeApi";
+    private static final String TAG = "BitdgeApi";
     private static final int TIMEOUT = 30000;
 
     private final String base;

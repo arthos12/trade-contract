@@ -44,7 +44,7 @@ class Pusher:
             return False, "未配置 bark_key"
         server = (self.cfg.get("bark_server") or "https://api.day.app").rstrip("/")
         q = urllib.parse.quote
-        params = {"group": self.cfg.get("bark_group", "BitEdge"),
+        params = {"group": self.cfg.get("bark_group", "Bitdge"),
                   "sound": self.cfg.get("sound", "alarm"),
                   "level": "timeSensitive"}
         if link:

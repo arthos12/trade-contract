@@ -23,7 +23,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * BitEdge 安卓端：底部 4 Tab（动态流 / 监控 / 告警 / 我的）+ 开单详情页。
+ * Bitdge 安卓端：底部 4 Tab（动态流 / 监控 / 告警 / 我的）+ 开单详情页。
  * 数据：轮询服务端 REST（默认 30s，设置页可调），新告警发系统通知。
  * 主题：跟随系统（values / values-night 自动切换），我的页可强制明暗。
  */

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# BitEdge 腾讯云部署：复制到 /opt/bitdge + venv + systemd + 开机自启
+# Bitdge 腾讯云部署：复制到 /opt/bitdge + venv + systemd + 开机自启
 # 用法：sudo bash deploy/install.sh
 set -euo pipefail
 
