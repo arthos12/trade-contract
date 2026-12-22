@@ -507,6 +507,7 @@ def _snap_brief(snap):
         "pnl": snap.get("pnl") or {},
         "curve": snap.get("curve") or [],
         "fills": snap.get("fills") or [],
+        "fills_note": snap.get("fills_note") or "",
         "n_positions": len(snap.get("positions") or []),
         "positions": snap.get("positions") or [],
     }
