@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BitEdge — 推特 & 合约开单监控（电脑网页 · bitdge.com）</title>
+<style>
+:root{
+  --bg-base:#0f1419; --bg-card:#1a2029; --bg-hover:#232b36; --bg-elev:#262f3d; --bg-inset:#141a22;
+  --text-primary:#f8fafc; --text-secondary:#94a3b8; --text-dim:#64748b;
+  --border:#2a3340; --border-soft:#212a36;
+  --up:#f43f5e; --up-bg:rgba(244,63,94,.13);
+  --down:#10b981; --down-bg:rgba(16,185,129,.13);
+  --accent-indigo:#818cf8; --accent-indigo-bg:rgba(129,140,248,.14);
+  --accent-amber:#f59e0b; --accent-amber-bg:rgba(245,158,11,.14);
+  --accent-sky:#38bdf8; --accent-sky-bg:rgba(56,189,248,.14);
+  --accent-violet:#a78bfa; --accent-violet-bg:rgba(167,139,250,.14);
+  --grad-brand:linear-gradient(135deg,#6366f1,#8b5cf6);
+  --sidebar-w:212px; --detail-w:340px;
+}
+html[data-theme="light"]{
+  --bg-base:#f5f7fa; --bg-card:#ffffff; --bg-hover:#eef1f5; --bg-elev:#f8fafc; --bg-inset:#f1f4f8;
+  --text-primary:#0f1419; --text-secondary:#475569; --text-dim:#94a3b8;
+  --border:#e2e8f0; --border-soft:#eef1f5;
+  --up:#e11d48; --up-bg:rgba(225,29,72,.10);
+  --down:#059669; --down-bg:rgba(5,150,105,.10);
+  --accent-indigo:#6366f1; --accent-indigo-bg:rgba(99,102,241,.10);
+  --accent-amber:#d97706; --accent-amber-bg:rgba(217,119,6,.10);
+  --accent-sky:#0284c7; --accent-sky-bg:rgba(2,132,199,.10);
+  --accent-violet:#7c3aed; --accent-violet-bg:rgba(124,58,237,.10);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;background:var(--bg-base);color:var(--text-primary);font-size:15px}
+.mono{font-family:"SF Mono",Consolas,"Roboto Mono",monospace}
+.spec-strip{display:flex;align-items:center;gap:12px;padding:10px 22px;background:#fffbeb;border-bottom:1px solid #fde68a;color:#92400e;font-size:13px;flex-wrap:wrap}
+.spec-strip b{color:#78350f;font-size:15px}
+.spec-strip .theme-btn{margin-left:auto;background:#fff;border:1px solid #fde68a;border-radius:8px;padding:6px 14px;font-size:13px;color:#92400e;cursor:pointer;font-weight:600}
+
+/* 布局 */
+.app{display:flex;min-height:calc(100vh - 44px)}
+.sidebar{width:var(--sidebar-w);flex-shrink:0;background:var(--bg-inset);border-right:1px solid var(--border);display:flex;flex-direction:column;position:sticky;top:0;height:calc(100vh - 44px)}
+.sb-logo{display:flex;align-items:center;gap:10px;padding:18px 16px;border-bottom:1px solid var(--border)}
+.sb-logo .logo{width:32px;height:32px;border-radius:9px;background:var(--grad-brand);display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:900;color:#fff}
+.sb-logo .t{font-size:17px;font-weight:800;letter-spacing:.3px}
+.sb-logo .t em{font-style:normal;color:var(--accent-indigo)}
+.sb-nav{padding:14px 10px;flex:1;overflow-y:auto}
+.sb-group{margin-bottom:18px}
+.sb-group .gl{font-size:12px;color:var(--text-dim);letter-spacing:1.5px;padding:0 10px 8px;font-weight:700}
+.nav{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:9px;color:var(--text-secondary);font-size:14.5px;margin-bottom:3px;cursor:pointer}
+.nav .ni{font-size:17px;width:20px;text-align:center}
+.nav .nb{margin-left:auto;background:var(--up);color:#fff;font-size:11px;font-weight:800;border-radius:99px;padding:1px 7px}
+.nav.on{background:var(--grad-brand);color:#fff;font-weight:700;box-shadow:0 4px 14px rgba(99,102,241,.25)}
+.sb-foot{padding:14px 16px;border-top:1px solid var(--border);font-size:12px;color:var(--text-dim);line-height:1.7}
+.sb-foot .live{display:inline-flex;align-items:center;gap:5px;color:var(--down);font-weight:700}
+.sb-foot .dot{width:6px;height:6px;border-radius:99px;background:var(--down);animation:pulse 1.6s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+
+/* 主区 */
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{height:60px;flex-shrink:0;display:flex;align-items:center;gap:14px;padding:0 24px;border-bottom:1px solid var(--border);background:var(--bg-base);position:sticky;top:0;z-index:5}
+.topbar h1{font-size:21px;font-weight:800}
+.topbar .live{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:99px;background:var(--down-bg);color:var(--down);font-size:12px;font-weight:800}
+.topbar .live .dot{width:6px;height:6px;border-radius:99px;background:var(--down)}
+.tb-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.tb-right .ic{font-size:19px;position:relative;color:var(--text-secondary);cursor:pointer}
+.tb-right .ic .nb{position:absolute;top:-4px;right:-6px;min-width:15px;height:15px;border-radius:99px;background:var(--up);color:#fff;font-size:9px;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 3px}
+.tb-right .search{background:var(--bg-card);border:1px solid var(--border);border-radius:9px;padding:8px 12px;font-size:14px;color:var(--text-dim);min-width:160px}
+
+/* 内容三栏 */
+.workspace{display:flex;flex:1;min-height:0}
+.feed-col{flex:1;min-width:0;padding:18px 22px 40px}
+.detail-col{width:var(--detail-w);flex-shrink:0;border-left:1px solid var(--border);background:var(--bg-inset);padding:18px 16px;position:sticky;top:60px;height:calc(100vh - 60px);overflow-y:auto}
+
+/* 筛选 */
+.toolbar{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.fchip{padding:8px 16px;border-radius:99px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-secondary);font-size:14px;font-weight:600}
+.fchip.on{background:var(--grad-brand);border-color:transparent;color:#fff}
+.fchip .n{opacity:.8;margin-left:4px;font-size:12px}
+.toolbar .right{margin-left:auto;display:flex;gap:8px}
+.tbtn{padding:8px 14px;border-radius:9px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-secondary);font-size:13px;font-weight:600;cursor:pointer}
+
+/* AI 洞察横幅 */
+.ai-banner{display:flex;align-items:flex-start;gap:12px;background:linear-gradient(135deg,var(--accent-violet-bg),transparent);border:1px solid rgba(167,139,250,.3);border-radius:12px;padding:14px 16px;margin-bottom:16px}
+.ai-banner .robot{font-size:22px}
+.ai-banner .c{flex:1}
+.ai-banner .c .h{font-size:14px;font-weight:800;color:var(--accent-violet);margin-bottom:5px}
+.ai-banner .c .t{font-size:14px;line-height:1.6;color:var(--text-secondary)}
+.ai-banner .c .t b{color:var(--text-primary)}
+.ai-banner .cta{align-self:center;padding:8px 14px;border-radius:8px;background:var(--accent-violet);color:#fff;font-size:13px;font-weight:700;white-space:nowrap;cursor:pointer}
+
+/* 动态流 */
+.feed{display:flex;flex-direction:column;gap:12px}
+.card{background:var(--bg-card);border:1px solid var(--border);border-radius:13px;padding:15px 17px;transition:border-color .15s}
+.card:hover{border-color:var(--accent-indigo)}
+.card-hd{display:flex;align-items:center;gap:11px}
+.avatar{width:42px;height:42px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:800;color:#fff}
+.av-indigo{background:linear-gradient(135deg,#6366f1,#8b5cf6)}
+.av-sky{background:linear-gradient(135deg,#0ea5e9,#3b82f6)}
+.av-amber{background:linear-gradient(135deg,#f59e0b,#f97316)}
+.av-violet{background:linear-gradient(135deg,#a78bfa,#7c3aed)}
+.who{flex:1;min-width:0}
+.who .n{font-size:15px;font-weight:700;display:flex;align-items:center;gap:6px}
+.who .n .vf{font-size:12px;color:var(--accent-sky)}
+.who .sub{font-size:12.5px;color:var(--text-dim);margin-top:3px}
+.src-tag{font-size:12px;font-weight:700;padding:4px 9px;border-radius:6px;white-space:nowrap}
+.src-tw{background:var(--accent-sky-bg);color:var(--accent-sky)}
+.src-hl{background:var(--accent-indigo-bg);color:var(--accent-indigo)}
+.time-r{font-size:12.5px;color:var(--text-dim);white-space:nowrap;margin-left:2px}
+.divider{height:1px;background:var(--border-soft);margin:12px 0}
+
+/* 推文 */
+.tweet-body{font-size:15px;line-height:1.65;color:var(--text-primary);margin:10px 0}
+.tweet-body .cash{color:var(--accent-indigo);font-weight:700}
+.tags{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px}
+.tag-coin{font-size:12.5px;font-weight:700;padding:4px 10px;border-radius:6px;background:var(--bg-elev);color:var(--text-secondary);border:1px solid var(--border)}
+.sig{font-size:12.5px;font-weight:700;padding:4px 10px;border-radius:6px;white-space:nowrap}
+.sig-fire{background:var(--up-bg);color:var(--up)}
+.sig-big{background:var(--accent-amber-bg);color:var(--accent-amber)}
+.sig-early{background:var(--accent-violet-bg);color:var(--accent-violet)}
+.card-ft{display:flex;align-items:center;gap:18px;padding-top:11px;border-top:1px solid var(--border-soft);font-size:13px;color:var(--text-dim)}
+.card-ft .ft-i{display:flex;align-items:center;gap:5px}
+.card-ft .ft-i.hot{color:var(--up)}
+
+/* 开单 */
+.trade-row{display:flex;align-items:center;gap:12px;margin:12px 0}
+.trade-coin{font-size:20px;font-weight:800}
+.trade-coin small{font-size:12.5px;color:var(--text-dim);font-weight:500;margin-left:7px}
+.side-badge{font-size:12px;font-weight:800;padding:5px 11px;border-radius:7px}
+.side-long{background:var(--up-bg);color:var(--up);border:1px solid var(--up)}
+.side-short{background:var(--down-bg);color:var(--down);border:1px solid var(--down)}
+.trade-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:9px;margin:10px 0}
+.tg{background:var(--bg-elev);border-radius:9px;padding:9px 11px}
+.tg .k{font-size:12px;color:var(--text-dim)}
+.tg .v{font-size:15px;font-weight:700;margin-top:4px}
+.trade-pnl{display:flex;align-items:center;gap:14px;padding-top:11px;border-top:1px solid var(--border-soft)}
+.trade-pnl .lbl{font-size:13px;color:var(--text-dim)}
+.trade-pnl .val{font-size:19px;font-weight:800}
+.v-up{color:var(--up)} .v-down{color:var(--down)}
+.trade-pnl .roe{font-size:12.5px;font-weight:700;padding:3px 9px;border-radius:6px}
+.trade-pnl .link{margin-left:auto;font-size:13px;color:var(--accent-indigo);cursor:pointer}
+
+/* 右侧详情面板 */
+.detail-col .dc-h{font-size:16px;font-weight:800;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.detail-col .dc-h .live{font-size:11px;color:var(--down);font-weight:700}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:16px}
+.stat{background:var(--bg-card);border:1px solid var(--border);border-radius:10px;padding:11px 12px}
+.stat .k{font-size:12px;color:var(--text-dim)}
+.stat .v{font-size:20px;font-weight:800;margin-top:5px}
+.stat .v small{font-size:12px;color:var(--text-dim);font-weight:500}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:11px;padding:13px 14px;margin-bottom:12px}
+.panel h4{font-size:13.5px;font-weight:800;margin-bottom:10px;display:flex;align-items:center;gap:7px;color:var(--text-secondary)}
+.panel h4 .badge{margin-left:auto;font-size:11px;padding:2px 8px;border-radius:99px;font-weight:700}
+.watch-item{display:flex;align-items:center;gap:9px;padding:7px 0;font-size:13.5px;border-bottom:1px solid var(--border-soft)}
+.watch-item:last-child{border-bottom:none}
+.watch-item .avatar{width:28px;height:28px;font-size:13px}
+.watch-item .n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.watch-item .st{font-size:11px;font-weight:700;color:var(--down);background:var(--down-bg);padding:2px 7px;border-radius:5px}
+.ai-mini{font-size:13px;line-height:1.7;color:var(--text-secondary)}
+.ai-mini b{color:var(--accent-violet)}
+.ai-mini .hl{color:var(--up);font-weight:700}
+.mini-feed-item{display:flex;gap:8px;padding:8px 0;border-bottom:1px solid var(--border-soft);font-size:13px}
+.mini-feed-item:last-child{border:none}
+.mini-feed-item .d{width:6px;height:6px;border-radius:99px;background:var(--accent-indigo);margin-top:6px;flex-shrink:0}
+.mini-feed-item .t{color:var(--text-secondary);line-height:1.5}
+.mini-feed-item .t b{color:var(--text-primary)}
+
+.design-note{max-width:1400px;margin:0 auto 40px;background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:18px 22px;font-size:14px;line-height:1.8;color:var(--text-secondary)}
+.design-note h3{font-size:16px;color:var(--text-primary);margin-bottom:8px}
+.design-note b{color:var(--accent-indigo)}
+.design-note code{background:var(--bg-elev);padding:1px 6px;border-radius:4px;font-size:12px;color:var(--text-primary)}
+</style>
+</head>
+<body>
+
+<div class="spec-strip">
+  <b>BitEdge 监控 · 电脑网页（bitdge.com）</b>
+  <span>v1.0 · 2026-12-22 · 桌面三栏布局 · 与安卓 App 同源数据 · 红涨绿跌</span>
+  <button class="theme-btn" onclick="toggleTheme()">切换主题</button>
+</div>
+
+<div class="app">
+  <!-- 侧边栏 -->
+  <aside class="sidebar">
+    <div class="sb-logo"><div class="logo">B</div><div class="t">Bit<em>Edge</em></div></div>
+    <nav class="sb-nav">
+      <div class="sb-group">
+        <div class="gl">监控中心</div>
+        <div class="nav on"><span class="ni">📡</span>实时动态流<span class="nb">24</span></div>
+        <div class="nav"><span class="ni">🔔</span>告警中心<span class="nb">3</span></div>
+        <div class="nav"><span class="ni">🤖</span>AI 研判</div>
+      </div>
+      <div class="sb-group">
+        <div class="gl">管理</div>
+        <div class="nav"><span class="ni">🐦</span>推特 KOL</div>
+        <div class="nav"><span class="ni">📈</span>合约交易员</div>
+      </div>
+      <div class="sb-group">
+        <div class="gl">系统</div>
+        <div class="nav"><span class="ni">📤</span>转发配置</div>
+        <div class="nav"><span class="ni">⚙</span>设置</div>
+      </div>
+    </nav>
+    <div class="sb-foot">
+      <div class="live"><span class="dot"></span>数据连接正常</div>
+      <div style="margin-top:6px">腾讯云 · 刷新 30s</div>
+      <div>© 2026 bitdge.com</div>
+    </div>
+  </aside>
+
+  <!-- 主区 -->
+  <div class="main">
+    <div class="topbar">
+      <h1>实时动态流</h1>
+      <span class="live"><span class="dot"></span>LIVE</span>
+      <div class="tb-right">
+        <div class="search">🔍 搜索 KOL / 地址 / 币种</div>
+        <span class="ic">🔔<span class="nb">3</span></span>
+        <span class="ic">⚙</span>
+      </div>
+    </div>
+
+    <div class="workspace">
+      <!-- 中间动态流 -->
+      <div class="feed-col">
+        <div class="toolbar">
+          <span class="fchip on">全部 <span class="n">24</span></span>
+          <span class="fchip">推特 <span class="n">11</span></span>
+          <span class="fchip">合约开单 <span class="n">13</span></span>
+          <span class="fchip">🔥 高信号 <span class="n">5</span></span>
+          <div class="right">
+            <span class="tbtn">全部 KOL ▾</span>
+            <span class="tbtn">全部交易员 ▾</span>
+            <span class="tbtn">时间 ↓</span>
+          </div>
+        </div>
+
+        <!-- AI 洞察 -->
+        <div class="ai-banner">
+          <span class="robot">🤖</span>
+          <div class="c">
+            <div class="h">AI 重点洞察 · 近 1 小时</div>
+            <div class="t"><b>@ether_monk</b> 连续 3 次提及 <b>$SOL</b>，为近 7 日最高频；交易员 <b>憨巴小龙</b> 刚以 5x 加仓 BTC 多单 $31K，成本上移仍盈利 +31.1%；叠加 <b>@ali_charts</b> 的 $100K 看多观点，BTC 情绪偏多、SOL 热度上升，<b>建议纳入今日重点观察</b>。</div>
+          </div>
+          <span class="cta">查看分析报告 →</span>
+        </div>
+
+        <div class="feed">
+          <!-- 开单卡 -->
+          <div class="card">
+            <div class="card-hd">
+              <div class="avatar av-indigo">憨</div>
+              <div class="who"><div class="n">憨巴小龙 <span class="vf">✓</span></div><div class="sub mono">0x8e09…70c9 · Hyperliquid 交易员</div></div>
+              <span class="src-tag src-hl">合约开单</span><span class="time-r">2 分钟前</span>
+            </div>
+            <div class="trade-row"><span class="trade-coin">BTC <small>PERP</small></span><span class="side-badge side-long">开多 · 加仓</span></div>
+            <div class="trade-grid">
+              <div class="tg"><div class="k">开仓价</div><div class="v mono">$97,367</div></div>
+              <div class="tg"><div class="k">标记价</div><div class="v mono">$103,420</div></div>
+              <div class="tg"><div class="k">强平价</div><div class="v mono" style="color:var(--accent-amber)">$78,400</div></div>
+              <div class="tg"><div class="k">仓位</div><div class="v mono">$124.0K</div></div>
+              <div class="tg"><div class="k">杠杆</div><div class="v mono">5x</div></div>
+            </div>
+            <div class="trade-pnl">
+              <span class="lbl">未实现盈亏</span><span class="val v-up mono">+$7,712</span>
+              <span class="roe" style="background:var(--up-bg);color:var(--up)">ROE +31.1%</span>
+              <span class="link">查看详情 ↗</span>
+            </div>
+          </div>
+
+          <!-- 推文卡 -->
+          <div class="card">
+            <div class="card-hd">
+              <div class="avatar av-sky">M</div>
+              <div class="who"><div class="n">Ether Monk <span class="vf">✓</span></div><div class="sub">@ether_monk · 12.4K 粉丝 · 推特 KOL</div></div>
+              <span class="src-tag src-tw">推特</span><span class="time-r">8 分钟前</span>
+            </div>
+            <div class="tweet-body">SOL ecosystem is heating up again. Watching <span class="cash">$SOL</span> and <span class="cash">$JUP</span> closely into the week — accumulation zones forming. Not financial advice.</div>
+            <div class="tags">
+              <span class="tag-coin">$SOL</span><span class="tag-coin">$JUP</span>
+              <span class="sig sig-fire">🔥 1h 内 3 次提及</span>
+              <span class="sig sig-big">💰 历史高相关</span>
+            </div>
+            <div class="card-ft"><span class="ft-i hot">🔥 热度 高</span><span class="ft-i">💬 128</span><span class="ft-i">🔁 342</span><span class="ft-i">❤️ 1.2K</span><span class="ft-i" style="margin-left:auto">原文链接 ↗</span></div>
+          </div>
+
+          <!-- 开单卡2 -->
+          <div class="card">
+            <div class="card-hd">
+              <div class="avatar av-amber">0x</div>
+              <div class="who"><div class="n">链上猎手</div><div class="sub mono">0x4b21…9a3f · Hyperliquid 交易员</div></div>
+              <span class="src-tag src-hl">合约开单</span><span class="time-r">21 分钟前</span>
+            </div>
+            <div class="trade-row"><span class="trade-coin">ETH <small>PERP</small></span><span class="side-badge side-short">开空 · 新仓</span></div>
+            <div class="trade-grid">
+              <div class="tg"><div class="k">开仓价</div><div class="v mono">$3,865</div></div>
+              <div class="tg"><div class="k">标记价</div><div class="v mono">$4,620</div></div>
+              <div class="tg"><div class="k">强平价</div><div class="v mono" style="color:var(--accent-amber)">$4,820</div></div>
+              <div class="tg"><div class="k">仓位</div><div class="v mono">$68.2K</div></div>
+              <div class="tg"><div class="k">杠杆</div><div class="v mono">4x</div></div>
+            </div>
+            <div class="trade-pnl">
+              <span class="lbl">未实现盈亏</span><span class="val v-down mono">-$13,320</span>
+              <span class="roe" style="background:var(--down-bg);color:var(--down)">ROE -78.1%</span>
+              <span class="link">查看详情 ↗</span>
+            </div>
+          </div>
+
+          <!-- 推文卡2 -->
+          <div class="card">
+            <div class="card-hd">
+              <div class="avatar av-violet">A</div>
+              <div class="who"><div class="n">Ali Martinez <span class="vf">✓</span></div><div class="sub">@ali_charts · 92K 粉丝 · 推特 KOL</div></div>
+              <span class="src-tag src-tw">推特</span><span class="time-r">1 小时前</span>
+            </div>
+            <div class="tweet-body"><span class="cash">$BTC</span> — $100K is the level to watch. Over 2.1M wallets now in profit at current prices. Watch for a retest of the breakout zone.</div>
+            <div class="tags">
+              <span class="tag-coin">$BTC</span>
+              <span class="sig sig-early">⏳ 关键位分析</span>
+            </div>
+            <div class="card-ft"><span class="ft-i">💬 512</span><span class="ft-i">🔁 1.1K</span><span class="ft-i">❤️ 3.8K</span><span class="ft-i" style="margin-left:auto">原文链接 ↗</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右侧详情 -->
+      <aside class="detail-col">
+        <div class="dc-h">📊 监控概览 <span class="live">实时</span></div>
+        <div class="stat-grid">
+          <div class="stat"><div class="k">监控 KOL</div><div class="v">3 <small>位</small></div></div>
+          <div class="stat"><div class="k">监控交易员</div><div class="v">2 <small>位</small></div></div>
+          <div class="stat"><div class="k">今日动态</div><div class="v">24 <small>条</small></div></div>
+          <div class="stat"><div class="k">未读告警</div><div class="v" style="color:var(--up)">3 <small>条</small></div></div>
+        </div>
+
+        <div class="panel">
+          <h4>👀 正在监控 <span class="badge" style="background:var(--down-bg);color:var(--down)">5 个</span></h4>
+          <div class="watch-item"><div class="avatar av-sky">M</div><span class="n">@ether_monk</span><span class="st">监控中</span></div>
+          <div class="watch-item"><div class="avatar av-amber">猫</div><span class="n">@397397 镭射猫</span><span class="st">监控中</span></div>
+          <div class="watch-item"><div class="avatar av-indigo">憨</div><span class="n">憨巴小龙 0x8e09…</span><span class="st">监控中</span></div>
+          <div class="watch-item"><div class="avatar av-amber">0x</div><span class="n">链上猎手 0x4b21…</span><span class="st">监控中</span></div>
+          <div class="watch-item"><div class="avatar av-violet">A</div><span class="n">@ali_charts · 已暂停</span><span class="st" style="background:var(--bg-elev);color:var(--text-dim)">已暂停</span></div>
+        </div>
+
+        <div class="panel">
+          <h4>🤖 AI 研判摘要</h4>
+          <div class="ai-mini">
+            <b>BTC 多空共振：</b>交易员 <b>憨巴小龙</b> 连续 3 次加仓多单，与 KOL <b>@ali_charts</b> 的 $100K 看多观点一致，情绪偏多。<br><br>
+            <b>SOL 热度上升：</b><span class="hl">@ether_monk</span> 1h 内 3 次提及，接近其历史喊单信号阈值。<br><br>
+            <b>风险提示：</b>链上猎手 ETH 空单距强平价仅 4.3%，留意被动平仓引发波动。
+          </div>
+        </div>
+
+        <div class="panel">
+          <h4>⚡ 最新告警</h4>
+          <div class="mini-feed-item"><span class="d" style="background:var(--up)"></span><span class="t"><b>大额加仓</b> 憨巴小龙 BTC 多 $124K · 2 分钟前</span></div>
+          <div class="mini-feed-item"><span class="d" style="background:var(--accent-sky)"></span><span class="t"><b>连续提及</b> ether_monk → $SOL · 8 分钟前</span></div>
+          <div class="mini-feed-item"><span class="d" style="background:var(--accent-amber)"></span><span class="t"><b>清算风险</b> 链上猎手 ETH 空距 4.3% · 21 分钟前</span></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+</div>
+
+<div class="design-note">
+  <h3>设计说明（给实现 BOT / 豆包）</h3>
+  <b>定位</b>：本页 = BitEdge 电脑端网页（bitdge.com），部署在腾讯云。<b>与安卓 App 同源数据、不同布局</b>：App 用 5 屏手机流程，网页用桌面三栏（侧边栏 + 中间动态流 + 右侧监控概览/AI/告警）。<br>
+  <b>三栏结构</b>：左=侧边栏（实时动态流默认/告警/AI研判 + 推特KOL/合约交易员管理 + 转发配置/设置）；中=动态流（类型筛选 + KOL/交易员下拉 + AI 洞察横幅 + 推文/开单卡片流）；右=监控概览（4 统计卡 + 正在监控 + AI 研判摘要 + 最新告警）。<br>
+  <b>卡片字段</b>：与 App 一致——推文含 handle/粉丝/正文($代币高亮)/代币标签/信号徽章/互动数/原文；开单含地址/币种/方向/开仓价/标记价/强平价/仓位/杠杆/盈亏/ROE/详情链接。网页更强调用网格铺开 5 项关键数据。<br>
+  <b>配色口径</b>：红涨绿跌（开多/盈利红 <code>--up</code>、开空/亏损绿 <code>--down</code>）；来源 tag 中性（推特天蓝/合约靛蓝），强平价用琥珀警示，信号色仅语义强调。全 token 化，明暗双主题。<br>
+  <b>后端分工</b>：监控程序（抓推特 + Hyperliquid 开单）+ 转发程序（推 App/网页）在腾讯云；前端只消费 <code>/api/feed</code> <code>/api/alerts</code> <code>/api/watchlist</code>。口径类决策归用户。<br>
+  <b>数据自洽红线（示意数值已校准）</b>：ROE = 未实现盈亏 / 保证金；开仓价 = 加权均价（Hyperliquid entryPx）；uPnL 与开仓价→标记价涨幅一致；强平价按杠杆反推。BTC 多单：均价 $97,367 / 标记 $103,420 / 5x / 保证金 $24,810 / uPnL +$7,712 / ROE +31.1% / 强平 $78,400；ETH 空单：开仓 $3,865 / 标记 $4,620 / 4x / 保证金 $17,050 / uPnL −$13,320 / ROE −78.1% / 强平 $4,820（距 4.3%）。“已暂停”KOL 仍列在监控对象内但标灰，不计入“监控中”。<br>
+  <b>分工边界</b>：我只出设计稿+规格；网页前端、安卓 APK、腾讯云监控/转发程序由其他 BOT 实现。
+</div>
+
+<script>
+function toggleTheme(){
+  var h=document.documentElement;
+  h.setAttribute('data-theme', h.getAttribute('data-theme')==='dark'?'light':'dark');
+}
+</script>
+</body>
+</html>
