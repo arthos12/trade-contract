@@ -363,10 +363,19 @@ public class MainActivity extends Activity {
 
         String name = it.optString("name", "");
         String seed = isKol ? it.optString("screen_name", name) : name;
-        TextView av = w.tv(seed.isEmpty() ? "?" : seed.substring(0, 1), 15, t.c(R.color.white), Typeface.BOLD);
-        av.setGravity(Gravity.CENTER);
-        av.setBackground(t.avatarBg(seed));
-        row.addView(av, (int) t.dp(38), (int) t.dp(38));
+        String avUrl = it.optString("avatar", "");
+        if (!avUrl.isEmpty()) {
+            android.widget.ImageView avi = new android.widget.ImageView(this);
+            avi.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+            avi.setBackground(t.avatarBg(seed));
+            row.addView(avi, (int) t.dp(38), (int) t.dp(38));
+            Img.load(avi, avUrl);
+        } else {
+            TextView av = w.tv(seed.isEmpty() ? "?" : seed.substring(0, 1), 15, t.c(R.color.white), Typeface.BOLD);
+            av.setGravity(Gravity.CENTER);
+            av.setBackground(t.avatarBg(seed));
+            row.addView(av, (int) t.dp(38), (int) t.dp(38));
+        }
 
         LinearLayout info = new LinearLayout(this);
         info.setOrientation(LinearLayout.VERTICAL);

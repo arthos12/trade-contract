@@ -89,7 +89,18 @@ public class Cards {
         // 头部：头像 + 名字/handle + 来源 tag + 时间
         LinearLayout hd = h();
         String name = c.optString("name", c.optString("kol", ""));
-        hd.addView(avatar(c.optString("screen_name", name), 36, 15));
+        String avUrl = c.optString("avatar", "");
+        if (!avUrl.isEmpty()) {
+            android.widget.ImageView av = new android.widget.ImageView(ctx);
+            LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams((int) t.dp(36), (int) t.dp(36));
+            av.setLayoutParams(alp);
+            av.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+            av.setBackground(t.avatarBg(c.optString("screen_name", name)));
+            Img.load(av, avUrl);
+            hd.addView(av);
+        } else {
+            hd.addView(avatar(c.optString("screen_name", name), 36, 15));
+        }
         LinearLayout who = new LinearLayout(ctx);
         who.setOrientation(LinearLayout.VERTICAL);
         who.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
