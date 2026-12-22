@@ -165,6 +165,14 @@ a{color:inherit;text-decoration:none}
 .mini-feed-item .d{width:6px;height:6px;border-radius:99px;background:var(--accent-indigo);margin-top:6px;flex-shrink:0}
 .mini-feed-item .t{color:var(--text-secondary);line-height:1.5}
 .mini-feed-item .t b{color:var(--text-primary)}
+.sig-tag{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:800;padding:2px 9px;border-radius:99px;border:1px solid var(--border);white-space:nowrap}
+.sig-ev{font-size:12.5px;color:var(--text-secondary);line-height:1.55;padding-left:2px}
+.sig-ev::before{content:"· ";color:var(--text-dim)}
+.sig-why{font-size:12.5px;color:var(--text-translate);background:var(--bg-elev);border-left:3px solid var(--accent-indigo);border-radius:0 8px 8px 0;padding:6px 9px;margin-top:6px;line-height:1.55}
+.sig-why::before{content:"怎么看 · ";font-weight:700}
+.sig-act{font-size:12px;font-weight:700;color:var(--accent-indigo);cursor:pointer;white-space:nowrap}
+.sig-summary{font-size:12.5px;color:var(--text-secondary);padding:2px 2px 10px}
+.sig-rules{font-size:11.5px;color:var(--text-dim);line-height:1.7;border-top:1px dashed var(--border);margin-top:12px;padding-top:10px}
 
 .empty{padding:40px;text-align:center;color:var(--text-dim);font-size:14px}
 .errbar{display:none;margin:0 22px 12px;padding:10px 14px;border-radius:9px;background:var(--up-bg);color:var(--up);font-size:13px;font-weight:600}
@@ -274,7 +282,7 @@ a{color:inherit;text-decoration:none}
         <button class="nav on" data-view="feed"><span class="ni">📡</span>实时动态流<span class="nb" id="nb-feed">0</span></button>
         <button class="nav" data-view="panel"><span class="ni">📊</span>合约面板</button>
         <button class="nav" data-view="calendar"><span class="ni">📅</span>金融日历</button>
-        <button class="nav" data-view="alerts"><span class="ni">🔔</span>告警中心<span class="nb" id="nb-alerts" style="display:none">0</span></button>
+        <button class="nav" data-view="alerts"><span class="ni">✨</span>信号<span class="nb" id="nb-alerts" style="display:none">0</span></button>
       </div>
       <div class="sb-group">
         <div class="gl">管理</div>
@@ -325,14 +333,19 @@ a{color:inherit;text-decoration:none}
           <div class="feed" id="feed"></div>
         </div>
 
-        <!-- 告警视图 -->
+        <!-- 信号视图（告警按「类型+币种」1h 合并去重，仅三类；App 同口径，UI 名固定「信号」） -->
         <div id="view-alerts" style="display:none">
           <div class="toolbar">
             <span class="fchip on" data-af="all">全部</span>
             <span class="fchip" data-af="unread">未读 <span class="n" id="c-unread">0</span></span>
+            <span class="fchip" data-af="consensus">共识提及</span>
+            <span class="fchip" data-af="big">大额开仓</span>
+            <span class="fchip" data-af="risk">风险预警</span>
             <span class="tbtn" id="read-all" style="margin-left:auto">全部已读</span>
           </div>
+          <div class="sig-summary" id="sig-summary">信号加载中…</div>
           <div class="feed" id="alerts"></div>
+          <div class="sig-rules">触发规则：<b>共识提及</b> = 同一币种 1 小时内被 ≥ 2 位监控 KOL 提及（或同一 KOL 连续 ≥ 3 次提及）· <b>大额开仓</b> = 新开 / 加仓名义 ≥ $100K（或 ≥ 其权益 10%）· <b>风险预警</b> = 监控持仓距强平价 &lt; 10% 或单仓 ROE &lt; -50%<br>信号 = 告警事件按「类型 + 币种」近 1 小时合并去重；平仓盈亏不进入信号，原始流水见动态流。</div>
         </div>
 
         <!-- 监控对象视图 -->
@@ -381,14 +394,14 @@ a{color:inherit;text-decoration:none}
             <div class="stat"><div class="k">监控 KOL</div><div class="v" id="s-kols">0 <small>位</small></div></div>
             <div class="stat"><div class="k">监控交易员</div><div class="v" id="s-traders">0 <small>位</small></div></div>
             <div class="stat"><div class="k">今日动态</div><div class="v" id="s-today">0 <small>条</small></div></div>
-            <div class="stat"><div class="k">未读告警</div><div class="v" style="color:var(--up)" id="s-unread">0 <small>条</small></div></div>
+            <div class="stat"><div class="k">未读信号</div><div class="v" style="color:var(--up)" id="s-unread">0 <small>条</small></div></div>
           </div>
           <div class="panel">
             <h4>🤖 AI 研判摘要</h4>
             <div class="ai-mini" id="ai-mini">加载中…</div>
           </div>
           <div class="panel">
-            <h4>⚡ 最新告警</h4>
+            <h4>⚡ 最新信号</h4>
             <div id="mini-alerts"></div>
           </div>
         </div>
@@ -410,7 +423,7 @@ a{color:inherit;text-decoration:none}
 /* ================= 配置 ================= */
 var API_BASE = '';   // 网页端固定同源消费 /api（不提供设置页，不允许替换 API 地址）
 var POLL_MS = 30000;
-var state = { feed: [], counts: {}, filter: 'all', alerts: [], unread: 0, sinceId: 0 };
+var state = { feed: [], counts: {}, filter: 'all', alerts: [], signals: [], sigCounts: {}, unread: 0, sinceId: 0 };
 
 function apiUrl(path){ return API_BASE ? API_BASE + path : path; }
 
@@ -482,7 +495,7 @@ $('theme-btn').onclick = function(){
 };
 
 /* ================= 视图切换 ================= */
-var TITLES = { feed: '实时动态流', alerts: '告警中心', kols: '推特 KOL', traders: '合约交易员', panel: '合约面板', calendar: '金融日历' };
+var TITLES = { feed: '实时动态流', alerts: '信号', kols: '推特 KOL', traders: '合约交易员', panel: '合约面板', calendar: '金融日历' };
 function showView(v){
   ['feed','alerts','kols','traders','panel','calendar'].forEach(function(x){
     $('view-' + x).style.display = (x === v) ? '' : 'none';
@@ -576,6 +589,47 @@ function alertCard(a){
   '</div>';
 }
 
+/* ---- 信号（/api/signals 聚合；旧服务端回退 /api/alerts 本地映射） ---- */
+var SIG_META = {
+  consensus: { icon: '🐦', name: '共识提及', color: 'var(--accent-sky)' },
+  big:       { icon: '📈', name: '大额开仓', color: 'var(--up)' },
+  risk:      { icon: '⚠️', name: '风险预警', color: 'var(--accent-amber)' }
+};
+var ALERT_TO_SIG = { repeat_mention: 'consensus', big_open: 'big', liquidation: 'risk' };
+function alertToSig(a){
+  var t = ALERT_TO_SIG[a.category];
+  if (!t) return null;
+  var meta = SIG_META[t];
+  return { id: a.id, type: t, kind: meta.name, priority: t === 'risk' ? '需留意' : '高优先',
+    title: a.title || '', coin: '', trader: a.trader || '', kol: a.kol || '',
+    evidence: a.body ? [a.body] : [], why: '', time: a.time || '', ts: a.ts || 0,
+    unread: a.unread || 0, count: 1,
+    actions: t === 'consensus' ? [{ label: '看动态', tab: 'feed' }]
+                               : [{ label: '看持仓', tab: 'monitor', trader: a.trader || '' }] };
+}
+function signalCard(s){
+  var meta = SIG_META[s.type] || { icon: '✨', name: s.kind || '信号', color: 'var(--accent-indigo)' };
+  var ev = (s.evidence || []).map(function(e){ return '<div class="sig-ev">' + esc(e) + '</div>'; }).join('');
+  var acts = (s.actions || []).map(function(a){
+    if (!a || !a.tab) return '';
+    return '<span class="sig-act" data-tab="' + esc(a.tab) + '" data-trader="' + esc(a.trader || '') + '">' + esc(a.label || '') + ' ›</span>';
+  }).join('');
+  return '<div class="alert-item" style="display:block;background:var(--bg-card);border:1px solid var(--border);border-radius:13px;padding:11px 12px;margin-bottom:9px">' +
+    '<div style="display:flex;align-items:center;gap:7px">' +
+      '<span class="sig-tag" style="color:' + meta.color + ';border-color:' + meta.color + '55">' + meta.icon + ' ' + meta.name + '</span>' +
+      '<span style="font-size:11px;color:var(--text-dim)">' + esc(s.priority || '') + '</span>' +
+      (s.count > 1 ? '<span style="font-size:11px;color:var(--text-dim)">近 1 小时合并 ×' + s.count + '</span>' : '') +
+      (s.unread ? '<span class="unread-dot" style="width:7px;height:7px;border-radius:99px;background:var(--up);margin-left:auto;flex:none"></span>' : '') +
+    '</div>' +
+    '<div style="font-size:14px;font-weight:700;line-height:1.45;margin-top:7px">' + esc(s.title || '') + '</div>' +
+    (ev ? '<div style="margin-top:6px">' + ev + '</div>' : '') +
+    (s.why ? '<div class="sig-why">' + esc(s.why) + '</div>' : '') +
+    '<div style="display:flex;align-items:center;gap:10px;margin-top:8px">' +
+      '<span style="font-size:11.5px;color:var(--text-dim)" title="北京时间">' + fmtCN(s.ts) + '</span>' +
+      (acts ? '<span style="margin-left:auto;display:flex;gap:10px">' + acts + '</span>' : '') +
+    '</div></div>';
+}
+
 /* ================= 渲染 ================= */
 function cardHtml(c){
   if (c.card === 'tweet') return tweetCard(c);
@@ -604,9 +658,16 @@ function renderFeed(){
 function renderAlerts(){
   var f = document.querySelector('[data-af].on');
   var mode = f ? f.getAttribute('data-af') : 'all';
-  var list = state.alerts.filter(function(a){ return mode === 'unread' ? a.unread : true; });
-  $('alerts').innerHTML = list.map(alertCard).join('') || '<div class="empty">暂无告警</div>';
+  var list = (state.signals || []).filter(function(s){
+    if (mode === 'unread') return s.unread;
+    if (mode === 'consensus' || mode === 'big' || mode === 'risk') return s.type === mode;
+    return true;
+  });
+  $('alerts').innerHTML = list.map(signalCard).join('') || '<div class="empty">暂无信号</div>';
   $('c-unread').textContent = state.unread;
+  var sc = state.sigCounts || {};
+  $('sig-summary').textContent = (sc.total || 0) + ' 条信号 · ' + (sc.high || 0) + ' 条高优先 · '
+    + (sc.unread != null ? sc.unread : state.unread) + ' 条未读 — 已合并去重，只留需要处理的';
 }
 function renderStats(w){
   $('s-kols').innerHTML = (w ? w.n_enabled_kols : 0) + ' <small>位</small>';
@@ -655,12 +716,14 @@ function renderAi(ai){
   $('ai-mini').innerHTML = html || '近 1 小时无显著信号，继续观察。';
 }
 function renderMiniAlerts(){
-  var top = state.alerts.slice(0, 3);
+  var src = (state.signals && state.signals.length) ? state.signals : (state.alerts || []);
+  var top = src.slice(0, 3);
   $('mini-alerts').innerHTML = top.map(function(a){
-    var color = a.level === 'red' ? 'var(--up)' : a.level === 'amber' ? 'var(--accent-amber)' : 'var(--accent-sky)';
+    var color = a.type && SIG_META[a.type] ? SIG_META[a.type].color
+      : a.level === 'red' ? 'var(--up)' : a.level === 'amber' ? 'var(--accent-amber)' : 'var(--accent-sky)';
     return '<div class="mini-feed-item"><span class="d" style="background:' + color + '"></span>' +
       '<span class="t"><b>' + esc(a.title) + '</b> · ' + fmtCN(a.ts) + '</span></div>';
-  }).join('') || '<div class="mini-feed-item"><span class="t">暂无告警</span></div>';
+  }).join('') || '<div class="mini-feed-item"><span class="t">暂无信号</span></div>';
 }
 function renderWatchlistDetail(){
   var w = state.watchlist;
@@ -750,8 +813,22 @@ async function refresh(){
   try {
     var d = await fetchJson('/api/feed?type=all&limit=100');
     state.feed = d.cards; state.counts = d.counts;
-    var a = await fetchJson('/api/alerts?limit=50');
-    state.alerts = a.alerts; state.unread = a.unread;
+    var sig = null;
+    try { sig = await fetchJson('/api/signals?limit=50'); } catch (e) {}
+    if (sig && sig.signals){
+      state.signals = sig.signals;
+      state.alerts = state.alerts || [];
+      state.sigCounts = sig.counts || {};
+      state.unread = state.sigCounts.unread != null ? state.sigCounts.unread
+        : sig.signals.filter(function(s){ return s.unread; }).length;
+    } else {
+      // 旧服务端回退：原始告警本地映射为三类信号
+      var a = await fetchJson('/api/alerts?limit=50');
+      state.alerts = a.alerts; state.unread = a.unread;
+      state.signals = (a.alerts || []).map(alertToSig).filter(Boolean);
+      state.sigCounts = { total: state.signals.length,
+        high: state.signals.filter(function(s){ return s.priority === '高优先'; }).length, unread: state.unread };
+    }
     var w = await fetchJson('/api/watchlist');
     state.watchlist = w;
     var ai = await fetchJson('/api/ai-insight');
@@ -774,6 +851,8 @@ $('read-all').onclick = async function(){
     await fetch(apiUrl('/api/alerts/read'), { method: 'POST', headers: {'Content-Type':'application/json'}, body: '{}' });
     state.unread = 0;
     state.alerts.forEach(function(a){ a.unread = 0; });
+    (state.signals || []).forEach(function(s){ s.unread = 0; });
+    if (state.sigCounts) state.sigCounts.unread = 0;
     renderAlerts(); renderStats(state.watchlist); renderMiniAlerts();
   } catch (e) {}
 };
@@ -793,6 +872,14 @@ document.querySelectorAll('[data-af]').forEach(function(ch){
     ch.classList.add('on');
     renderAlerts();
   };
+});
+/* 信号卡动作：看动态 → 动态流；看持仓 → 合约面板（带交易员则预选） */
+$('alerts').addEventListener('click', function(e){
+  var el = e.target.closest ? e.target.closest('.sig-act') : null;
+  if (!el) return;
+  var tab = el.getAttribute('data-tab'), tr = el.getAttribute('data-trader');
+  if (tab === 'feed') showView('feed');
+  else if (tab === 'monitor'){ if (tr) perpState.trader = tr; showView('panel'); }
 });
 
 /* ================= WebSocket 实时 ================= */
@@ -822,6 +909,8 @@ function connectWs(){
             state.alerts.unshift(c);
             if (state.alerts.length > 100) state.alerts.length = 100;
             state.unread++;
+            var ps = alertToSig(c);
+            if (ps){ state.signals.unshift(ps); if (state.signals.length > 100) state.signals.length = 100; }
           }
           renderFeed(); renderStats(state.watchlist); renderMiniAlerts();
         }
