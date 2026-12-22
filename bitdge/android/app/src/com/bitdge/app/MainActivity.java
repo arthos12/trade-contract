@@ -58,6 +58,7 @@ public class MainActivity extends Activity {
     private JSONObject perpData = null;
     private String perpFor = "";
     private boolean perpLoading = false;
+    private boolean perpFailed = false;
     private final java.util.Map<String, JSONObject> perpCache = new java.util.HashMap<>();
 
     @Override
@@ -242,6 +243,15 @@ public class MainActivity extends Activity {
                 if (tr == null) continue;
                 final String tn = tr.optString("name", "");
                 JSONArray ps = tr.optJSONArray("positions");
+                if (ps != null && ps.length() > 0) {
+                    TextView snap = w.tv("\uD83D\uDCC5 \u6301\u4ed3\u5feb\u7167 " +
+                            Theme.fmtTime(tr.optLong("last_scan", 0)) + " \u00b7 " + tn,
+                            11.5f, t.c(R.color.text_dim), Typeface.BOLD);
+                    LinearLayout.LayoutParams snapLp = new LinearLayout.LayoutParams(-1, -2);
+                    snapLp.setMargins(0, (int) t.dp(4), 0, (int) t.dp(6));
+                    snap.setLayoutParams(snapLp);
+                    body.addView(snap);
+                }
                 for (int j = 0; ps != null && j < ps.length(); j++) {
                     JSONObject p = ps.optJSONObject(j);
                     if (p == null) continue;
@@ -264,6 +274,13 @@ public class MainActivity extends Activity {
                 shown++;
             }
         }
+        TextView footNote = w.tv("\u65f6\u95f4\u5747\u4e3a\u5317\u4eac\u65f6\u95f4 UTC+8\uff1b\u63a8\u6587\u4e3a\u539f\u6587\u53d1\u5e03\u65f6\u95f4\uff0c\u5f00\u5355 / \u6210\u4ea4\u53d6 Hyperliquid \u65f6\u95f4",
+                11, t.c(R.color.text_dim), Typeface.NORMAL);
+        footNote.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams fnLp = new LinearLayout.LayoutParams(-1, -2);
+        fnLp.setMargins(0, (int) t.dp(10), 0, 0);
+        footNote.setLayoutParams(fnLp);
+        body.addView(footNote);
         if (shown == 0) {
             String msg;
             if (!lastFetchOk) msg = "连接 " + api.getBase() + " 失败，请检查网络或 API 地址";
@@ -395,8 +412,11 @@ public class MainActivity extends Activity {
                 n.setSingleLine(true);
                 n.setEllipsize(android.text.TextUtils.TruncateAt.END);
                 tp.addView(n);
-                tp.addView(w.tv(Theme.shortAddr(x.optString("address", "")) + " · "
-                        + x.optInt("n_positions", 0) + " 仓", 11.5f, t.c(R.color.text_dim), Typeface.NORMAL));
+                TextView psub = w.tv(Theme.shortAddr(x.optString("address", "")) + " · "
+                        + x.optInt("n_positions", 0) + " 仓", 11.5f, t.c(R.color.text_dim), Typeface.NORMAL);
+                psub.setSingleLine(true);
+                psub.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                tp.addView(psub);
                 tp.setOnClickListener(v -> {
                     if (!tn.equals(monitorTrader)) { monitorTrader = tn; monitorSeg = "pos"; }
                     showTab(1);
@@ -458,9 +478,34 @@ public class MainActivity extends Activity {
             boolean ready = perpData != null && tname.equals(perpFor);
             JSONArray fills = ready ? perpData.optJSONArray("fills") : null;
             if (fills == null || fills.length() == 0) {
-                body.addView(emptyText(ready ? "暂无成交" : "正在加载交易明细…"));
+                if (perpFailed) {
+                    TextView err = emptyText("交易明细加载失败，点击重试");
+                    err.setOnClickListener(v -> { perpCache.remove(tname); ensurePerp(tname); showTab(1); });
+                    body.addView(err);
+                } else {
+                    body.addView(emptyText(ready ? "暂无成交" : "正在加载交易明细…"));
+                }
             } else {
-                for (int i = 0; i < fills.length(); i++) body.addView(fillRow(fills.optJSONObject(i)));
+                // ⚡ 高频：同一币种 1 小时内 ≥ 3 笔
+                java.util.Set<String> hotSyms = new java.util.HashSet<>();
+                long[] tsArr = new long[fills.length()];
+                String[] symArr = new String[fills.length()];
+                for (int i = 0; i < fills.length(); i++) {
+                    JSONObject ff = fills.optJSONObject(i);
+                    tsArr[i] = ff != null ? (long) ff.optDouble("time", 0) : 0;
+                    symArr[i] = ff != null ? ff.optString("symbol", "") : "";
+                }
+                for (int i = 0; i < fills.length(); i++) {
+                    if (symArr[i].isEmpty()) continue;
+                    int cnt = 0;
+                    for (int j = 0; j < fills.length(); j++) {
+                        if (symArr[i].equals(symArr[j]) && Math.abs(tsArr[j] - tsArr[i]) <= 3600000L) cnt++;
+                    }
+                    if (cnt >= 3) hotSyms.add(symArr[i]);
+                }
+                String addrShort = Theme.shortAddr(trader.optString("address", ""));
+                for (int i = 0; i < fills.length(); i++)
+                    body.addView(fillRow(fills.optJSONObject(i), addrShort, hotSyms));
             }
         }
 
@@ -478,10 +523,11 @@ public class MainActivity extends Activity {
     private void ensurePerp(String name) {
         if (name == null || name.isEmpty()) return;
         JSONObject cached = perpCache.get(name);
-        if (cached != null) { perpData = cached; perpFor = name; perpLoading = false; return; }
+        if (cached != null) { perpData = cached; perpFor = name; perpLoading = false; perpFailed = false; return; }
         if (perpLoading && name.equals(perpFor)) return;
         perpFor = name;
         perpLoading = true;
+        perpFailed = false;
         new Thread(() -> {
             JSONObject pd = api.perp(name);
             runOnUiThread(() -> {
@@ -489,8 +535,11 @@ public class MainActivity extends Activity {
                 if (pd != null && name.equals(perpFor)) {
                     perpData = pd;
                     perpCache.put(name, pd);
-                    if (curTab == 1 && "fills".equals(monitorSeg)) showTab(1);
+                    perpFailed = false;
+                } else if (name.equals(perpFor)) {
+                    perpFailed = true;   // 加载失败：界面显示重试，不再永远"正在加载"
                 }
+                if (curTab == 1 && "fills".equals(monitorSeg)) showTab(1);
             });
         }).start();
     }
@@ -528,7 +577,7 @@ public class MainActivity extends Activity {
         return v;
     }
 
-    private View fillRow(JSONObject f) {
+    private View fillRow(JSONObject f, String addrShort, java.util.Set<String> hotSyms) {
         if (f == null) return new View(this);
         LinearLayout row = w.h();
         row.setBackground(t.roundedStroke(t.c(R.color.bg_card), t.c(R.color.border), 11f, 1f));
@@ -557,6 +606,20 @@ public class MainActivity extends Activity {
         c.setLayoutParams(clp);
         LinearLayout tl = w.h();
         tl.addView(w.tv(sym, 13.5f, t.c(R.color.text_primary), Typeface.BOLD));
+        if (f.optDouble("notional", 0) > 100000) {
+            TextView big = w.tv("\uD83D\uDD25", 11, t.c(R.color.up), Typeface.BOLD);
+            LinearLayout.LayoutParams bigLp = new LinearLayout.LayoutParams(-2, -2);
+            bigLp.setMargins((int) t.dp(5), 0, 0, 0);
+            big.setLayoutParams(bigLp);
+            tl.addView(big);
+        }
+        if (hotSyms != null && hotSyms.contains(sym)) {
+            TextView hot = w.tv("\u26A1", 11, t.c(R.color.amber), Typeface.BOLD);
+            LinearLayout.LayoutParams hotLp = new LinearLayout.LayoutParams(-2, -2);
+            hotLp.setMargins((int) t.dp(3), 0, 0, 0);
+            hot.setLayoutParams(hotLp);
+            tl.addView(hot);
+        }
         TextView badge = w.tv((isLong ? "多 " : "空 ") + act, 11,
                 isLong ? t.c(R.color.up) : t.c(R.color.down), Typeface.BOLD);
         badge.setBackground(t.roundedStroke(isLong ? t.c(R.color.up_bg) : t.c(R.color.down_bg),
@@ -573,6 +636,7 @@ public class MainActivity extends Activity {
         String sub = Theme.fmtTime((long) (f.optDouble("time", 0) / 1000)) + " · $"
                 + Theme.fmtPrice(f.optDouble("px", 0)) + " × " + String.format("%.4g", f.optDouble("sz", 0))
                 + " · 已实现 " + realized;
+        if (addrShort != null && !addrShort.isEmpty()) sub += " \u00b7 " + addrShort;
         c.addView(w.tv(sub, 11.5f, t.c(R.color.text_dim), Typeface.NORMAL));
         row.addView(c);
 

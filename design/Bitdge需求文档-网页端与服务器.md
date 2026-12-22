@@ -1,6 +1,6 @@
 # Bitdge 需求文档 · 电脑网页端与服务器端
 
-> 版本：v1.11 · 2026-12-23（v1.11：同步 App 端「监控 / 告警」重设计，服务端接口不变）
+> 版本：v1.12 · 2026-12-23（v1.12：App 端 UI 名统一用「信号」，服务端与接口不变）
 > 产品：Bitdge（域名 bitdge.com，品牌拼写固定为 **Bitdge**，不是 BitEdge）
 > 范围：**电脑网页端（bitdge.com）+ 腾讯云服务端**（采集 / 存储 / 接口 / 转发推送）。安卓 App 见 `Bitdge需求文档-APP端.md`；总索引见 `Bitdge需求文档.md`。
 > 分工：AI 只负责 UI 设计 + 需求/规格维护；网页前端、腾讯云监控与转发程序由实现 BOT 完成。
@@ -107,7 +107,7 @@ Bitdge = 监控**指定推特 KOL 发言** + **Hyperliquid 交易员开单**，�
 - `repeat_mention`：同一 KOL 1h 内对同一币种提及 ≥ 3 次；
 - `close_pnl`：平仓（盈利 📈 / 亏损 📉）——**不进信号**。
 
-### 3.4 信号聚合（`GET /api/signals`，2026-12-23 新增；App 端 UI 名为「告警」，接口名不变）
+### 3.4 信号聚合（`GET /api/signals`，2026-12-23 新增；App 端 UI 名为「信号」，与接口同名）
 
 把 `alert` 事件按「类型 + 币种」**1 小时内合并去重**，只保留三类可执行信号（按 `alert` 的 `type` 映射）：
 
@@ -202,7 +202,7 @@ python monitor.py --replay   # 补发失败队列
 | 能力 | 接口 | 说明 |
 |---|---|---|
 | 动态流 | `GET /api/feed?type=all\|tweet\|trade&high=1&limit=` | 推文 + 开单混排，含真实发布时间（+08:00）；`card` = `tweet` / `trade`；trade 卡按 `action`（`open` / `add` / `reduce` / `close` / `fill`）区分开单与成交明细；tweet 卡含 `name`（真实昵称）/ `avatar`（200×200）/ `followers` / `verified`，旧事件按账号资料回填；含 `counts` |
-| 告警（App UI 名；接口沿用 signals） | `GET /api/signals?limit=` | 聚合后的告警列表：`type`（`consensus` / `big` / `risk`）/ `kind` / `priority` / `title` / `coin` / `trader` / `kol` / `evidence[]` / `why` / `time` / `ts` / `unread` / `count` / `actions[]`；同类型同币种 1 小时内合并；`counts{total,high,unread}` |
+| 信号（App UI 名；接口沿用 signals） | `GET /api/signals?limit=` | 聚合后的信号列表：`type`（`consensus` / `big` / `risk`）/ `kind` / `priority` / `title` / `coin` / `trader` / `kol` / `evidence[]` / `why` / `time` / `ts` / `unread` / `count` / `actions[]`；同类型同币种 1 小时内合并；`counts{total,high,unread}` |
 | 告警（原始） | `GET /api/alerts?limit=` / `POST /api/alerts/read` | 原始告警事件（信号的数据源与回退）；标记已读 |
 | 名单查询（只读） | `GET /api/watchlist` | KOL（`id / alias / name 真实昵称 / screen_name / avatar / followers / verified / enabled`）+ 交易员（`positions / equity / notional / n_positions`）；公开端仅此读接口 |
 | 单交易员详情 | `GET /api/perp/{name}` | 交易员持仓 `positions` + 逐笔成交 `fills[]`（`px` / `sz` / `side` / `dir` / `closed_pnl` / `time` / `notional`）+ 账户摘要 |
@@ -258,6 +258,7 @@ python monitor.py --replay   # 补发失败队列
 
 ## 8. 变更记录（网页端与服务器）
 
+- **v1.12 · 2026-12-23**：同步 App 端 UI 更名——App 端「告警」页统一叫**「信号」**（与 `GET /api/signals` 同名；v1.11 重设计内容保留）；服务端、网页端与接口均无改动，`GET /api/alerts` / `POST /api/alerts/read` 保留。
 - **v1.11 · 2026-12-23**：同步 App 端「监控 / 告警」重设计（细则见 APP 分册 v1.11 §3.2 / §3.3）；服务端与接口不变——`GET /api/signals` 在 App UI 称「告警」，`POST /api/alerts/read` 保留。
 - **v1.10 · 2026-12-23**：需求文档按端拆分，本册为**电脑网页端 + 服务器端独立需求**（自总需求 v1.9 拆出，内容等价）；补 §3.5 管理员接口错误码表与 §5 接口表。
 - **v1.9 · 2026-12-23**：首屏时间说明条去除（与 App 同步口径：时间说明写在细节，不放页头）。
