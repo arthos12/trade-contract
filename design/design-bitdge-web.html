@@ -168,6 +168,85 @@ body{font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-se
 .rec-row .c .d{font-size:12px;color:var(--text-dim);margin-top:2px}
 .rec-row .amt{font-size:13px;font-weight:800;text-align:right;white-space:nowrap}
 
+
+/* 右栏总览（集成原合约监控 4 资产卡/业绩/方向/权益曲线） */
+.ov-id{display:flex;align-items:center;gap:10px;background:var(--bg-card);border:1px solid var(--border);border-radius:11px;padding:10px 11px;margin-bottom:9px}
+.ov-id .ava{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#f59e0b,#ef4444);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;color:#fff;flex-shrink:0}
+.ov-id .nm{font-size:14px;font-weight:800;display:flex;align-items:center;gap:6px}
+.ov-id .ad{font-size:11.5px;color:var(--text-dim);margin-top:2px}
+.ov-id .hl{font-size:9px;font-weight:800;padding:2px 6px;border-radius:4px;background:var(--accent-indigo-bg);color:var(--accent-indigo)}
+.ov-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.ov-stats .st{background:var(--bg-card);border:1px solid var(--border);border-radius:10px;padding:9px 10px}
+.ov-stats .st.hero{background:var(--accent-indigo-bg);border-color:var(--accent-indigo)}
+.ov-stats .st .k{font-size:12px;color:var(--text-dim)}
+.ov-stats .st .v{font-size:16px;font-weight:800;margin-top:3px;font-variant-numeric:tabular-nums;letter-spacing:-.4px}
+.ov-stats .st .h{font-size:11px;color:var(--text-dim);margin-top:3px}
+.perf-g{display:grid;grid-template-columns:1fr 1fr;gap:10px 8px}
+.perf-g .pi .k{font-size:12px;color:var(--text-dim)}
+.perf-g .pi .v{font-size:16px;font-weight:800;margin-top:2px;font-variant-numeric:tabular-nums}
+.bias-bar{height:14px;border-radius:6px;overflow:hidden;display:flex;background:var(--bg-elev)}
+.bias-l{background:var(--up)} .bias-s{background:var(--down)}
+.bias-lg{display:flex;justify-content:space-between;font-size:12px;font-weight:700;margin-top:5px}
+.bias-lg .l{color:var(--up)} .bias-lg .s{color:var(--down)}
+.bias-tag{display:inline-block;margin-top:7px;font-size:11px;font-weight:800;padding:3px 9px;border-radius:99px;background:var(--up-bg);color:var(--up)}
+.bias-meta{font-size:11.5px;color:var(--text-dim);margin-top:6px;line-height:1.5}
+.eq-svg{width:100%;height:104px;display:block}
+.eq-lb{font-size:9px;fill:var(--text-dim)}
+/* 完整合约监控视图（1:1 集成原 design-perp-monitor.html，token 映射至 Bitdge） */
+.view-divider{background:var(--bg-inset);border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:11px 22px;font-size:14px;font-weight:800;color:var(--accent-indigo);display:flex;align-items:center;gap:10px}
+.view-divider small{font-size:12px;color:var(--text-dim);font-weight:500}
+.pv-app{display:flex;min-height:1000px}
+.pv-main{flex:1;min-width:0;padding:18px 22px 34px}
+.pv-head{display:flex;align-items:center;gap:11px;margin-bottom:12px;flex-wrap:wrap}
+.pv-head h2{font-size:20px;font-weight:800}
+.pv-badge{font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;background:var(--accent-indigo-bg);color:var(--accent-indigo)}
+.pv-pills{margin-left:auto;display:flex;gap:6px}
+.pv-pill{padding:5px 12px;border-radius:99px;border:1px solid var(--border);background:var(--bg-hover);color:var(--text-secondary);font-size:12px}
+.pv-pill.on{background:var(--accent-indigo-bg);border-color:var(--accent-indigo);color:var(--accent-indigo);font-weight:700}
+.pv-idbar{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:13px 16px;margin-bottom:12px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.pv-idbar .ava{width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#f59e0b,#ef4444);display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700;color:#fff;flex-shrink:0}
+.pv-idbar .nm{font-size:16px;font-weight:800;display:flex;align-items:center;gap:8px}
+.pv-idbar .ad{font-size:12px;color:var(--text-dim);margin-top:3px}
+.pv-idbar .rt{margin-left:auto;display:flex;gap:8px}
+.pv-ext{font-size:12px;color:var(--accent-sky);text-decoration:none;border:1px solid var(--border);border-radius:8px;padding:6px 10px}
+.pv-watch{display:flex;align-items:center;gap:7px;padding:0 2px 12px;flex-wrap:wrap;font-size:12px;color:var(--text-dim)}
+.pv-wchip{padding:4px 11px;border-radius:99px;border:1px solid var(--border);background:var(--bg-hover);color:var(--text-secondary)}
+.pv-wchip.on{background:var(--accent-indigo-bg);border-color:var(--accent-indigo);color:var(--accent-indigo);font-weight:700}
+.pv-wchip.add{border-style:dashed}
+.pv-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px}
+.pv-stats .st{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:13px 15px}
+.pv-stats .st.hero{background:linear-gradient(135deg,rgba(129,140,248,.14),rgba(167,139,250,.08));border-color:rgba(129,140,248,.35)}
+.pv-stats .st .k{font-size:12px;color:var(--text-dim)}
+.pv-stats .st .v{font-size:22px;font-weight:800;margin-top:5px;letter-spacing:-.5px}
+.pv-stats .st .h{font-size:11px;color:var(--text-dim);margin-top:4px}
+.pv-mid{display:grid;grid-template-columns:1.1fr 1fr 1.5fr;gap:12px;margin-bottom:12px}
+.pv-panel{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:14px 15px}
+.pv-panel h3{font-size:13px;font-weight:800;margin-bottom:12px;color:var(--text-secondary)}
+.pv-card{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:12px}
+.pv-card-hd{display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid var(--border);background:var(--bg-hover);flex-wrap:wrap}
+.pv-card-hd h3{font-size:14px;font-weight:800}
+.pv-card-hd .cnt{font-size:12px;color:var(--text-dim)}
+.pv-card-hd .sp{margin-left:auto}
+.pv-card table{width:100%;border-collapse:collapse}
+.pv-card th{font-size:11px;font-weight:700;color:var(--text-dim);text-align:right;padding:9px 12px;border-bottom:1px solid var(--border);white-space:nowrap}
+.pv-card th.l,.pv-card td.l{text-align:left}
+.pv-card th.c,.pv-card td.c{text-align:center}
+.pv-card td{font-size:12.5px;padding:10px 12px;border-bottom:1px solid var(--border);text-align:right;white-space:nowrap}
+.pv-card tr:last-child td{border-bottom:none}
+.pv-card tbody tr:hover{background:var(--bg-hover)}
+.pv-coin{display:flex;align-items:center;gap:8px}
+.pv-coin .lg{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;color:#fff;flex-shrink:0}
+.pv-coin .sy{font-weight:800} .pv-coin .fl{font-size:10px;color:var(--text-dim)}
+.pv-dir{font-size:11px;font-weight:800;padding:2px 8px;border-radius:5px}
+.pv-dir.long{background:var(--up-bg);color:var(--up)} .pv-dir.short{background:var(--down-bg);color:var(--down)}
+.pv-act{font-size:11px;color:var(--text-secondary);margin-left:4px}
+.pv-sig{font-size:10px;font-weight:800;padding:2px 6px;border-radius:4px;margin-left:5px}
+.pv-sig.big{background:var(--accent-amber-bg);color:var(--accent-amber)}
+.pv-sig.fast{background:var(--accent-violet-bg);color:var(--accent-violet)}
+.pv-link{font-size:12px;color:var(--accent-sky);text-decoration:none}
+.pv-empty{font-size:11px;color:var(--text-dim)}
+.pv-legend{font-size:11.5px;color:var(--text-dim);padding:9px 14px;border-top:1px solid var(--border);display:flex;gap:16px;flex-wrap:wrap}
+
 .detail-col .dc-h{font-size:16px;font-weight:800;margin-bottom:14px;display:flex;align-items:center;gap:8px}
 .detail-col .dc-h .live{font-size:11px;color:var(--down);font-weight:700}
 .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:16px}
@@ -214,6 +293,7 @@ body{font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-se
       <div class="sb-group">
         <div class="gl">监控中心</div>
         <div class="nav on"><span class="ni">📡</span>实时动态流<span class="nb">24</span></div>
+        <div class="nav"><span class="ni">📊</span>合约监控</div>
         <div class="nav"><span class="ni">🔔</span>告警中心<span class="nb">3</span></div>
         <div class="nav"><span class="ni">🤖</span>AI 研判</div>
       </div>
@@ -267,7 +347,7 @@ body{font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-se
           <span class="robot">🤖</span>
           <div class="c">
             <div class="h">AI 重点洞察 · 近 1 小时</div>
-            <div class="t"><b>@ether_monk</b> 连续 3 次提及 <b>$SOL</b>，为近 7 日最高频；交易员 <b>憨巴小龙</b> 刚以 5x 加仓 BTC 多单 $31K，成本上移仍盈利 +31.1%；叠加 <b>@ali_charts</b> 的 $100K 看多观点，BTC 情绪偏多、SOL 热度上升，<b>建议纳入今日重点观察</b>。</div>
+            <div class="t"><b>@ether_monk</b> 连续 3 次提及 <b>$SOL</b>，为近 7 日最高频；交易员 <b>憨巴小龙</b> 刚以 4x 加仓 BTC 多单 $310.5K，当前仓位 $1.24M、盈利 +38.18%；叠加 <b>@ali_charts</b> 的 $100K 看多观点，BTC 情绪偏多、SOL 热度上升，<b>建议纳入今日重点观察</b>。</div>
           </div>
           <span class="cta">查看分析报告 →</span>
         </div>
@@ -282,15 +362,15 @@ body{font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-se
             </div>
             <div class="trade-row"><span class="trade-coin">BTC <small>PERP</small></span><span class="side-badge side-long">开多 · 加仓</span></div>
             <div class="trade-grid">
-              <div class="tg"><div class="k">开仓价</div><div class="v mono">$97,367</div></div>
+              <div class="tg"><div class="k">开仓价</div><div class="v mono">$94,280</div></div>
               <div class="tg"><div class="k">标记价</div><div class="v mono">$103,420</div></div>
-              <div class="tg"><div class="k">强平价</div><div class="v mono" style="color:var(--accent-amber)">$78,400</div></div>
+              <div class="tg"><div class="k">强平价</div><div class="v mono" style="color:var(--accent-amber)">$78,150</div></div>
               <div class="tg"><div class="k">仓位</div><div class="v mono">$124.0K</div></div>
               <div class="tg"><div class="k">杠杆</div><div class="v mono">5x</div></div>
             </div>
             <div class="trade-pnl">
-              <span class="lbl">未实现盈亏</span><span class="val v-up mono">+$7,712</span>
-              <span class="roe" style="background:var(--up-bg);color:var(--up)">ROE +31.1%</span>
+              <span class="lbl">未实现盈亏</span><span class="val v-up mono">+$118,420</span>
+              <span class="roe" style="background:var(--up-bg);color:var(--up)">ROE +38.18%</span>
               <span class="link">查看详情 ↗</span>
             </div>
           </div>
@@ -361,55 +441,78 @@ body{font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-se
         </div>
 
         <div class="trader-pills">
-          <div class="tp on"><div class="n">憨巴小龙 ✓</div><div class="a">0x8e09…70c9 · 2 仓</div></div>
+          <div class="tp on"><div class="n">憨巴小龙 ✓</div><div class="a">0x8e09…70c9 · 5 仓</div></div>
           <div class="tp"><div class="n">链上猎手</div><div class="a">0x4b21…9a3f · 1 仓</div></div>
         </div>
-        <div class="seg"><span class="on">当前持仓 <b>2</b></span><span>交易记录 <b>4</b></span><span>名单 <b>5</b></span></div>
+        <div class="seg"><span class="on">总览</span><span>持仓 <b>5</b></span><span>交易记录 <b>8</b></span><span>名单 <b>5</b></span></div>
 
-        <!-- 切换态①：当前持仓（默认） -->
+        <!-- 切换态①：总览（默认，集成原合约监控核心指标） -->
+        <div class="ov-id"><div class="ava">憨</div><div><div class="nm">憨巴小龙 <span class="hl">HYPERLIQUID</span></div><div class="ad mono">0x8e09…70c9 · 监控中</div></div></div>
+        <div class="ov-stats">
+          <div class="st hero"><div class="k">账户权益</div><div class="v mono">$3,842,156.80</div><div class="h">永续 $3.82M · 现货 $20.1K</div></div>
+          <div class="st"><div class="k">总持仓价值</div><div class="v mono">$2,918,420</div><div class="h">未平仓 5 个仓位</div></div>
+          <div class="st"><div class="k">可用保证金</div><div class="v mono">$923,736</div><div class="h">可提现 78%</div></div>
+          <div class="st"><div class="k">杠杆率</div><div class="v mono">3.16x</div><div class="h">保证金使用率 31.6%</div></div>
+        </div>
         <div class="panel">
-          <h4>💼 当前持仓 <span class="badge" style="background:var(--accent-indigo-bg);color:var(--accent-indigo)">憨巴小龙</span></h4>
-          <div class="stat-grid" style="gap:7px;margin-bottom:8px">
-            <div class="stat"><div class="k">持仓价值</div><div class="v mono" style="font-size:15px">$192,450</div></div>
-            <div class="stat"><div class="k">占用保证金</div><div class="v mono" style="font-size:15px">$41,910</div></div>
+          <h4>📈 业绩表现 · 1W</h4>
+          <div class="perf-g">
+            <div class="pi"><div class="k">胜率</div><div class="v">68.4%</div></div>
+            <div class="pi"><div class="k">最大回撤</div><div class="v">21.48%</div></div>
+            <div class="pi"><div class="k">交易笔数</div><div class="v">114</div></div>
+            <div class="pi"><div class="k">平仓数</div><div class="v">96</div></div>
+            <div class="pi"><div class="k">未实现盈亏</div><div class="v v-up mono">+$344,820</div></div>
+            <div class="pi"><div class="k">1W 总盈亏</div><div class="v v-up mono">+$2,738,044</div></div>
           </div>
-          <div class="stat-grid" style="gap:7px;margin-bottom:2px">
-            <div class="stat" style="grid-column:span 2"><div class="k">未实现盈亏（ROE +26.6%）</div><div class="v v-up mono" style="font-size:17px">+$11,132</div></div>
-          </div>
-          <div class="pos-card">
-            <div class="ph"><div class="sym">BTC <small style="font-size:12px;color:var(--text-dim);font-weight:500">PERP</small></div><span class="side-badge side-long">开多 · 5x</span><span class="lev">距强平 24.2%</span></div>
-            <div class="pos-grid">
-              <div class="tg"><div class="k">开仓均价</div><div class="v mono">$97,367</div></div>
-              <div class="tg"><div class="k">标记价</div><div class="v mono">$103,420</div></div>
-              <div class="tg"><div class="k">仓位价值</div><div class="v mono">$124,050</div></div>
-              <div class="tg"><div class="k">保证金</div><div class="v mono">$24,810</div></div>
-            </div>
-            <div class="pf"><span class="pnl v-up mono">+$7,712</span><span class="roe" style="background:var(--up-bg);color:var(--up)">ROE +31.1%</span><span class="liq">强平 $78,400</span></div>
-          </div>
-          <div class="pos-card">
-            <div class="ph"><div class="sym">SOL <small style="font-size:12px;color:var(--text-dim);font-weight:500">PERP</small></div><span class="side-badge side-long">开多 · 4x</span><span class="lev">距强平 28.1%</span></div>
-            <div class="pos-grid">
-              <div class="tg"><div class="k">开仓均价</div><div class="v mono">$182.40</div></div>
-              <div class="tg"><div class="k">标记价</div><div class="v mono">$191.52</div></div>
-              <div class="tg"><div class="k">仓位价值</div><div class="v mono">$68,400</div></div>
-              <div class="tg"><div class="k">保证金</div><div class="v mono">$17,100</div></div>
-            </div>
-            <div class="pf"><span class="pnl v-up mono">+$3,420</span><span class="roe" style="background:var(--up-bg);color:var(--up)">ROE +20.0%</span><span class="liq">强平 $137.71</span></div>
-          </div>
-          <div style="font-size:12px;color:var(--text-dim);line-height:1.55">数据取自 <b>clearinghouseState</b>；开仓价=加权均价 entryPx，ROE=未实现盈亏÷保证金。切至「链上猎手」可见 ETH 空单浮亏 −$13,320 / ROE −78.1% / 距清算 4.3%。</div>
+        </div>
+        <div class="panel">
+          <h4>🧭 方向偏向 · 当前持仓</h4>
+          <div class="bias-bar"><div class="bias-l" style="width:90.5%"></div><div class="bias-s" style="width:9.5%"></div></div>
+          <div class="bias-lg"><span class="l">多头 90.5%</span><span class="s">空头 9.5%</span></div>
+          <span class="bias-tag">偏多 LONG BIAS</span>
+          <div class="bias-meta">多头价值 $2.64M · 空头价值 $0.28M<br>时点快照，不随周期切换</div>
+        </div>
+        <div class="panel">
+          <h4>💹 权益曲线 · 1W</h4>
+          <svg class="eq-svg" viewBox="0 0 600 130" preserveAspectRatio="none">
+            <defs><linearGradient id="eqfill-w" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--up)" stop-opacity="0.32"/><stop offset="100%" stop-color="var(--up)" stop-opacity="0"/></linearGradient></defs>
+            <line x1="0" y1="35" x2="600" y2="35" stroke="var(--border)" stroke-width="1"/>
+            <line x1="0" y1="75" x2="600" y2="75" stroke="var(--border)" stroke-width="1"/>
+            <line x1="0" y1="115" x2="600" y2="115" stroke="var(--border)" stroke-width="1"/>
+            <path d="M0,112 L40,106 L80,110 L120,92 L160,97 L200,80 L240,86 L280,66 L320,71 L360,54 L400,59 L440,42 L480,47 L520,30 L560,36 L600,18 L600,130 L0,130 Z" fill="url(#eqfill-w)"/>
+            <path d="M0,112 L40,106 L80,110 L120,92 L160,97 L200,80 L240,86 L280,66 L320,71 L360,54 L400,59 L440,42 L480,47 L520,30 L560,36 L600,18" fill="none" stroke="var(--up)" stroke-width="2"/>
+            <circle cx="600" cy="18" r="4" fill="var(--up)"/>
+            <text x="596" y="12" text-anchor="end" class="eq-lb" style="fill:var(--up)">$3.84M</text>
+            <text x="2" y="30" class="eq-lb">$4.0M</text>
+            <text x="2" y="70" class="eq-lb">$3.4M</text>
+            <text x="2" y="110" class="eq-lb">$2.8M</text>
+          </svg>
         </div>
 
-        <!-- 切换态②：交易记录 -->
+        <!-- 切换态②：持仓（原持仓表 5 仓位，App 同款卡片） -->
         <div class="panel">
-          <h4>🧾 交易记录 <span class="badge" style="background:var(--bg-elev);color:var(--text-dim)">切至该态</span></h4>
-          <div class="rec-row"><div class="c"><div class="t">BTC 加仓开多</div><div class="d">2 分钟前 · $102,100 · 5x</div></div><div class="amt v-up mono">$31,000</div></div>
-          <div class="rec-row"><div class="c"><div class="t">BTC 加仓开多</div><div class="d">18 分钟前 · $97,400 · 5x</div></div><div class="amt v-up mono">$45,000</div></div>
-          <div class="rec-row"><div class="c"><div class="t">BTC 开多</div><div class="d">1 小时前 · $94,280 · 5x</div></div><div class="amt v-up mono">$48,000</div></div>
-          <div class="rec-row"><div class="c"><div class="t">HYPE 平多</div><div class="d">3 小时前 · 持有 3 天</div></div><div class="amt v-up mono">+$4,820</div></div>
-          <div style="font-size:12px;color:var(--text-dim);margin-top:8px">取自 <b>userFills</b>；BTC 三笔加权均价 $97,367，与持仓卡一致。</div>
+          <h4>💼 当前持仓 <span class="badge" style="background:var(--accent-indigo-bg);color:var(--accent-indigo)">切至该态 · 5 仓</span></h4>
+          <div class="pos-card"><div class="ph"><div class="sym">BTC <small style="font-size:12px;color:var(--text-dim);font-weight:500">PERP</small></div><span class="side-badge side-long">多 · 4x</span><span class="lev">距强平 24.4%</span></div><div class="pos-grid"><div class="tg"><div class="k">开仓价</div><div class="v mono">$94,280</div></div><div class="tg"><div class="k">标记价</div><div class="v mono">$103,420</div></div><div class="tg"><div class="k">仓位价值</div><div class="v mono">$1,240,500</div></div><div class="tg"><div class="k">保证金</div><div class="v mono">$310,125</div></div></div><div class="pf"><span class="pnl v-up mono">+$118,420</span><span class="roe" style="background:var(--up-bg);color:var(--up)">ROE +38.18%</span><span class="liq">强平 $78,150</span></div></div>
+          <div class="pos-card"><div class="ph"><div class="sym">ETH <small style="font-size:12px;color:var(--text-dim);font-weight:500">PERP</small></div><span class="side-badge side-long">多 · 4x</span><span class="lev">距强平 24.7%</span></div><div class="pos-grid"><div class="tg"><div class="k">开仓价</div><div class="v mono">$3,420</div></div><div class="tg"><div class="k">标记价</div><div class="v mono">$3,865</div></div><div class="tg"><div class="k">仓位价值</div><div class="v mono">$682,300</div></div><div class="tg"><div class="k">保证金</div><div class="v mono">$170,575</div></div></div><div class="pf"><span class="pnl v-up mono">+$88,760</span><span class="roe" style="background:var(--up-bg);color:var(--up)">ROE +52.04%</span><span class="liq">强平 $2,910</span></div></div>
+          <div class="pos-card"><div class="ph"><div class="sym">SOL <small style="font-size:12px;color:var(--text-dim);font-weight:500">PERP</small></div><span class="side-badge side-long">多 · 3x</span><span class="lev">距强平 32.8%</span></div><div class="pos-grid"><div class="tg"><div class="k">开仓价</div><div class="v mono">$184.20</div></div><div class="tg"><div class="k">标记价</div><div class="v mono">$212.60</div></div><div class="tg"><div class="k">仓位价值</div><div class="v mono">$418,900</div></div><div class="tg"><div class="k">保证金</div><div class="v mono">$139,633</div></div></div><div class="pf"><span class="pnl v-up mono">+$64,520</span><span class="roe" style="background:var(--up-bg);color:var(--up)">ROE +46.21%</span><span class="liq">强平 $142.80</span></div></div>
+          <div class="pos-card"><div class="ph"><div class="sym">HYPE <small style="font-size:12px;color:var(--text-dim);font-weight:500">PERP</small></div><span class="side-badge side-long">多 · 4x</span><span class="lev">距强平 33.8%</span></div><div class="pos-grid"><div class="tg"><div class="k">开仓价</div><div class="v mono">$38.50</div></div><div class="tg"><div class="k">标记价</div><div class="v mono">$44.72</div></div><div class="tg"><div class="k">仓位价值</div><div class="v mono">$298,400</div></div><div class="tg"><div class="k">保证金</div><div class="v mono">$74,600</div></div></div><div class="pf"><span class="pnl v-up mono">+$48,290</span><span class="roe" style="background:var(--up-bg);color:var(--up)">ROE +64.73%</span><span class="liq">强平 $29.60</span></div></div>
+          <div class="pos-card"><div class="ph"><div class="sym">ZEC <small style="font-size:12px;color:var(--text-dim);font-weight:500">PERP</small></div><span class="side-badge side-short">空 · 3x</span><span class="lev">距强平 27.3%</span></div><div class="pos-grid"><div class="tg"><div class="k">开仓价</div><div class="v mono">$528.40</div></div><div class="tg"><div class="k">标记价</div><div class="v mono">$481.20</div></div><div class="tg"><div class="k">仓位价值</div><div class="v mono">$278,320</div></div><div class="tg"><div class="k">保证金</div><div class="v mono">$92,773</div></div></div><div class="pf"><span class="pnl v-up mono">+$24,830</span><span class="roe" style="background:var(--up-bg);color:var(--up)">ROE +26.76%</span><span class="liq">强平 $612.50</span></div></div>
         </div>
 
-        <!-- 切换态③：名单 -->
+        <!-- 切换态③：交易记录（原表 8 笔） -->
+        <div class="panel">
+          <h4>🧾 交易记录 <span class="badge" style="background:var(--bg-elev);color:var(--text-dim)">切至该态 · 8 笔</span></h4>
+          <div class="rec-row"><div class="c"><div class="t">BTC 多 · 开仓 🔥大额</div><div class="d">09-12 16:42 · $103,180 × 2.40 · 0x7f…a3</div></div><div class="amt mono">$247,632</div></div>
+          <div class="rec-row"><div class="c"><div class="t">ETH 多 · 加仓</div><div class="d">09-12 15:18 · $3,842 × 18.5</div></div><div class="amt mono">$71,077</div></div>
+          <div class="rec-row"><div class="c"><div class="t">SOL 多 · 平仓</div><div class="d">09-12 14:03 · $211.80 × 1,200</div></div><div class="amt v-up mono">+$32,880</div></div>
+          <div class="rec-row"><div class="c"><div class="t">HYPE 多 · 开仓</div><div class="d">09-12 11:26 · $43.90 × 1,850</div></div><div class="amt mono">$81,215</div></div>
+          <div class="rec-row"><div class="c"><div class="t">ZEC 空 · 开仓</div><div class="d">09-12 09:47 · $526.30 × 128.4</div></div><div class="amt mono">$67,582</div></div>
+          <div class="rec-row"><div class="c"><div class="t">BTC 多 · 减仓</div><div class="d">09-11 22:15 · $101,640 × 0.80</div></div><div class="amt v-up mono">+$9,420</div></div>
+          <div class="rec-row"><div class="c"><div class="t">ETH 空 · 平仓</div><div class="d">09-11 19:33 · $3,510 × 12.0</div></div><div class="amt v-down mono">−$4,860</div></div>
+          <div class="rec-row"><div class="c"><div class="t">SOL 多 · 开仓 ⚡高频</div><div class="d">09-11 16:08 · $188.40 × 2,100</div></div><div class="amt mono">$395,640</div></div>
+        </div>
+
+        <!-- 切换态④：名单 -->
         <div class="panel">
           <h4>👀 正在监控 <span class="badge" style="background:var(--down-bg);color:var(--down)">5 个</span></h4>
           <div class="watch-item"><div class="avatar av-sky">M</div><span class="n">@ether_monk</span><span class="st">监控中</span></div>
@@ -422,7 +525,7 @@ body{font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-se
         <div class="panel">
           <h4>🤖 AI 研判摘要</h4>
           <div class="ai-mini">
-            <b>BTC 多空共振：</b>交易员 <b>憨巴小龙</b> 连续 3 次加仓多单，与 KOL <b>@ali_charts</b> 的 $100K 看多观点一致，情绪偏多。<br><br>
+            <b>BTC 多空共振：</b>交易员 <b>憨巴小龙</b> 连续 3 次加仓 BTC 多单（当前仓位 $1.24M、uPnL +$118,420 / ROE +38.18%），与 KOL <b>@ali_charts</b> 的 $100K 看多观点一致，情绪偏多。<br><br>
             <b>SOL 热度上升：</b><span class="hl">@ether_monk</span> 1h 内 3 次提及，接近其历史喊单信号阈值。<br><br>
             <b>风险提示：</b>链上猎手 ETH 空单距强平价仅 4.3%，留意被动平仓引发波动。
           </div>
@@ -430,7 +533,7 @@ body{font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-se
 
         <div class="panel">
           <h4>⚡ 最新告警</h4>
-          <div class="mini-feed-item"><span class="d" style="background:var(--up)"></span><span class="t"><b>大额加仓</b> 憨巴小龙 BTC 多 $124K · 2 分钟前</span></div>
+          <div class="mini-feed-item"><span class="d" style="background:var(--up)"></span><span class="t"><b>大额加仓</b> 憨巴小龙 BTC 多 $1.24M · 2 分钟前</span></div>
           <div class="mini-feed-item"><span class="d" style="background:var(--accent-sky)"></span><span class="t"><b>连续提及</b> ether_monk → $SOL · 8 分钟前</span></div>
           <div class="mini-feed-item"><span class="d" style="background:var(--accent-amber)"></span><span class="t"><b>清算风险</b> 链上猎手 ETH 空距 4.3% · 21 分钟前</span></div>
         </div>
@@ -439,14 +542,113 @@ body{font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-se
   </div>
 </div>
 
+
+<!-- 视图②：合约监控（侧栏「合约监控」入口对应页面，1:1 集成原 design-perp-monitor.html 全部模块） -->
+<div class="view-divider">📊 视图② · 合约监控 <small>点击侧栏「合约监控」进入 · 与原「合约监控」独立页同源同数据（身份条 / 4 资产卡 / 业绩+方向+权益曲线 / 持仓表 / 交易记录表）</small></div>
+<div class="app pv-app">
+  <aside class="sidebar">
+    <div class="sb-logo"><div class="logo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-label="Bitdge"><defs><linearGradient id="bdp-bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#F6A98B"/><stop offset="0.52" stop-color="#F7C88E"/><stop offset="1" stop-color="#F2A6B8"/></linearGradient><radialGradient id="bdp-glow" cx="47" cy="16" r="34" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFF8EC" stop-opacity="0.45"/><stop offset="1" stop-color="#FFF8EC" stop-opacity="0"/></radialGradient><radialGradient id="bdp-warm" cx="12" cy="54" r="30" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFE6C4" stop-opacity="0.30"/><stop offset="1" stop-color="#FFE6C4" stop-opacity="0"/></radialGradient><radialGradient id="bdp-dot" cx="48" cy="15" r="13" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.28"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient><clipPath id="bdp-clip"><rect width="64" height="64" rx="16"/></clipPath></defs><g clip-path="url(#bdp-clip)"><rect width="64" height="64" fill="url(#bdp-bg)"/><rect width="64" height="64" fill="url(#bdp-glow)"/><rect width="64" height="64" fill="url(#bdp-warm)"/><rect width="64" height="64" fill="url(#bdp-dot)"/><path d="M23 56C35 55 41 40 47 24" fill="none" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round" opacity="0.58"/><path d="M11 39C22 41 32 31 42 21" fill="none" stroke="#FFFFFF" stroke-width="5.0" stroke-linecap="round" opacity="0.92"/><circle cx="48" cy="15" r="4.4" fill="#FFFFFF" opacity="0.96"/><circle cx="48" cy="15" r="2.0" fill="#FFFDF8"/></g></svg></div><div class="t">Bit<em>dge</em></div></div>
+    <nav class="sb-nav">
+      <div class="sb-group"><div class="gl">监控中心</div>
+        <div class="nav"><span class="ni">📡</span>实时动态流<span class="nb">24</span></div>
+        <div class="nav on"><span class="ni">📊</span>合约监控</div>
+        <div class="nav"><span class="ni">🔔</span>告警中心<span class="nb">3</span></div>
+        <div class="nav"><span class="ni">🤖</span>AI 研判</div>
+      </div>
+      <div class="sb-group"><div class="gl">管理</div>
+        <div class="nav"><span class="ni">🐦</span>推特 KOL</div>
+        <div class="nav"><span class="ni">📈</span>合约交易员</div>
+      </div>
+      <div class="sb-group"><div class="gl">系统</div>
+        <div class="nav"><span class="ni">📤</span>转发配置</div>
+        <div class="nav"><span class="ni">⚙</span>设置</div>
+      </div>
+    </nav>
+    <div class="sb-foot"><div class="live"><span class="dot"></span>数据连接正常</div><div style="margin-top:6px">腾讯云 · 刷新 30s</div><div>© 2026 bitdge.com</div></div>
+  </aside>
+  <div class="main">
+    <div class="topbar"><h1>合约监控</h1><span class="pv-badge">Hyperliquid · 链上交易员</span>
+      <div class="tb-right"><span class="pv-pill on">1W</span><span class="pv-pill">1M</span><span class="pv-pill">3M</span><span class="pv-pill">全部</span><span class="pv-pill">↻ 刷新</span></div>
+    </div>
+    <div class="pv-main">
+      <!-- ① 身份条 -->
+      <div class="pv-idbar"><div class="ava">憨</div><div><div class="nm">憨巴小龙 <span class="hl" style="font-size:9px;font-weight:800;padding:2px 7px;border-radius:4px;background:var(--accent-indigo-bg);color:var(--accent-indigo)">HYPERLIQUID</span></div><div class="ad mono">0x8e096995c3e4a3f0bc5b3ea1cba94de2aa4d70c9 📋</div></div><div class="rt"><a href="#" class="pv-ext">Hyperbot 原页 ↗</a><a href="#" class="pv-ext">链上浏览器 ↗</a></div></div>
+      <div class="pv-watch"><span>监控对象</span><span class="pv-wchip on">憨巴小龙</span><span class="pv-wchip">链上猎手</span><span class="pv-wchip add">＋ 添加交易员</span></div>
+      <!-- ② 4 资产卡 -->
+      <div class="pv-stats">
+        <div class="st hero"><div class="k">账户权益 (Account Equity)</div><div class="v mono">$3,842,156<span style="font-size:13px">.80</span></div><div class="h">永续 $3.82M · 现货 $20.1K</div></div>
+        <div class="st"><div class="k">总持仓价值</div><div class="v mono">$2,918,420</div><div class="h">未平仓 5 个仓位</div></div>
+        <div class="st"><div class="k">可用保证金</div><div class="v mono">$923,736</div><div class="h">可提现 78%</div></div>
+        <div class="st"><div class="k">杠杆率</div><div class="v mono">3.16x</div><div class="h">平均保证金使用率 31.6%</div></div>
+      </div>
+      <!-- ③ 业绩 / 方向偏向 / 权益曲线 -->
+      <div class="pv-mid">
+        <div class="pv-panel"><h3>📈 业绩表现 · 1W</h3><div class="perf-g">
+          <div class="pi"><div class="k">胜率</div><div class="v">68.4%</div></div>
+          <div class="pi"><div class="k">最大回撤</div><div class="v">21.48%</div></div>
+          <div class="pi"><div class="k">交易笔数</div><div class="v">114</div></div>
+          <div class="pi"><div class="k">平仓数</div><div class="v">96</div></div>
+          <div class="pi"><div class="k">未实现盈亏</div><div class="v v-up mono">+$344,820</div></div>
+          <div class="pi"><div class="k">1W 总盈亏</div><div class="v v-up mono">+$2,738,044</div></div>
+        </div></div>
+        <div class="pv-panel"><h3>🧭 方向偏向 · 当前持仓</h3>
+          <div class="bias-bar"><div class="bias-l" style="width:90.5%"></div><div class="bias-s" style="width:9.5%"></div></div>
+          <div class="bias-lg"><span class="l">多头 90.5%</span><span class="s">空头 9.5%</span></div>
+          <span class="bias-tag">偏多 LONG BIAS</span>
+          <div class="bias-meta">多头价值 $2.64M · 空头价值 $0.28M<br>当前倾向：Neutral → Long（时点快照，不随周期变化）</div>
+        </div>
+        <div class="pv-panel"><h3>💹 权益曲线 · 1W</h3>
+          <svg class="eq-svg" viewBox="0 0 600 130" preserveAspectRatio="none">
+            <defs><linearGradient id="eqfill-pv" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--up)" stop-opacity="0.32"/><stop offset="100%" stop-color="var(--up)" stop-opacity="0"/></linearGradient></defs>
+            <line x1="0" y1="35" x2="600" y2="35" stroke="var(--border)" stroke-width="1"/><line x1="0" y1="75" x2="600" y2="75" stroke="var(--border)" stroke-width="1"/><line x1="0" y1="115" x2="600" y2="115" stroke="var(--border)" stroke-width="1"/>
+            <path d="M0,112 L40,106 L80,110 L120,92 L160,97 L200,80 L240,86 L280,66 L320,71 L360,54 L400,59 L440,42 L480,47 L520,30 L560,36 L600,18 L600,130 L0,130 Z" fill="url(#eqfill-pv)"/>
+            <path d="M0,112 L40,106 L80,110 L120,92 L160,97 L200,80 L240,86 L280,66 L320,71 L360,54 L400,59 L440,42 L480,47 L520,30 L560,36 L600,18" fill="none" stroke="var(--up)" stroke-width="2"/>
+            <circle cx="600" cy="18" r="4" fill="var(--up)"/>
+            <text x="596" y="12" text-anchor="end" class="eq-lb" style="fill:var(--up)">$3.84M</text><text x="2" y="30" class="eq-lb">$4.0M</text><text x="2" y="70" class="eq-lb">$3.4M</text><text x="2" y="110" class="eq-lb">$2.8M</text>
+          </svg>
+        </div>
+      </div>
+      <!-- ④ 当前持仓表 -->
+      <div class="pv-card">
+        <div class="pv-card-hd"><h3>当前持仓</h3><span class="cnt">5 个仓位 · Total Position Value $2,918,420</span><span class="sp"></span><span class="pv-pill on">全部</span><span class="pv-pill">仅多头</span><span class="pv-pill">仅空头</span></div>
+        <table><thead><tr><th class="l">币种</th><th class="c">方向</th><th>仓位价值</th><th>开仓价</th><th>标记价</th><th>强平价</th><th>保证金</th><th>杠杆</th><th>ROE</th><th>uPnL</th><th class="c">详情</th></tr></thead>
+        <tbody>
+          <tr><td class="l"><div class="pv-coin"><div class="lg" style="background:#f7931a">₿</div><div><span class="sy">BTC</span><div class="fl">Bitcoin · PERP</div></div></div></td><td class="c"><span class="pv-dir long">多</span></td><td class="mono">$1,240,500</td><td class="mono">$94,280</td><td class="mono">$103,420</td><td class="mono pv-empty">$78,150</td><td class="mono">$310,125</td><td class="mono">4x</td><td class="mono" style="color:var(--up)">+38.18%</td><td class="mono" style="color:var(--up)">+$118,420</td><td class="c"><a href="#" class="pv-link">↗</a></td></tr>
+          <tr><td class="l"><div class="pv-coin"><div class="lg" style="background:#627eea">Ξ</div><div><span class="sy">ETH</span><div class="fl">Ethereum · PERP</div></div></div></td><td class="c"><span class="pv-dir long">多</span></td><td class="mono">$682,300</td><td class="mono">$3,420</td><td class="mono">$3,865</td><td class="mono pv-empty">$2,910</td><td class="mono">$170,575</td><td class="mono">4x</td><td class="mono" style="color:var(--up)">+52.04%</td><td class="mono" style="color:var(--up)">+$88,760</td><td class="c"><a href="#" class="pv-link">↗</a></td></tr>
+          <tr><td class="l"><div class="pv-coin"><div class="lg" style="background:#9945ff">S</div><div><span class="sy">SOL</span><div class="fl">Solana · PERP</div></div></div></td><td class="c"><span class="pv-dir long">多</span></td><td class="mono">$418,900</td><td class="mono">$184.20</td><td class="mono">$212.60</td><td class="mono pv-empty">$142.80</td><td class="mono">$139,633</td><td class="mono">3x</td><td class="mono" style="color:var(--up)">+46.21%</td><td class="mono" style="color:var(--up)">+$64,520</td><td class="c"><a href="#" class="pv-link">↗</a></td></tr>
+          <tr><td class="l"><div class="pv-coin"><div class="lg" style="background:#22c55e">H</div><div><span class="sy">HYPE</span><div class="fl">Hyperliquid · PERP</div></div></div></td><td class="c"><span class="pv-dir long">多</span></td><td class="mono">$298,400</td><td class="mono">$38.50</td><td class="mono">$44.72</td><td class="mono pv-empty">$29.60</td><td class="mono">$74,600</td><td class="mono">4x</td><td class="mono" style="color:var(--up)">+64.73%</td><td class="mono" style="color:var(--up)">+$48,290</td><td class="c"><a href="#" class="pv-link">↗</a></td></tr>
+          <tr><td class="l"><div class="pv-coin"><div class="lg" style="background:#e8b339">Z</div><div><span class="sy">ZEC</span><div class="fl">Zcash · PERP</div></div></div></td><td class="c"><span class="pv-dir short">空</span></td><td class="mono">$278,320</td><td class="mono">$528.40</td><td class="mono">$481.20</td><td class="mono pv-empty">$612.50</td><td class="mono">$92,773</td><td class="mono">3x</td><td class="mono" style="color:var(--up)">+26.76%</td><td class="mono" style="color:var(--up)">+$24,830</td><td class="c"><a href="#" class="pv-link">↗</a></td></tr>
+        </tbody></table>
+        <div class="pv-legend"><span>方向：<b style="color:var(--up)">多=红</b> / <b style="color:var(--down)">空=绿</b></span><span>盈亏：<b style="color:var(--up)">盈利红</b> / <b style="color:var(--down)">亏损绿</b></span><span>ROE = uPnL ÷ 保证金（≠ 价格涨跌幅）</span><span>数据源：Hyperliquid 链上 · 标记价实时</span></div>
+      </div>
+      <!-- ⑤ 交易记录表 -->
+      <div class="pv-card">
+        <div class="pv-card-hd"><h3>交易记录</h3><span class="cnt">最近 30 笔 · 双向</span><span class="sp"></span><span class="pv-pill on">全部</span><span class="pv-pill">开多</span><span class="pv-pill">开空</span><span class="pv-pill">平仓</span></div>
+        <table><thead><tr><th class="l">时间</th><th class="l">币种</th><th class="l">方向</th><th>价格</th><th>数量</th><th>金额</th><th>已实现盈亏</th><th class="l">Hash</th></tr></thead>
+        <tbody>
+          <tr><td class="l mono">09-12 16:42</td><td class="l"><span class="sy">BTC</span></td><td class="l"><span class="pv-dir long">多</span><span class="pv-act">开仓</span><span class="pv-sig big">🔥大额</span></td><td class="mono">$103,180</td><td class="mono">2.40</td><td class="mono">$247,632</td><td class="mono pv-empty">—</td><td class="l"><a href="#" class="pv-link mono">0x7f…a3 ↗</a></td></tr>
+          <tr><td class="l mono">09-12 15:18</td><td class="l"><span class="sy">ETH</span></td><td class="l"><span class="pv-dir long">多</span><span class="pv-act">加仓</span></td><td class="mono">$3,842</td><td class="mono">18.5</td><td class="mono">$71,077</td><td class="mono pv-empty">—</td><td class="l"><a href="#" class="pv-link mono">0x2c…91 ↗</a></td></tr>
+          <tr><td class="l mono">09-12 14:03</td><td class="l"><span class="sy">SOL</span></td><td class="l"><span class="pv-dir long">多</span><span class="pv-act">平仓</span></td><td class="mono">$211.80</td><td class="mono">1,200</td><td class="mono">$254,160</td><td class="mono" style="color:var(--up)">+$32,880</td><td class="l"><a href="#" class="pv-link mono">0x9d…4e ↗</a></td></tr>
+          <tr><td class="l mono">09-12 11:26</td><td class="l"><span class="sy">HYPE</span></td><td class="l"><span class="pv-dir long">多</span><span class="pv-act">开仓</span></td><td class="mono">$43.90</td><td class="mono">1,850</td><td class="mono">$81,215</td><td class="mono pv-empty">—</td><td class="l"><a href="#" class="pv-link mono">0x5a…c7 ↗</a></td></tr>
+          <tr><td class="l mono">09-12 09:47</td><td class="l"><span class="sy">ZEC</span></td><td class="l"><span class="pv-dir short">空</span><span class="pv-act">开仓</span></td><td class="mono">$526.30</td><td class="mono">128.4</td><td class="mono">$67,582</td><td class="mono pv-empty">—</td><td class="l"><a href="#" class="pv-link mono">0x1b…f0 ↗</a></td></tr>
+          <tr><td class="l mono">09-11 22:15</td><td class="l"><span class="sy">BTC</span></td><td class="l"><span class="pv-dir long">多</span><span class="pv-act">减仓</span></td><td class="mono">$101,640</td><td class="mono">0.80</td><td class="mono">$81,312</td><td class="mono" style="color:var(--up)">+$9,420</td><td class="l"><a href="#" class="pv-link mono">0x8e…22 ↗</a></td></tr>
+          <tr><td class="l mono">09-11 19:33</td><td class="l"><span class="sy">ETH</span></td><td class="l"><span class="pv-dir short">空</span><span class="pv-act">平仓</span></td><td class="mono">$3,510</td><td class="mono">12.0</td><td class="mono">$42,120</td><td class="mono" style="color:var(--down)">−$4,860</td><td class="l"><a href="#" class="pv-link mono">0x3f…68 ↗</a></td></tr>
+          <tr><td class="l mono">09-11 16:08</td><td class="l"><span class="sy">SOL</span></td><td class="l"><span class="pv-dir long">多</span><span class="pv-act">开仓</span><span class="pv-sig fast">⚡高频</span></td><td class="mono">$188.40</td><td class="mono">2,100</td><td class="mono">$395,640</td><td class="mono pv-empty">—</td><td class="l"><a href="#" class="pv-link mono">0x6c…d1 ↗</a></td></tr>
+        </tbody></table>
+        <div class="pv-legend"><span>🔥 大额建仓 &gt;$100K</span><span>⚡ 高频（1h 内 ≥3 笔）</span><span>方向：<b style="color:var(--up)">多/红</b> · <b style="color:var(--down)">空/绿</b></span><span>已实现盈亏仅平仓/减仓腿有值，开仓显示 —</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="design-note">
   <h3>设计说明（给实现 BOT / 豆包）</h3>
   <b>定位</b>：本页 = Bitdge 电脑端网页（bitdge.com），部署在腾讯云。<b>与安卓 App 同源数据、不同布局</b>：App 用 5 屏手机流程，网页用桌面三栏（侧边栏 + 中间动态流 + 右侧监控概览/AI/告警）。<br>
-  <b>三栏结构</b>：左=侧边栏（实时动态流默认/告警/AI研判 + 推特KOL/合约交易员管理 + 转发配置/设置）；中=动态流（类型筛选 + KOL/交易员下拉 + AI 洞察横幅 + 推文/开单卡片流）；右=监控概览（4 统计卡 + <b>交易员切换 +「当前持仓（默认）/ 交易记录 / 名单」三段切换</b>，持仓含汇总条与持仓卡、交易记录为成交时间线、名单为 5 个监控对象 + AI 研判摘要 + 最新告警）。与 App「监控」页同源同态。<br>
+  <b>两个视图（同源同数据）</b>：① 视图①「实时动态流」桌面三栏：左=侧边栏（实时动态流默认 / <b>合约监控</b> / 告警 / AI研判 + KOL/交易员管理 + 转发配置）；中=动态流；右=监控概览（4 统计卡 + 交易员切换 + <b>「总览（默认）/ 持仓 / 交易记录 / 名单」四段切换</b> + AI 摘要 + 最新告警）。② 视图②「合约监控」（点击侧栏入口进入，本稿下方完整呈现）：<b>1:1 集成原 design-perp-monitor.html 全部 7 模块</b>——身份条 / 4 资产卡 / 业绩表现 6 项 / 方向偏向条 / 权益曲线 / 当前持仓表（5 仓 11 列）/ 交易记录表（8 笔 8 列）。与 App「监控」页四态同源。<br>
   <b>卡片字段</b>：与 App 一致——推文含 handle/粉丝/正文($代币高亮)/代币标签/信号徽章/互动数/原文；开单含地址/币种/方向/开仓价/标记价/强平价/仓位/杠杆/盈亏/ROE/详情链接。网页更强调用网格铺开 5 项关键数据。<br>
   <b>配色口径</b>：红涨绿跌（开多/盈利红 <code>--up</code>、开空/亏损绿 <code>--down</code>）；来源 tag 中性（推特天蓝/合约靛蓝），强平价用琥珀警示，信号色仅语义强调。全 token 化，明暗双主题。<br>
   <b>后端分工</b>：监控程序（抓推特 + Hyperliquid 开单）+ 转发程序（推 App/网页）在腾讯云；前端只消费 <code>/api/feed</code> <code>/api/alerts</code> <code>/api/watchlist</code>。口径类决策归用户。<br>
-  <b>数据自洽红线（示意数值已校准）</b>：ROE = 未实现盈亏 / 保证金；开仓价 = 加权均价（Hyperliquid entryPx）；uPnL 与开仓价→标记价涨幅一致；强平价按杠杆反推。BTC 多单：均价 $97,367 / 标记 $103,420 / 5x / 保证金 $24,810 / uPnL +$7,712 / ROE +31.1% / 强平 $78,400；ETH 空单：开仓 $3,865 / 标记 $4,620 / 4x / 保证金 $17,050 / uPnL −$13,320 / ROE −78.1% / 强平 $4,820（距 4.3%）。“已暂停”KOL 仍列在监控对象内但标灰，不计入“监控中”。<br>
+  <b>数据自洽红线（示意数值已校准）</b>：与原「合约监控」独立页同源同数：ROE = uPnL ÷ 保证金；账户权益 = 可用保证金 + 总持仓价值（$923,736 + $2,918,420 = $3,842,156）；方向偏向按持仓价值汇总（多 $2.64M=90.5% / 空 $0.28M=9.5%）；杠杆率 = 总持仓价值 ÷ 保证金 = 3.16x；未实现盈亏 = 持仓表 uPnL 之和 = +$344,820。BTC 多单：$94,280 / $103,420 / 4x / 仓位 $1,240,500 / 保证金 $310,125 / uPnL +$118,420 / ROE +38.18% / 强平 $78,150；链上猎手 ETH 空单：$3,865→$4,620 / 4x / uPnL −$13,320 / ROE −78.1% / 强平 $4,820（距 4.3%）。周期 pill 只驱动业绩/权益曲线/交易记录，方向偏向为当前持仓时点快照；“已暂停”KOL 标灰但仍计入“正在监控”。<br>
   <b>LOGO</b>：与 App 同源 <code>docs/assets/bitdge-logo.svg</code>（温润暖色渐变圆角方底 + 双流汇聚光点图形：KOL 内容流与合约开单流汇成可执行信号，柔和流体光感，与 App 同源）；侧栏显示 26×26。<br>
   <b>分工边界</b>：我只出设计稿+规格；网页前端、安卓 APK、腾讯云监控/转发程序由其他 BOT 实现。
 </div>
