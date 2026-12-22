@@ -99,7 +99,8 @@ body{font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-se
 .card{background:var(--bg-card);border:1px solid var(--border);border-radius:13px;padding:15px 17px;transition:border-color .15s}
 .card:hover{border-color:var(--accent-indigo)}
 .card-hd{display:flex;align-items:center;gap:11px}
-.avatar{width:42px;height:42px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:800;color:#fff}
+.avatar{width:42px;height:42px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:800;color:#fff;position:relative;overflow:hidden}
+.avatar img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;display:block;background:var(--bg-elev)}
 .av-indigo{background:linear-gradient(135deg,#6366f1,#8b5cf6)}
 .av-sky{background:linear-gradient(135deg,#0ea5e9,#3b82f6)}
 .av-amber{background:linear-gradient(135deg,#f59e0b,#f97316)}
@@ -291,7 +292,7 @@ body{font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-se
 
 <div class="spec-strip">
   <b>Bitdge 监控 · 电脑网页（bitdge.com）</b>
-  <span>v1.4 · 2026-12-23 · 桌面三栏布局 · 与安卓 App 同源数据 · KOL 名单只读（无添加 / 修改 / 删除）· 网页端无系统设置 / 不可替换 API 地址 · 全站时间统一北京时间 UTC+8（精确到分钟）</span>
+  <span>v1.5 · 2026-12-23 · 桌面三栏布局 · 与安卓 App 同源数据 · KOL 真实昵称/头像 · 名单只读（无添加 / 修改 / 删除）· 网页端无系统设置 / 不可替换 API 地址 · 全站时间统一北京时间 UTC+8（精确到分钟）</span>
   <button class="theme-btn" onclick="toggleTheme()">切换主题</button>
 </div>
 
@@ -654,6 +655,7 @@ body{font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-se
   <b>时间口径（红线）</b>：全站统一<b>北京时间 UTC+8</b>，精确到分钟（<code>YYYY-MM-DD HH:MM</code> 或列表简写 <code>MM-DD HH:MM</code>），不使用「X 分钟前/小时前」相对时间。推文时间取推特原文 <code>created_at</code> 转 UTC+8（<b>非抓取/入库时间</b>），在卡片右上角展示并带 title 说明；开单与交易记录取 Hyperliquid 链上成交时间；告警取触发时间。接口下发 ISO8601 带 <code>+08:00</code> 偏移量，前端固定按 UTC+8 渲染到分钟。<br>
   <b>配色口径</b>：红涨绿跌（开多/盈利红 <code>--up</code>、开空/亏损绿 <code>--down</code>）；来源 tag 中性（推特天蓝/合约靛蓝），强平价用琥珀警示，信号色仅语义强调。全 token 化，明暗双主题。<br>
   <b>中文译文可读性（红线，2026-12-23 修订）</b>：译文块（<code>.tweet-zh</code>）文字必须用高对比正文色 <code>--text-translate</code>——暗色 <code>#e2e8f0</code> 对 <code>--bg-elev #262f3d</code> 对比度约 11:1，亮色 <code>#1e293b</code> 对 <code>#f8fafc</code> 约 14:1——<b>禁止再用 <code>--text-secondary</code> / <code>--text-dim</code> 等次要灰显示译文</b>（原 <code>#94a3b8</code> 在深底上对比度仅 5.3:1，视觉发灰、难读）。译文与原文同级重要：字号 14px、行高 1.6，不与原文拉开层级；底色保持 <code>--bg-elev</code> + 左侧 3px 靛蓝竖线，「译」徽标 <code>.zh-tag</code> 白字靛蓝底；中文推文不显示译文块。<br>
+  <b>KOL 资料抓取与展示（红线，2026-12-23 修订）</b>：推文卡与 KOL 名单必须显示<b>推特真实昵称</b>（不是仅 @handle）与<b>真实头像</b>。服务端采集所有通道均须解析并保存推特用户资料：<code>name</code>（真实昵称）、<code>avatar</code>（<code>profile_image_url_https</code>，下发时转 200×200）、<code>followers_count</code>、<code>verified</code>，写入采集状态供接口使用；<code>GET /api/feed</code> 的 tweet 卡与 <code>GET /api/watchlist</code> 的 kols 条目均返回 <code>name</code> / <code>avatar</code> / <code>followers</code> / <code>verified</code>（config 的 name 只作管理员别名 <code>alias</code>，不得冒充昵称；旧事件按账号资料回填）。前端：头像用 <code>.avatar</code> 内 <code>&lt;img&gt;</code> 圆形裁剪（<code>object-fit:cover</code>、<code>referrerpolicy="no-referrer"</code>、<code>onerror</code> 移除回退），字段为空或加载失败回退首字母渐变圆；昵称取 <code>name</code>，缺失才回退 <code>screen_name</code>。<br>
   <b>后端分工</b>：监控程序（抓推特 + Hyperliquid 开单）+ 转发程序（推 App/网页）在腾讯云；前端只消费 <code>/api/feed</code> <code>/api/alerts</code> <code>/api/watchlist</code>。口径类决策归用户。<br>
   <b>名单只读（红线，2026-12-23 修订）</b>：监控名单（推特 KOL / 合约交易员）<b>由管理员在后台统一维护</b>，网页端（含右栏「名单」态与「监控名单」侧栏页）一律只读展示：不提供「＋ 添加」按钮、添加 / 修改 / 删除表单或行内 ✎ / ✕ 操作，不出现「＋ 添加交易员」chip；前端不调用写接口，后端不向公开端暴露 <code>POST / PATCH / DELETE /api/watchlist</code>，仅保留 <code>GET</code> 读取，避免其他访客新增或篡改监控数据；如需调整名单由管理员在后台操作。右栏「监控中」徽章用靛蓝 <code>--accent-indigo</code>（非绿色，避免与跌语义冲突），「已暂停」灰显但计入总数。<br>
   <b>网页端不开放系统设置（红线，2026-12-23 修订）</b>：网页端侧栏<b>不设「系统」分组</b>，无「转发配置」与「设置」入口、无任何系统设置页或表单；<b>不提供 API 地址替换</b>（不出现 API 地址输入框 / 保存按钮，不读写 <code>localStorage</code> 的 API 地址，不接受 URL 参数覆盖）——前端固定<b>同源</b>消费 <code>/api/*</code> 与 <code>/ws</code>（与 bitdge.com 同域），防止访客把数据源改到第三方或伪造服务。系统配置（API 地址、转发配置、监控名单）仅由管理员在服务器端维护，App 端设置不作用于网页。<br>

@@ -78,8 +78,6 @@ html[data-theme="light"] .phone{border-color:#1e293b;box-shadow:0 20px 50px rgba
 .fchip .n{opacity:.75;margin-left:3px;font-size:11px}
 
 /* 时区/发布时间标头 */
-.time-bar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:10px 16px 0;font-size:12px;color:var(--text-dim);flex-shrink:0}
-.time-bar b{color:var(--text-secondary);font-weight:700}
 
 /* AI 洞察条 */
 .ai-bar{margin:8px 16px 0;display:flex;align-items:flex-start;gap:9px;background:var(--accent-violet-bg);border:1px solid rgba(167,139,250,.3);border-radius:12px;padding:10px 12px;flex-shrink:0}
@@ -93,7 +91,8 @@ html[data-theme="light"] .phone{border-color:#1e293b;box-shadow:0 20px 50px rgba
 .feed::-webkit-scrollbar{width:0}
 .card{background:var(--bg-card);border:1px solid var(--border);border-radius:15px;overflow:hidden;flex-shrink:0}
 .card-hd{display:flex;align-items:center;gap:9px;padding:11px 12px 0}
-.avatar{width:36px;height:36px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;color:#fff}
+.avatar{width:36px;height:36px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;color:#fff;position:relative;overflow:hidden}
+.avatar img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;display:block;background:var(--bg-elev)}
 .av-indigo{background:linear-gradient(135deg,#6366f1,#8b5cf6)}
 .av-sky{background:linear-gradient(135deg,#0ea5e9,#3b82f6)}
 .av-amber{background:linear-gradient(135deg,#f59e0b,#f97316)}
@@ -281,19 +280,75 @@ html[data-theme="light"] .phone{border-color:#1e293b;box-shadow:0 20px 50px rgba
 .logo-show .meta{font-size:13px;line-height:1.6;color:var(--text-secondary)}
 .logo-show .meta b{color:var(--text-primary);font-size:15px}
 
+
+/* ---- v1.6 新增：动态流四类卡 / 我的监控 / 信号 / 名单管理 ---- */
+.filters{overflow-x:auto;padding-bottom:2px}
+.filters::-webkit-scrollbar{display:none}
+.pos-snap .pos-g2{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px 12px 2px}
+.pos-snap .pf{margin-top:6px;border-top:1px solid var(--border-soft)}
+.pos-snap .pf .pnl{font-size:16px;font-weight:800}
+.pos-snap .pf .roe{font-size:12px;font-weight:700;padding:2px 7px;border-radius:6px}
+.pos-snap .pf .liq{margin-left:auto;font-size:11.5px;color:var(--accent-amber)}
+.fill-card .trade-pnl{padding-top:10px}
+.sum-row .s:last-child .v{color:var(--up)}
+
+/* 信号 */
+.sig-hero{display:flex;align-items:center;gap:8px;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:9px 12px;margin-bottom:10px;font-size:12.5px;color:var(--text-secondary)}
+.sig-hero b{color:var(--text-primary)}
+.signal{position:relative;background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:11px 12px 11px 15px;margin-bottom:10px;overflow:hidden}
+.signal::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--accent-sky)}
+.signal.big::before{background:var(--up)}
+.signal.risk::before{background:var(--accent-amber)}
+.signal .sh{display:flex;align-items:center;gap:7px}
+.signal .stype{font-size:11px;font-weight:800;padding:2px 7px;border-radius:5px}
+.stype.consensus{background:var(--accent-sky-bg);color:var(--accent-sky)}
+.stype.big{background:var(--up-bg);color:var(--up)}
+.stype.risk{background:var(--accent-amber-bg);color:var(--accent-amber)}
+.signal .prio{margin-left:auto;font-size:11px;font-weight:800;padding:2px 8px;border-radius:99px;background:var(--bg-elev);color:var(--text-secondary)}
+.signal .st{font-size:15px;font-weight:800;line-height:1.45;margin-top:8px;padding-right:12px}
+.signal .se{margin-top:8px;display:flex;flex-direction:column;gap:5px}
+.signal .se .ev{display:flex;gap:7px;font-size:12.5px;color:var(--text-secondary);line-height:1.5}
+.signal .se .ev .dot{width:5px;height:5px;border-radius:99px;background:var(--text-dim);margin-top:6px;flex-shrink:0}
+.signal .se .ev b{color:var(--text-primary)}
+.signal .why{margin-top:8px;font-size:12.5px;line-height:1.55;color:var(--text-translate);background:var(--bg-elev);border-radius:8px;padding:7px 9px}
+.signal .why b{color:var(--accent-indigo)}
+.signal .sf{display:flex;align-items:center;gap:12px;margin-top:9px;font-size:11.5px;color:var(--text-dim)}
+.signal .sf .act{margin-left:auto;font-weight:700;color:var(--accent-indigo)}
+.signal .sf .act + .act{margin-left:0}
+.signal .dotu{position:absolute;top:13px;right:12px;width:7px;height:7px;border-radius:99px;background:var(--up)}
+
+/* 我的：名单管理 */
+.lock-tag{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:800;padding:2px 8px;border-radius:99px;background:var(--accent-amber-bg);color:var(--accent-amber)}
+.me-note{font-size:11.5px;color:var(--text-dim);line-height:1.65;padding:9px 14px 11px;border-top:1px solid var(--border-soft)}
+.m-item .m-act{font-size:11.5px;font-weight:700;padding:4px 8px;border-radius:7px;border:1px solid var(--border);background:var(--bg-elev);color:var(--text-secondary);margin-left:5px}
+.m-item .m-act.del{color:var(--danger);border-color:var(--danger);background:var(--danger-bg)}
+.add-btn{display:flex;align-items:center;justify-content:center;gap:6px;background:var(--grad-brand);color:#fff;font-size:14px;font-weight:800;border-radius:12px;padding:11px;margin:2px 0 10px}
+.sheet-mask{position:absolute;inset:0;background:rgba(0,0,0,.55);z-index:30;display:flex;align-items:flex-end}
+.sheet{width:100%;background:var(--bg-card);border-radius:20px 20px 0 0;padding:16px 16px 22px;border-top:1px solid var(--border)}
+.sheet h4{font-size:17px;font-weight:800}
+.sheet .sub{font-size:12.5px;color:var(--text-dim);margin-top:4px;line-height:1.5}
+.sheet label{display:block;font-size:12px;color:var(--text-secondary);font-weight:700;margin:12px 0 6px}
+.sheet .inp{background:var(--bg-elev);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:14px;color:var(--text-primary)}
+.sheet .inp.ph{color:var(--text-dim)}
+.sheet .srow{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:13.5px;color:var(--text-secondary)}
+.sheet .btns{display:flex;gap:9px;margin-top:16px}
+.sheet .btns .b{flex:1;text-align:center;padding:11px;border-radius:11px;font-size:14px;font-weight:800}
+.sheet .btns .cancel{background:var(--bg-elev);color:var(--text-secondary)}
+.sheet .btns .ok{background:var(--grad-brand);color:#fff}
+
 </style>
 </head>
 <body>
 
 <div class="spec-strip">
   <b>设计稿 · Bitdge 监控 APP（安卓原生视觉）</b>
-  <span>v1.3 · 2026-12-23 · 监控推特KOL + Hyperliquid交易员开单 · KOL 名单只读（无添加 / 修改 / 删除）· 全站时间统一北京时间 UTC+8（精确到分钟）</span>
+  <span>v1.7 · 2026-12-23 · 4 Tab：动态流 / 我的监控 / 信号 / 我的 · 我的监控 = KOL 合约持仓 + 交易明细 · 「信号」替代原告警中心 · 添加/管理 KOL 收进「我的」（管理员口令）· 首屏页头极简（仅铃铛 + 筛选）</span>
   <button class="theme-btn" onclick="toggleTheme()">切换主题</button>
 </div>
 
 <div class="stage-title">
-  <h1>Bitdge — 推特 & 合约开单监控</h1>
-  <p>安卓原生 App 视觉稿（5 屏）· 手机 390×780 · 明暗双主题 · 全部 token 化</p>
+  <h1>Bitdge — 推特 &amp; 合约开单监控</h1>
+  <p>安卓原生 App 视觉稿（4 Tab · 8 屏）· 手机 390×780 · 明暗双主题 · 全部 token 化</p>
   <span class="badge">只出设计稿+规格 · 代码由 BOT 实现</span>
 </div>
 
@@ -301,7 +356,7 @@ html[data-theme="light"] .phone{border-color:#1e293b;box-shadow:0 20px 50px rgba
 
   <!-- 屏1：实时动态流 -->
   <div class="phone-wrap">
-    <div class="phone-label">① 实时动态流 <span>（默认首屏）</span></div>
+    <div class="phone-label">① 实时动态流 <span>（默认首屏 · 四类卡混排）</span></div>
     <div class="phone">
       <div class="notch"></div>
       <div class="statusbar"><span>00:24</span><span class="sb-icons">▮▮▮ ⌁ ▰</span></div>
@@ -313,16 +368,28 @@ html[data-theme="light"] .phone{border-color:#1e293b;box-shadow:0 20px 50px rgba
           <div class="filters">
             <span class="fchip on">全部 24</span>
             <span class="fchip">推特 11</span>
-            <span class="fchip">合约开单 13</span>
-            <span class="fchip">⚙</span>
+            <span class="fchip">开单 8</span>
+            <span class="fchip">明细 5</span>
+            <span class="fchip">持仓 5</span>
           </div>
         </div>
-        <div class="time-bar"><span><b>2026-12-23 · 北京时间 UTC+8</b></span><span>推文 = 原文发布时间</span></div>
-        <div class="ai-bar">
-          <span class="robot">🤖</span>
-          <span class="t"><b>AI 洞察</b> · 近 1 小时 <span class="hl">@ether_monk</span> 连续 3 次提及 <span class="hl">$SOL</span>；交易员 <span class="hl">憨巴小龙</span> 刚加仓 BTC 多单 5x，与你的关注重合 → <b>建议重点关注</b></span>
-        </div>
         <div class="feed">
+          <!-- 持仓快照卡：筛「持仓」时展示当前快照 -->
+          <div class="card pos-snap">
+            <div class="card-hd">
+              <div class="avatar av-indigo">憨</div>
+              <div class="who"><div class="n">憨巴小龙 <span class="vf">✓</span></div><div class="sub">0x8e09…70c9 · 持仓快照 00:24</div></div>
+              <span class="src-tag src-hl">持仓</span>
+            </div>
+            <div class="trade-row"><span class="trade-coin">BTC <small>PERP · Hyperliquid</small></span><span class="side-badge side-long">多 · 4x</span></div>
+            <div class="pos-g2">
+              <div class="tg"><div class="k">开仓价</div><div class="v mono">$94,280</div></div>
+              <div class="tg"><div class="k">标记价</div><div class="v mono">$103,420</div></div>
+              <div class="tg"><div class="k">仓位价值</div><div class="v mono">$1,240,500</div></div>
+              <div class="tg"><div class="k">强平价</div><div class="v mono" style="color:var(--accent-amber)">$78,150</div></div>
+            </div>
+            <div class="pf"><span class="lbl">未实现盈亏</span><span class="pnl v-up mono">+$118,420</span><span class="roe" style="background:var(--up-bg);color:var(--up)">ROE +38.18%</span><span class="liq">距强平 24.4%</span></div>
+          </div>
           <!-- 开单卡 -->
           <div class="card trade-card">
             <div class="card-hd">
@@ -334,8 +401,8 @@ html[data-theme="light"] .phone{border-color:#1e293b;box-shadow:0 20px 50px rgba
             <div class="trade-grid">
               <div class="tg"><div class="k">开仓价</div><div class="v mono">$94,280</div></div>
               <div class="tg"><div class="k">标记价</div><div class="v mono">$103,420</div></div>
-              <div class="tg"><div class="k">仓位</div><div class="v mono">$124.0K</div></div>
-              <div class="tg"><div class="k">杠杆</div><div class="v mono">5x</div></div>
+              <div class="tg"><div class="k">仓位</div><div class="v mono">$1,240,500</div></div>
+              <div class="tg"><div class="k">杠杆</div><div class="v mono">4x</div></div>
             </div>
             <div class="trade-pnl">
               <span><span class="lbl">未实现盈亏</span> <span class="val v-up mono">+$118,420</span> <span class="roe" style="background:var(--up-bg);color:var(--up)">+38.18%</span></span>
@@ -357,18 +424,37 @@ html[data-theme="light"] .phone{border-color:#1e293b;box-shadow:0 20px 50px rgba
             </div>
             <div class="card-ft"><span class="ft-i">💬 128</span><span class="ft-i">🔁 342</span><span class="ft-i">❤️ 1.2K</span><span class="ft-i" style="margin-left:auto">原文 ↗</span></div>
           </div>
+          <!-- 成交明细卡 -->
+          <div class="card trade-card fill-card">
+            <div class="card-hd">
+              <div class="avatar av-amber">0x</div>
+              <div class="who"><div class="n">链上猎手</div><div class="sub">0x4b21…9a3f · 2026-12-23 00:03</div></div>
+              <span class="src-tag src-hl">成交明细</span>
+            </div>
+            <div class="trade-row"><span class="trade-coin">ETH <small>PERP · Hyperliquid</small></span><span class="side-badge side-short">空 · 新仓</span></div>
+            <div class="trade-grid">
+              <div class="tg"><div class="k">成交价</div><div class="v mono">$3,865</div></div>
+              <div class="tg"><div class="k">成交数量</div><div class="v mono">17.65 ETH</div></div>
+              <div class="tg"><div class="k">名义价值</div><div class="v mono">$68,217</div></div>
+              <div class="tg"><div class="k">已实现</div><div class="v mono">—</div></div>
+            </div>
+            <div class="trade-pnl">
+              <span><span class="lbl">逐笔成交（userFills）</span></span>
+              <span class="ft-i" style="font-size:11px">查看持仓 ↗</span>
+            </div>
+          </div>
           <!-- 开单卡2 -->
           <div class="card trade-card">
             <div class="card-hd">
               <div class="avatar av-amber">0x</div>
-              <div class="who"><div class="n">链上猎手</div><div class="sub">0x4b21…9a3f · 2026-12-23 00:03</div></div>
+              <div class="who"><div class="n">链上猎手</div><div class="sub">0x4b21…9a3f · 2026-12-23 00:01</div></div>
               <span class="src-tag src-hl">合约开单</span>
             </div>
             <div class="trade-row"><span class="trade-coin">ETH <small>PERP · Hyperliquid</small></span><span class="side-badge side-short">开空 · 新仓</span></div>
             <div class="trade-grid">
               <div class="tg"><div class="k">开仓价</div><div class="v mono">$3,865</div></div>
               <div class="tg"><div class="k">标记价</div><div class="v mono">$4,620</div></div>
-              <div class="tg"><div class="k">仓位</div><div class="v mono">$68.2K</div></div>
+              <div class="tg"><div class="k">仓位</div><div class="v mono">$68,220</div></div>
               <div class="tg"><div class="k">杠杆</div><div class="v mono">4x</div></div>
             </div>
             <div class="trade-pnl">
@@ -379,109 +465,38 @@ html[data-theme="light"] .phone{border-color:#1e293b;box-shadow:0 20px 50px rgba
         </div>
         <div class="tabbar">
           <div class="tab on"><span class="ti">📡</span>动态流</div>
-          <div class="tab"><span class="ti">👥</span>监控</div>
-          <div class="tab"><span class="ti">🔔<span class="nb">3</span></span>告警</div>
+          <div class="tab"><span class="ti">📊</span>我的监控</div>
+          <div class="tab"><span class="ti">✨</span>信号</div>
           <div class="tab"><span class="ti">⚙</span>我的</div>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- 监控页 · ② 监控 · 总览（默认） -->
+  <!-- 屏2：我的监控 · 持仓（默认） -->
   <div class="phone-wrap">
-    <div class="phone-label">② 监控 · 总览（默认）</div>
+    <div class="phone-label">② 我的监控 · 持仓 <span>（KOL 切换 · 默认）</span></div>
     <div class="phone">
       <div class="notch"></div>
       <div class="statusbar"><span>00:24</span><span class="sb-icons">▮▮▮ ⌁ ▰</span></div>
       <div class="screen">
         <div class="app-top">
-          <div class="app-top-row"><span style="font-size:20px;line-height:1">‹</span><div class="bn">监控</div></div>
+          <div class="app-top-row"><span style="font-size:20px;line-height:1">‹</span><div class="bn">我的监控</div></div>
         </div>
         <div class="page-hd" style="padding-bottom:0">
-          <div class="row"><div><h2>监控</h2><div class="sub">合约监控 · 总览 / 持仓 / 成交 / 名单</div></div></div>
+          <div class="row"><div><h2>我的监控</h2><div class="sub">KOL 合约持仓 · 交易明细</div></div></div>
           <div class="trader-pills">
             <div class="tp on"><div class="n">憨巴小龙 ✓</div><div class="a">0x8e09…70c9 · 5 仓</div></div>
             <div class="tp"><div class="n">链上猎手</div><div class="a">0x4b21…9a3f · 1 仓</div></div>
           </div>
-          <div class="seg"><span class="on">总览</span><span class="">持仓 <b>5</b></span><span class="">交易记录 <b>8</b></span><span class="">名单 <b>5</b></span></div>
+          <div class="seg"><span class="on">持仓 <b>5</b></span><span class="">交易明细 <b>8</b></span></div>
         </div>
         <div class="monitor-body">
-          <div class="ov-id">
-            <div class="ava">憨</div>
-            <div style="min-width:0"><div class="nm">憨巴小龙 <span class="hl">HYPERLIQUID</span></div><div class="ad mono">0x8e09…70c9 · 监控中</div></div>
-            <span style="margin-left:auto;font-size:12px;color:var(--accent-indigo);font-weight:700">Hyperbot ↗</span>
+          <div class="sum-row">
+            <div class="s"><div class="k">账户权益</div><div class="v mono">$3.84M</div></div>
+            <div class="s"><div class="k">持仓价值</div><div class="v mono">$2.92M</div></div>
+            <div class="s"><div class="k">未实现盈亏</div><div class="v v-up mono">+$344.8K</div></div>
           </div>
-          <div class="ov-stats">
-            <div class="st hero"><div class="k">账户权益</div><div class="v mono">$3,842,156.80</div><div class="h">永续 $3.82M · 现货 $20.1K</div></div>
-            <div class="st"><div class="k">总持仓价值</div><div class="v mono">$2,918,420</div><div class="h">未平仓 5 个仓位</div></div>
-            <div class="st"><div class="k">可用保证金</div><div class="v mono">$923,736</div><div class="h">可提现 78%</div></div>
-            <div class="st"><div class="k">杠杆率</div><div class="v mono">3.16x</div><div class="h">保证金使用率 31.6%</div></div>
-          </div>
-          <div class="ov-panel">
-            <h4>📈 业绩表现 · 1W</h4>
-            <div class="perf-g">
-              <div class="pi"><div class="k">胜率</div><div class="v">68.4%</div></div>
-              <div class="pi"><div class="k">最大回撤</div><div class="v">21.48%</div></div>
-              <div class="pi"><div class="k">交易笔数</div><div class="v">114</div></div>
-              <div class="pi"><div class="k">平仓数</div><div class="v">96</div></div>
-              <div class="pi"><div class="k">未实现盈亏</div><div class="v v-up mono">+$344,820</div></div>
-              <div class="pi"><div class="k">1W 总盈亏</div><div class="v v-up mono">+$2,738,044</div></div>
-            </div>
-          </div>
-          <div class="ov-panel">
-            <h4>🧭 方向偏向 · 当前持仓</h4>
-            <div class="bias-bar"><div class="bias-l" style="width:90.5%"></div><div class="bias-s" style="width:9.5%"></div></div>
-            <div class="bias-lg"><span class="l">多头 90.5%</span><span class="s">空头 9.5%</span></div>
-            <span class="bias-tag">偏多 LONG BIAS</span>
-            <div class="bias-meta">多头价值 $2.64M · 空头价值 $0.28M<br>当前倾向：Neutral → Long（时点快照，不随周期变化）</div>
-          </div>
-          <div class="ov-panel">
-            <h4>💹 权益曲线 · 1W</h4>
-            <svg class="eq-svg" viewBox="0 0 600 130" preserveAspectRatio="none">
-              <defs><linearGradient id="eqfill-m" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--up)" stop-opacity="0.32"/><stop offset="100%" stop-color="var(--up)" stop-opacity="0"/></linearGradient></defs>
-              <line x1="0" y1="35" x2="600" y2="35" stroke="var(--border)" stroke-width="1"/>
-              <line x1="0" y1="75" x2="600" y2="75" stroke="var(--border)" stroke-width="1"/>
-              <line x1="0" y1="115" x2="600" y2="115" stroke="var(--border)" stroke-width="1"/>
-              <path d="M0,112 L40,106 L80,110 L120,92 L160,97 L200,80 L240,86 L280,66 L320,71 L360,54 L400,59 L440,42 L480,47 L520,30 L560,36 L600,18 L600,130 L0,130 Z" fill="url(#eqfill-m)"/>
-              <path d="M0,112 L40,106 L80,110 L120,92 L160,97 L200,80 L240,86 L280,66 L320,71 L360,54 L400,59 L440,42 L480,47 L520,30 L560,36 L600,18" fill="none" stroke="var(--up)" stroke-width="2"/>
-              <circle cx="600" cy="18" r="4" fill="var(--up)"/>
-              <text x="596" y="12" text-anchor="end" class="eq-lb" style="fill:var(--up)">$3.84M</text>
-              <text x="2" y="30" class="eq-lb">$4.0M</text>
-              <text x="2" y="70" class="eq-lb">$3.4M</text>
-              <text x="2" y="110" class="eq-lb">$2.8M</text>
-            </svg>
-          </div>
-          <div class="ai-bar" style="margin:0"><span class="robot">＋</span><span class="t">账户权益 = 可用保证金 + 总持仓价值；ROE = uPnL ÷ 保证金。切至「持仓」「交易记录」查看明细。</span></div>
-        </div>
-        <div class="tabbar">
-          <div class="tab"><span class="ti">📡</span>动态流</div>
-          <div class="tab on"><span class="ti">👥</span>监控</div>
-          <div class="tab"><span class="ti">🔔<span class="nb">3</span></span>告警</div>
-          <div class="tab"><span class="ti">⚙</span>我的</div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 监控页 · ②-b 监控 · 持仓（同页切换态） -->
-  <div class="phone-wrap">
-    <div class="phone-label">②-b 监控 · 持仓（同页切换态）</div>
-    <div class="phone">
-      <div class="notch"></div>
-      <div class="statusbar"><span>00:24</span><span class="sb-icons">▮▮▮ ⌁ ▰</span></div>
-      <div class="screen">
-        <div class="app-top">
-          <div class="app-top-row"><span style="font-size:20px;line-height:1">‹</span><div class="bn">监控</div></div>
-        </div>
-        <div class="page-hd" style="padding-bottom:0">
-          <div class="row"><div><h2>监控</h2><div class="sub">合约监控 · 总览 / 持仓 / 成交 / 名单</div></div></div>
-          <div class="trader-pills">
-            <div class="tp on"><div class="n">憨巴小龙 ✓</div><div class="a">0x8e09…70c9 · 5 仓</div></div>
-            <div class="tp"><div class="n">链上猎手</div><div class="a">0x4b21…9a3f · 1 仓</div></div>
-          </div>
-          <div class="seg"><span class="">总览</span><span class="on">持仓 <b>5</b></span><span class="">交易记录 <b>8</b></span><span class="">名单 <b>5</b></span></div>
-        </div>
-        <div class="monitor-body">
           <div class="pos-card">
             <div class="ph"><div class="sym">BTC <small style="font-size:12px;color:var(--text-dim);font-weight:500">PERP</small></div><span class="side-badge side-long">多 · 4x</span><span class="lev">距强平 24.4%</span></div>
             <div class="pos-g2">
@@ -530,123 +545,114 @@ html[data-theme="light"] .phone{border-color:#1e293b;box-shadow:0 20px 50px rgba
               <div class="tg"><div class="k">仓位价值</div><div class="v mono">$278,320</div></div>
               <div class="tg"><div class="k">保证金</div><div class="v mono">$92,773</div></div>
             </div>
-            <div class="pf"><span class="lbl">未实现盈亏</span><span class="pnl v-up mono">+$24,830</span><span class="roe" style="background:var(--down-bg);color:var(--down)">ROE +26.76%</span><span class="liq">强平 $612.50</span></div>
+            <div class="pf"><span class="lbl">未实现盈亏</span><span class="pnl v-up mono">+$24,830</span><span class="roe" style="background:var(--up-bg);color:var(--up)">ROE +26.76%</span><span class="liq">强平 $612.50</span></div>
           </div>
-          <div class="ai-bar" style="margin:6px 0 0"><span class="robot">＋</span><span class="t">5 个仓位 · 总价值 $2,918,420 · uPnL 合计 +$344,820；红涨绿跌，ROE = uPnL ÷ 保证金。</span></div>
+          <div class="ai-bar" style="margin:6px 0 0"><span class="robot">＋</span><span class="t">持仓为 clearinghouseState 实时快照；5 仓合计 $2,918,420，uPnL +$344,820；红涨绿跌，ROE = uPnL ÷ 保证金。</span></div>
         </div>
         <div class="tabbar">
           <div class="tab"><span class="ti">📡</span>动态流</div>
-          <div class="tab on"><span class="ti">👥</span>监控</div>
-          <div class="tab"><span class="ti">🔔<span class="nb">3</span></span>告警</div>
+          <div class="tab on"><span class="ti">📊</span>我的监控</div>
+          <div class="tab"><span class="ti">✨</span>信号</div>
           <div class="tab"><span class="ti">⚙</span>我的</div>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- 监控页 · ②-c 监控 · 交易记录（同页切换态） -->
+  <!-- 屏2-b：我的监控 · 交易明细（同页切换态） -->
   <div class="phone-wrap">
-    <div class="phone-label">②-c 监控 · 交易记录（同页切换态）</div>
+    <div class="phone-label">②-b 我的监控 · 交易明细 <span>（同页切换态）</span></div>
     <div class="phone">
       <div class="notch"></div>
       <div class="statusbar"><span>00:24</span><span class="sb-icons">▮▮▮ ⌁ ▰</span></div>
       <div class="screen">
         <div class="app-top">
-          <div class="app-top-row"><span style="font-size:20px;line-height:1">‹</span><div class="bn">监控</div></div>
+          <div class="app-top-row"><span style="font-size:20px;line-height:1">‹</span><div class="bn">我的监控</div></div>
         </div>
         <div class="page-hd" style="padding-bottom:0">
-          <div class="row"><div><h2>监控</h2><div class="sub">合约监控 · 总览 / 持仓 / 成交 / 名单</div></div></div>
+          <div class="row"><div><h2>我的监控</h2><div class="sub">KOL 合约持仓 · 交易明细</div></div></div>
           <div class="trader-pills">
             <div class="tp on"><div class="n">憨巴小龙 ✓</div><div class="a">0x8e09…70c9 · 5 仓</div></div>
             <div class="tp"><div class="n">链上猎手</div><div class="a">0x4b21…9a3f · 1 仓</div></div>
           </div>
-          <div class="seg"><span class="">总览</span><span class="">持仓 <b>5</b></span><span class="on">交易记录 <b>8</b></span><span class="">名单 <b>5</b></span></div>
+          <div class="seg"><span class="">持仓 <b>5</b></span><span class="on">交易明细 <b>8</b></span></div>
         </div>
         <div class="monitor-body">
-          <div class="rec-item"><div class="ric ai-red">B</div><div class="c"><div class="t">BTC <span class="side-badge side-long" style="font-size:11px;padding:2px 7px">多 开仓</span> <span class="sig-fire" style="font-size:11px;padding:2px 6px">🔥大额</span></div><div class="d">09-12 16:42 · $103,180 × 2.40 · 已实现 <span style="color:var(--text-dim)">—</span> · 0x7f…a3</div></div><div class="amt mono">$247,632</div></div>
-          <div class="rec-item"><div class="ric ai-red">E</div><div class="c"><div class="t">ETH <span class="side-badge side-long" style="font-size:11px;padding:2px 7px">多 加仓</span></div><div class="d">09-12 15:18 · $3,842 × 18.5 · 已实现 <span style="color:var(--text-dim)">—</span></div></div><div class="amt mono">$71,077</div></div>
-          <div class="rec-item"><div class="ric ai-red">S</div><div class="c"><div class="t">SOL <span class="side-badge side-long" style="font-size:11px;padding:2px 7px">多 平仓</span></div><div class="d">09-12 14:03 · $211.80 × 1,200 · 已实现 <span class="v-up mono">+$32,880</span> · 0x9d…4e</div></div><div class="amt mono">$254,160</div></div>
-          <div class="rec-item"><div class="ric ai-red">H</div><div class="c"><div class="t">HYPE <span class="side-badge side-long" style="font-size:11px;padding:2px 7px">多 开仓</span></div><div class="d">09-12 11:26 · $43.90 × 1,850 · 已实现 <span style="color:var(--text-dim)">—</span></div></div><div class="amt mono">$81,215</div></div>
-          <div class="rec-item"><div class="ric ai-sky">Z</div><div class="c"><div class="t">ZEC <span class="side-badge side-short" style="font-size:11px;padding:2px 7px">空 开仓</span></div><div class="d">09-12 09:47 · $526.30 × 128.4 · 已实现 <span style="color:var(--text-dim)">—</span></div></div><div class="amt mono">$67,582</div></div>
-          <div class="rec-item"><div class="ric ai-red">B</div><div class="c"><div class="t">BTC <span class="side-badge side-long" style="font-size:11px;padding:2px 7px">多 减仓</span></div><div class="d">09-11 22:15 · $101,640 × 0.80 · 已实现 <span class="v-up mono">+$9,420</span></div></div><div class="amt mono">$81,312</div></div>
-          <div class="rec-item"><div class="ric ai-sky">E</div><div class="c"><div class="t">ETH <span class="side-badge side-short" style="font-size:11px;padding:2px 7px">空 平仓</span></div><div class="d">09-11 19:33 · $3,510 × 12.0 · 已实现 <span class="v-up mono">−$4,860</span> · 0x3f…68</div></div><div class="amt mono">$42,120</div></div>
-          <div class="rec-item"><div class="ric ai-red">S</div><div class="c"><div class="t">SOL <span class="side-badge side-long" style="font-size:11px;padding:2px 7px">多 开仓</span> <span class="sig-fire" style="font-size:11px;padding:2px 6px">⚡高频</span></div><div class="d">09-11 16:08 · $188.40 × 2,100 · 已实现 <span style="color:var(--text-dim)">—</span> · 0x6c…d1</div></div><div class="amt mono">$395,640</div></div>
-          <div class="ai-bar" style="margin:6px 0 0"><span class="robot">＋</span><span class="t">取自 <b>userFills</b>；🔥大额建仓 &gt;$100K，⚡高频 1h 内 ≥3 笔；已实现盈亏仅平/减仓腿有值。</span></div>
+          <div class="rec-item"><div class="ric ai-red">B</div><div class="c"><div class="t">BTC <span class="side-badge side-long" style="font-size:11px;padding:2px 7px">多 加仓</span></div><div class="d">12-23 00:22 · $94,280 × 3.29 · 已实现 <span style="color:var(--text-dim)">—</span> · 0x7f…a3</div></div><div class="amt mono">$310,181</div></div>
+          <div class="rec-item"><div class="ric ai-red">B</div><div class="c"><div class="t">BTC <span class="side-badge side-long" style="font-size:11px;padding:2px 7px">多 加仓</span></div><div class="d">12-22 18:24 · $94,280 × 4.77 · 已实现 <span style="color:var(--text-dim)">—</span></div></div><div class="amt mono">$449,716</div></div>
+          <div class="rec-item"><div class="ric ai-red">S</div><div class="c"><div class="t">SOL <span class="side-badge side-long" style="font-size:11px;padding:2px 7px">多 减仓</span></div><div class="d">12-22 14:03 · $212.60 × 100 · 已实现 <span class="v-up mono">+$2,840</span> · 0x9d…4e</div></div><div class="amt mono">$21,260</div></div>
+          <div class="rec-item"><div class="ric ai-red">H</div><div class="c"><div class="t">HYPE <span class="side-badge side-long" style="font-size:11px;padding:2px 7px">多 加仓</span></div><div class="d">12-22 11:26 · $44.72 × 400 · 已实现 <span style="color:var(--text-dim)">—</span></div></div><div class="amt mono">$17,888</div></div>
+          <div class="rec-item"><div class="ric ai-sky">Z</div><div class="c"><div class="t">ZEC <span class="side-badge side-short" style="font-size:11px;padding:2px 7px">空 开仓</span></div><div class="d">12-22 09:47 · $526.30 × 128.4 · 已实现 <span style="color:var(--text-dim)">—</span></div></div><div class="amt mono">$67,577</div></div>
+          <div class="rec-item"><div class="ric ai-red">B</div><div class="c"><div class="t">BTC <span class="side-badge side-long" style="font-size:11px;padding:2px 7px">多 减仓</span></div><div class="d">12-21 22:15 · $101,640 × 0.80 · 已实现 <span class="v-up mono">+$5,888</span></div></div><div class="amt mono">$81,312</div></div>
+          <div class="rec-item"><div class="ric ai-sky">E</div><div class="c"><div class="t">ETH <span class="side-badge side-short" style="font-size:11px;padding:2px 7px">空 平仓</span></div><div class="d">12-21 19:33 · $3,510 × 12.0 · 已实现 <span class="v-down mono">−$4,860</span> · 0x3f…68</div></div><div class="amt mono">$42,120</div></div>
+          <div class="rec-item"><div class="ric ai-red">S</div><div class="c"><div class="t">SOL <span class="side-badge side-long" style="font-size:11px;padding:2px 7px">多 开仓</span> <span class="sig-fire" style="font-size:11px;padding:2px 6px">⚡高频</span></div><div class="d">12-21 16:08 · $188.40 × 2,100 · 已实现 <span style="color:var(--text-dim)">—</span> · 0x6c…d1</div></div><div class="amt mono">$395,640</div></div>
+          <div class="ai-bar" style="margin:6px 0 0"><span class="robot">＋</span><span class="t">取自 <b>userFills</b>；🔥大额建仓 &gt;$100K，⚡高频 1h 内 ≥3 笔；已实现盈亏仅平 / 减仓腿有值（红涨绿跌）。</span></div>
         </div>
         <div class="tabbar">
           <div class="tab"><span class="ti">📡</span>动态流</div>
-          <div class="tab on"><span class="ti">👥</span>监控</div>
-          <div class="tab"><span class="ti">🔔<span class="nb">3</span></span>告警</div>
+          <div class="tab on"><span class="ti">📊</span>我的监控</div>
+          <div class="tab"><span class="ti">✨</span>信号</div>
           <div class="tab"><span class="ti">⚙</span>我的</div>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- 监控页 · ②-d 监控 · 名单（同页切换态） -->
-  <div class="phone-wrap" id="s2d">
-    <div class="phone-label">②-d 监控 · 名单（同页切换态）</div>
-    <div class="phone">
-      <div class="notch"></div>
-      <div class="statusbar"><span>00:24</span><span class="sb-icons">▮▮▮ ⌁ ▰</span></div>
-      <div class="screen">
-        <div class="app-top">
-          <div class="app-top-row"><span style="font-size:20px;line-height:1">‹</span><div class="bn">监控</div></div>
-        </div>
-        <div class="page-hd" style="padding-bottom:0">
-          <div class="row"><div><h2>监控</h2><div class="sub">合约监控 · 总览 / 持仓 / 成交 / 名单</div></div></div>
-          <div class="trader-pills">
-            <div class="tp on"><div class="n">憨巴小龙 ✓</div><div class="a">0x8e09…70c9 · 5 仓</div></div>
-            <div class="tp"><div class="n">链上猎手</div><div class="a">0x4b21…9a3f · 1 仓</div></div>
-          </div>
-          <div class="seg"><span class="">总览</span><span class="">持仓 <b>5</b></span><span class="">交易记录 <b>8</b></span><span class="on">名单 <b>5</b></span></div>
-        </div>
-        <div class="monitor-body">
-          <div class="m-group">
-            <div class="gt">🐦 推特 KOL <span class="cnt">3</span></div>
-            <div class="m-item"><div class="avatar av-sky">M</div><div class="info"><div class="n">Ether Monk ✓</div><div class="d">@ether_monk · 12.4K 粉</div></div><span class="stat">监控中</span></div>
-            <div class="m-item"><div class="avatar av-amber">猫</div><div class="info"><div class="n">镭射猫 ✓</div><div class="d">@397397 · 8.1K 粉</div></div><span class="stat">监控中</span></div>
-            <div class="m-item"><div class="avatar av-violet">A</div><div class="info"><div class="n">Ali Martinez</div><div class="d">@ali_charts · 92K 粉</div></div><span class="stat off">已暂停</span></div>
-          </div>
-          <div class="m-group">
-            <div class="gt">📈 合约交易员 <span class="cnt">2</span></div>
-            <div class="m-item"><div class="avatar av-indigo">憨</div><div class="info"><div class="n">憨巴小龙 ✓</div><div class="d mono">0x8e09…70c9 · Hyperliquid</div></div><span class="stat">监控中</span></div>
-            <div class="m-item"><div class="avatar av-amber">0x</div><div class="info"><div class="n">链上猎手</div><div class="d mono">0x4b21…9a3f · Hyperliquid</div></div><span class="stat">监控中</span></div>
-          </div>
-          <div class="ai-bar" style="margin:0"><span class="robot">🔒</span><span class="t">名单由管理员在后台统一维护，App 端<b>仅查看</b>；不提供添加 / 修改 / 删除入口，避免误改监控数据。</span></div>
-        </div>
-        <div class="tabbar">
-          <div class="tab"><span class="ti">📡</span>动态流</div>
-          <div class="tab on"><span class="ti">👥</span>监控</div>
-          <div class="tab"><span class="ti">🔔<span class="nb">3</span></span>告警</div>
-          <div class="tab"><span class="ti">⚙</span>我的</div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 屏3：告警 -->
+  <!-- 屏3：信号（替代原告警中心） -->
   <div class="phone-wrap">
-    <div class="phone-label">③ 告警中心</div>
+    <div class="phone-label">③ 信号 <span>（替代原「告警中心」· 跨源汇总）</span></div>
     <div class="phone">
       <div class="notch"></div>
       <div class="statusbar"><span>00:24</span><span class="sb-icons">▮▮▮ ⌁ ▰</span></div>
       <div class="screen">
         <div class="app-top">
-          <div class="app-top-row"><span style="font-size:20px;line-height:1">‹</span><div class="bn">告警</div><span style="margin-left:auto;font-size:12px;color:var(--accent-indigo);font-weight:700">全部已读</span></div>
+          <div class="app-top-row"><span style="font-size:20px;line-height:1">‹</span><div class="bn">信号</div><span style="margin-left:auto;font-size:12px;color:var(--accent-indigo);font-weight:700">全部已读</span></div>
         </div>
-        <div class="page-hd"><h2>告警中心</h2><div class="sub">大额开单 · KOL 喊单 · 清算风险 · 北京时间 UTC+8</div></div>
+        <div class="page-hd"><h2>信号</h2><div class="sub">多源合并 · 只留值得现在看的事</div></div>
         <div class="monitor-body">
-          <div class="alert-item"><div class="ai-ic ai-red">📈</div><div class="c"><div class="t">憨巴小龙 大额加仓 BTC 多单</div><div class="m">仓位 $1.24M · 杠杆 4x · 标记价 $103,420（+9.69%）</div><div class="time">12-23 00:22</div></div><span class="unread-dot"></span></div>
-          <div class="alert-item"><div class="ai-ic ai-sky">🐦</div><div class="c"><div class="t">@ether_monk 连续提及 $SOL</div><div class="m">近 1 小时第 3 次提及 SOL，历史此类信号后 24h 平均 +6.2%</div><div class="time">12-23 00:16</div></div><span class="unread-dot"></span></div>
-          <div class="alert-item"><div class="ai-ic ai-amber">⚠</div><div class="c"><div class="t">链上猎手 ETH 空单接近清算价</div><div class="m">标记价 $4,620 · 清算价 $4,820 · 距离 4.3%</div><div class="time">12-23 00:03</div></div><span class="unread-dot"></span></div>
-          <div class="alert-item"><div class="ai-ic ai-sky">🐦</div><div class="c"><div class="t">@ali_charts 发布 BTC 关键位分析</div><div class="m">提及 $BTC “$100K is the level to watch” · 已暂停监控</div><div class="time">12-22 23:24</div></div></div>
-          <div class="alert-item"><div class="ai-ic ai-red">📈</div><div class="c"><div class="t">憨巴小龙 平仓 HYPE 多单</div><div class="m">已实现盈亏 +$4,820 · 持有 3 天</div><div class="time">12-22 21:24</div></div></div>
+          <div class="sig-hero"><span>今日 <b>3</b> 条信号 · <b>2</b> 条高优先</span><span style="margin-left:auto;color:var(--accent-indigo);font-weight:700">2 未读</span></div>
+
+          <div class="signal consensus">
+            <span class="dotu"></span>
+            <div class="sh"><span class="stype consensus">共识提及</span><span class="prio">高优先</span></div>
+            <div class="st">3 位 KOL 近 1 小时连续提及 $SOL，且与交易员持仓同向</div>
+            <div class="se">
+              <div class="ev"><span class="dot"></span><span>Ether Monk 提及 <b>3 次</b>（最近 00:16）· 镭射猫 提及 1 次</span></div>
+              <div class="ev"><span class="dot"></span><span>憨巴小龙 <b>SOL 多 3x</b> · 浮盈 <b>+$64,520</b>（ROE +46.2%）</span></div>
+            </div>
+            <div class="why"><b>怎么看</b>：内容热度与链上持仓同向 → 多头共振，关注 $212.60 上方能否延续。</div>
+            <div class="sf"><span>12-23 00:16</span><span class="act">看动态</span><span class="act">看持仓</span></div>
+          </div>
+
+          <div class="signal big">
+            <span class="dotu"></span>
+            <div class="sh"><span class="stype big">大额开仓</span><span class="prio">高优先</span></div>
+            <div class="st">憨巴小龙 加仓 BTC 多单 $310.5K · 4x</div>
+            <div class="se">
+              <div class="ev"><span class="dot"></span><span>开仓价 <b>$94,280</b> · 标记价 <b>$103,420</b> · 仓位价值 <b>$1.24M</b></span></div>
+              <div class="ev"><span class="dot"></span><span>ROE <b>+38.2%</b> · 距强平 24.4%（$78,150）</span></div>
+            </div>
+            <div class="why"><b>怎么看</b>：大额顺势加仓，BTC 暂无其他 KOL 共识 → 单点信号，等回踩确认。</div>
+            <div class="sf"><span>12-23 00:22</span><span class="act">看持仓</span><span class="act">开单详情</span></div>
+          </div>
+
+          <div class="signal risk">
+            <div class="sh"><span class="stype risk">风险预警</span><span class="prio">需留意</span></div>
+            <div class="st">链上猎手 ETH 空单距强平仅 4.3%</div>
+            <div class="se">
+              <div class="ev"><span class="dot"></span><span>标记价 <b>$4,620</b> · 强平价 <b>$4,820</b> · 距离 <b>4.3%</b></span></div>
+              <div class="ev"><span class="dot"></span><span>未实现 <b>-$13,320</b> · ROE <b>-78.1%</b>（4x 空单）</span></div>
+            </div>
+            <div class="why"><b>怎么看</b>：再涨 4.3% 触发清算 → 留意被动平仓带来的短时买盘。</div>
+            <div class="sf"><span>12-23 00:03</span><span class="act">看持仓</span></div>
+          </div>
+
+          <div class="ai-bar" style="margin:2px 0 0"><span class="robot">＋</span><span class="t">信号 = 告警事件按「币种 / 对象 / 1h 时间窗」合并去重 + 排序 + 补证据与动作；<b>不再重复动态流的原始流水</b>。</span></div>
         </div>
         <div class="tabbar">
           <div class="tab"><span class="ti">📡</span>动态流</div>
-          <div class="tab"><span class="ti">👥</span>监控</div>
-          <div class="tab on"><span class="ti">🔔</span>告警</div>
+          <div class="tab"><span class="ti">📊</span>我的监控</div>
+          <div class="tab on"><span class="ti">✨</span>信号</div>
           <div class="tab"><span class="ti">⚙</span>我的</div>
         </div>
       </div>
@@ -655,7 +661,7 @@ html[data-theme="light"] .phone{border-color:#1e293b;box-shadow:0 20px 50px rgba
 
   <!-- 屏4：我的 -->
   <div class="phone-wrap">
-    <div class="phone-label">④ 我的 / 设置</div>
+    <div class="phone-label">④ 我的 <span>（含监控名单管理入口）</span></div>
     <div class="phone">
       <div class="notch"></div>
       <div class="statusbar"><span>00:24</span><span class="sb-icons">▮▮▮ ⌁ ▰</span></div>
@@ -664,29 +670,85 @@ html[data-theme="light"] .phone{border-color:#1e293b;box-shadow:0 20px 50px rgba
         <div class="me-body">
           <div class="me-card">
             <div class="avatar av-indigo">我</div>
-            <div><div class="n">Bitdge 用户</div><div class="d">已绑定监控：3 KOL · 2 交易员</div></div>
+            <div><div class="n">Bitdge 用户</div><div class="d">监控中：3 KOL · 2 合约交易员</div></div>
+          </div>
+          <div class="me-group">
+            <div class="me-row"><span class="ri">📋</span>管理推特 KOL<span class="rv">3 位 ›</span></div>
+            <div class="me-row"><span class="ri">📈</span>合约交易员<span class="rv">2 位 · 服务器维护</span></div>
+            <div class="me-note">🔒 名单管理仅限管理员：进入需口令验证；增删改只在本机 App 内发起，服务端校验通过才写入。网页端与未解锁设备保持只读。</div>
           </div>
           <div class="me-group">
             <div class="me-row"><span class="ri">🔔</span>推送通知<div class="toggle on"></div></div>
-            <div class="me-row"><span class="ri">⚡</span>大额开单告警（&gt; $50K）<div class="toggle on"></div></div>
+            <div class="me-row"><span class="ri">⚡</span>大额开仓提醒（&gt; $100K）<div class="toggle on"></div></div>
             <div class="me-row"><span class="ri">🔥</span>KOL 多次提及提醒<div class="toggle on"></div></div>
-            <div class="me-row"><span class="ri">🤖</span>AI 重点分析<div class="toggle on"></div></div>
+            <div class="me-row"><span class="ri">🧭</span>强平风险提醒<div class="toggle on"></div></div>
           </div>
           <div class="me-group">
-            <div class="me-row"><span class="ri">🌐</span>数据源<span class="rv">腾讯云 · 已连接</span></div>
-            <div class="me-row"><span class="ri">🔄</span>刷新频率<span class="rv">30 秒</span></div>
-            <div class="me-row"><span class="ri">🌙</span>外观主题<span class="rv">跟随系统</span></div>
-            <div class="me-row"><span class="ri">📤</span>转发配置<span class="rv">已设置 ↗</span></div>
-          </div>
-          <div class="me-group">
+            <div class="me-row"><span class="ri">🌐</span>数据源<span class="rv">源码同源 · 已连接</span></div>
+            <div class="me-row"><span class="ri">🌙</span>强制亮色主题<div class="toggle"></div></div>
             <div class="me-row"><span class="ri">ℹ</span>Bitdge v1.0.0<span class="rv">bitdge.com</span></div>
           </div>
         </div>
         <div class="tabbar">
           <div class="tab"><span class="ti">📡</span>动态流</div>
-          <div class="tab"><span class="ti">👥</span>监控</div>
-          <div class="tab"><span class="ti">🔔</span>告警</div>
+          <div class="tab"><span class="ti">📊</span>我的监控</div>
+          <div class="tab"><span class="ti">✨</span>信号</div>
           <div class="tab on"><span class="ti">⚙</span>我的</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 屏4-b：管理推特 KOL（管理员已解锁） -->
+  <div class="phone-wrap">
+    <div class="phone-label">④-b 管理推特 KOL <span>（管理员已口令解锁）</span></div>
+    <div class="phone">
+      <div class="notch"></div>
+      <div class="statusbar"><span>00:24</span><span class="sb-icons">▮▮▮ ⌁ ▰</span></div>
+      <div class="screen">
+        <div class="app-top"><div class="app-top-row"><span style="font-size:20px;line-height:1">‹</span><div class="bn">管理 KOL</div><span class="lock-tag" style="margin-left:auto">🔓 管理员</span></div></div>
+        <div class="page-hd"><h2>推特 KOL</h2><div class="sub">新增 · 改名 · 暂停 / 删除｜改动即时生效</div></div>
+        <div class="monitor-body">
+          <div class="m-item"><div class="avatar av-sky">M</div><div class="info"><div class="n">Ether Monk ✓</div><div class="d">@ether_monk · 12.4K 粉</div></div><span class="stat">监控中</span><span class="m-act">编辑</span><span class="m-act del">删除</span></div>
+          <div class="m-item"><div class="avatar av-amber">猫</div><div class="info"><div class="n">镭射猫 ✓</div><div class="d">@397397 · 8.1K 粉</div></div><span class="stat">监控中</span><span class="m-act">编辑</span><span class="m-act del">删除</span></div>
+          <div class="m-item"><div class="avatar av-violet">A</div><div class="info"><div class="n">Ali Martinez</div><div class="d">@ali_charts · 92K 粉</div></div><span class="stat off">已暂停</span><span class="m-act">编辑</span><span class="m-act del">删除</span></div>
+          <div class="add-btn">＋ 添加 KOL</div>
+          <div class="ai-bar" style="margin:0"><span class="robot">🔒</span><span class="t">已通过管理员口令验证（本次会话有效）；写接口需携带 <b>X-Admin-Token</b>，错误 / 缺失返回 401。口令不落盘、不进日志、不写 URL。</span></div>
+        </div>
+        <div class="tabbar">
+          <div class="tab"><span class="ti">📡</span>动态流</div>
+          <div class="tab"><span class="ti">📊</span>我的监控</div>
+          <div class="tab"><span class="ti">✨</span>信号</div>
+          <div class="tab on"><span class="ti">⚙</span>我的</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 屏4-c：添加 / 编辑 KOL 弹层 -->
+  <div class="phone-wrap">
+    <div class="phone-label">④-c 添加 / 编辑 KOL <span>（管理员弹层）</span></div>
+    <div class="phone">
+      <div class="notch"></div>
+      <div class="statusbar"><span>00:24</span><span class="sb-icons">▮▮▮ ⌁ ▰</span></div>
+      <div class="screen">
+        <div class="app-top"><div class="app-top-row"><span style="font-size:20px;line-height:1">‹</span><div class="bn">管理 KOL</div><span class="lock-tag" style="margin-left:auto">🔓 管理员</span></div></div>
+        <div class="page-hd"><h2>推特 KOL</h2><div class="sub">新增 · 改名 · 暂停 / 删除｜改动即时生效</div></div>
+        <div class="monitor-body">
+          <div class="m-item"><div class="avatar av-sky">M</div><div class="info"><div class="n">Ether Monk ✓</div><div class="d">@ether_monk · 12.4K 粉</div></div><span class="stat">监控中</span><span class="m-act">编辑</span><span class="m-act del">删除</span></div>
+          <div class="m-item"><div class="avatar av-amber">猫</div><div class="info"><div class="n">镭射猫 ✓</div><div class="d">@397397 · 8.1K 粉</div></div><span class="stat">监控中</span><span class="m-act">编辑</span><span class="m-act del">删除</span></div>
+        </div>
+        <div class="sheet-mask">
+          <div class="sheet">
+            <h4>添加 KOL</h4>
+            <div class="sub">保存后服务端写入名单，下一轮采集自动抓取昵称 / 头像 / 粉丝数</div>
+            <label>推特账号（@handle）</label>
+            <div class="inp mono">@new_kol</div>
+            <label>备注名（仅后台识别用，可选）</label>
+            <div class="inp ph">例如：新 KOL 备注</div>
+            <div class="srow"><span>添加后立即启用监控</span><div class="toggle on" style="margin-left:auto"></div></div>
+            <div class="btns"><div class="b cancel">取消</div><div class="b ok">保存并生效</div></div>
+          </div>
         </div>
       </div>
     </div>
@@ -704,7 +766,7 @@ html[data-theme="light"] .phone{border-color:#1e293b;box-shadow:0 20px 50px rgba
           <div class="dt-head">
             <div class="avatar av-indigo">憨</div>
             <div style="flex:1"><div style="font-size:14px;font-weight:700">憨巴小龙 <span class="vf" style="color:var(--accent-sky)">✓</span></div><div style="font-size:11px;color:var(--text-dim);margin-top:3px">0x8e09…70c9 · Hyperliquid</div></div>
-            <span class="side-badge side-long">开多 5x</span>
+            <span class="side-badge side-long">开多 4x</span>
           </div>
           <div class="dt-coin">BTC <small style="font-size:12px;color:var(--text-dim);font-weight:500">永续合约</small></div>
           <div class="dt-grid">
@@ -725,11 +787,12 @@ html[data-theme="light"] .phone{border-color:#1e293b;box-shadow:0 20px 50px rgba
             <div class="timeline-item"><span class="dotc"></span><span class="tt"><b>加仓多单</b> $450K @ $94,280 · 12-22 18:24（北京时间）</span></div>
             <div class="timeline-item"><span class="dotc"></span><span class="tt"><b>开多</b> $480K @ $94,280 · 12-21 00:22（北京时间）</span></div>
           </div>
+          <div style="font-size:11px;color:var(--text-dim);margin-top:12px;line-height:1.6">时间均为北京时间 UTC+8；推文为原文发布时间，开单 / 成交取 Hyperliquid 时间，信号取触发时间。</div>
         </div>
         <div class="tabbar">
           <div class="tab"><span class="ti">📡</span>动态流</div>
-          <div class="tab"><span class="ti">👥</span>监控</div>
-          <div class="tab"><span class="ti">🔔</span>告警</div>
+          <div class="tab"><span class="ti">📊</span>我的监控</div>
+          <div class="tab"><span class="ti">✨</span>信号</div>
           <div class="tab"><span class="ti">⚙</span>我的</div>
         </div>
       </div>
@@ -741,17 +804,30 @@ html[data-theme="light"] .phone{border-color:#1e293b;box-shadow:0 20px 50px rgba
 <div class="design-note">
   <h3>设计说明（给实现 BOT / 豆包）</h3>
   <b>定位</b>：Bitdge = 监控指定推特 KOL 发言 + Hyperliquid 交易员开单，推到安卓 App 与电脑网页（bitdge.com）。本稿为<b>安卓原生 App 视觉</b>，非 WebView 套壳；后端监控/转发程序在腾讯云，前端只消费接口。<br>
-  <b>五屏（监控页集成原「合约监控」，含四个切换态）</b>：① 实时动态流 ② 监控（顶部交易员切换 +「总览 / 持仓 / 交易记录 / 名单」四段切换，<b>默认总览</b>：身份条 + 4 资产卡 + 业绩表现 6 项 + 方向偏向条 + 权益曲线；持仓为 5 仓位明细卡；交易记录为 8 笔成交时间线；名单为 KOL / 交易员分组只读清单：推特 KOL 3 位 + 合约交易员 2 位，含「监控中 / 已暂停」状态；<b>无「＋ 添加」入口、无行内 ✎ / ✕ 操作、无添加 / 修改 / 删除弹层</b>）③ 告警中心 ④ 我的 ⑤ 开单详情。<br>
-  <b>名单只读（红线，2026-12-23 修订）</b>：监控名单（推特 KOL / 合约交易员）<b>由管理员在后台统一维护</b>，App 与网页端一律只读展示：不提供「＋ 添加」入口（含监控页右上角与分组头），不提供添加 / 修改 / 删除弹层、表单或行内 ✎ / ✕ 操作；前端不调用任何写接口，后端不向公开端暴露 <code>POST / PATCH / DELETE /api/watchlist</code>，仅保留 <code>GET</code> 读取，避免他人新增或篡改监控数据；如需调整名单由管理员在后台操作。<br>
-  <b>动态流卡片字段</b>：推文 = KOL 头像/名字/认证/handle/<b>真实发布时间</b> + 原文（$代币高亮）+ <b>中文译文（「译」徽标块，仅外文推文显示）</b> + 代币标签 + 信号徽章（🔥多次提及/💰大额/⏳早期）+ 互动数(评论/转发/点赞) + 原文链接；开单 = 交易员 + 地址 + 币种与方向同行 + 开仓价/标记价/仓位/杠杆 + 未实现盈亏 + ROE + 链上链接。<br>
-  <b>时间口径（红线）</b>：全站统一<b>北京时间 UTC+8</b>，精确到分钟（<code>YYYY-MM-DD HH:MM</code> 或列表简写 <code>MM-DD HH:MM</code>），不使用「X 分钟前/小时前」相对时间。推文时间取推特原文 <code>created_at</code> 转 UTC+8（<b>非抓取/入库时间</b>）；开单与交易记录取 Hyperliquid 链上成交时间；告警取触发时间。首屏顶部标「2026-12-23 · 北京时间 UTC+8 · 推文 = 原文发布时间」，服务器下发 ISO8601 带 <code>+08:00</code> 偏移量，前端按本地格式展示到分钟。<br>
-  <b>配色口径</b>：红涨绿跌全站一致（开多/盈利红 <code>--up</code>，开空/亏损绿 <code>--down</code>）；来源区分用中性 tag（推特=天蓝、合约=靛蓝），信号色仅作语义强调。全部 token 化，禁硬编码色，明暗双主题。<br>
-  <b>中文译文可读性（红线，2026-12-23 修订）</b>：译文块文字必须用高对比正文色 <code>--text-translate</code>（暗 <code>#e2e8f0</code> / 亮 <code>#1e293b</code>，对应 Android <code>R.color.text_translate</code>），对 <code>--bg-elev</code> 背景对比度暗色约 11:1、亮色约 14:1；<b>禁止用 <code>--text-secondary</code> / <code>--text-dim</code> 灰色显示译文</b>。译文块底色 <code>--bg-elev</code> + 左侧 3px 靛蓝竖线 +「译」徽标（白字靛蓝底），字号 13px、行高 1.55；中文推文不显示译文块。<br>
-  <b>字号</b>（层级分明）：推文正文 15px、标题 22-26px、人名/告警标题 15px、辅助信息 12px 保底；开单卡 4 列金额为 13px + 等宽数字 + 收紧字距防溢出——手机端阅读清晰。<br>
-  <b>数据自洽红线（示意数值已校准）</b>：与「合约监控」独立页同源同数：ROE = uPnL ÷ 保证金；账户权益 = 可用保证金 + 总持仓价值（$923,736 + $2,918,420 = $3,842,156）；方向偏向按持仓价值汇总（多 $2.64M=90.5% / 空 $0.28M=9.5%）；杠杆率 = 总持仓价值 ÷ 保证金 = 3.16x；未实现盈亏 = 持仓表 uPnL 之和 = +$344,820。BTC 多单：$94,280 / $103,420 / 4x / 仓位 $1,240,500 / 保证金 $310,125 / uPnL +$118,420 / ROE +38.18% / 强平 $78,150；链上猎手 ETH 空单：$3,865→$4,620 / 4x / uPnL −$13,320 / ROE −78.1% / 强平 $4,820（距 4.3%）。最大回撤用中性色，平仓盈利用 📈 红、亏损用 📉 绿。<br>
-  <div class="logo-show"><div class="lg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-label="Bitdge"><defs><linearGradient id="bd2-bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#F6A98B"/><stop offset="0.52" stop-color="#F7C88E"/><stop offset="1" stop-color="#F2A6B8"/></linearGradient><radialGradient id="bd2-glow" cx="47" cy="16" r="34" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFF8EC" stop-opacity="0.45"/><stop offset="1" stop-color="#FFF8EC" stop-opacity="0"/></radialGradient><radialGradient id="bd2-warm" cx="12" cy="54" r="30" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFE6C4" stop-opacity="0.30"/><stop offset="1" stop-color="#FFE6C4" stop-opacity="0"/></radialGradient><radialGradient id="bd2-dot" cx="48" cy="15" r="13" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.28"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient><clipPath id="bd2-clip"><rect width="64" height="64" rx="16"/></clipPath></defs><g clip-path="url(#bd2-clip)"><rect width="64" height="64" fill="url(#bd2-bg)"/><rect width="64" height="64" fill="url(#bd2-glow)"/><rect width="64" height="64" fill="url(#bd2-warm)"/><rect width="64" height="64" fill="url(#bd2-dot)"/><!-- 下弧：合约开单流 --><path d="M23 56C35 55 41 40 47 24" fill="none" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round" opacity="0.58"/><!-- 左弧：推特 KOL 内容流 --><path d="M11 39C22 41 32 31 42 21" fill="none" stroke="#FFFFFF" stroke-width="5.0" stroke-linecap="round" opacity="0.92"/><!-- 汇聚后的可执行信号 --><circle cx="48" cy="15" r="4.4" fill="#FFFFFF" opacity="0.96"/><circle cx="48" cy="15" r="2.0" fill="#FFFDF8"/></g></svg></div><div class="meta"><b>Bitdge 应用图标</b> · 64×64 矢量，温润暖色渐变圆角方底（珊瑚橙→蜜金→柔粉）+ 两道从不同来源汇向右上光点的圆头柔光弧：粗实左弧代表「推特 KOL 内容流」、纤淡下弧代表「合约开单流」，光点即两流汇聚后生成的可执行信号；柔和流体光感，无硬边、无字母<br>用于 App 启动图标，导出按 1024×1024 等比放大，保持圆角比例 r=15/64；首屏顶栏按用户要求不放 LOGO / LIVE / 字标，仅保留铃铛</div></div>
-  <b>LOGO</b>：独立矢量文件 <code>docs/assets/bitdge-logo.svg</code>（64×64，温润暖色渐变圆角方底 + 双流汇聚光点图形：KOL 内容流与合约开单流汇成可执行信号，柔和流体光感，不出现字母）。App 用作启动图标、网页侧栏显示 26×26，双端同源；首屏顶栏不放 LOGO / LIVE / 字标，只留铃铛入口；App 图标导出按 1024×1024 等比放大，保持圆角比例 r=15/64。<br>
-  <b>分工边界</b>：我只出设计稿+规格；安卓 APK、网页前端、腾讯云监控/转发程序由其他 BOT 实现。
+  <b>四 Tab 信息架构（2026-12-23 重构）</b>：<b>① 动态流 ② 我的监控 ③ 信号 ④ 我的</b>；原「告警」Tab 改为「信号」，原「监控」页只保留名单 → 拆成「我的监控（持仓 + 交易明细）」，「添加 / 管理 KOL」收进「我的」。<br>
+  <b>① 动态流（首屏）</b>：<b>页头极简</b>——只保留右上角铃铛与 5 个筛选 chips，不放时间说明条、AI 洞察条等无关信息；<b>时间口径写在细节里</b>（卡片时间用绝对时间到分钟，下钻详情页时间线标「（北京时间）」，详情页脚注注明时区与来源）。四类卡片按时间倒序混排——<b>推文卡 / 开单卡 / 成交明细卡 / 持仓快照卡</b>；筛选 chips 固定 5 个：<b>全部 / 推特 / 开单 / 明细 / 持仓</b>（开单 = open·add·reduce·close 仓位事件；明细 = fill 逐笔成交；持仓 = 当前持仓快照，按更新时间显示「持仓快照 HH:MM」）。推文卡 = KOL 真实头像 / 真实昵称 / 认证 / @handle / 粉丝数 / 真实发布时间 / 原文（$代币高亮）/ 中文译文（「译」徽标块）/ 代币标签 / 信号徽章 / 互动数 / 原文链接；开单卡 = 交易员 + 地址 + 币种与方向（新仓·加仓·减仓·平仓）+ 开仓价 / 标记价 / 仓位 / 杠杆 + 未实现盈亏 + ROE；<b>成交明细卡</b> = 交易员 + 时间 + 币种 + 方向 + 成交价 / 成交数量 / 名义价值 / 已实现盈亏；<b>持仓快照卡</b> = 交易员 + 币种 + 方向·杠杆 + 开仓价 / 标记价 / 仓位价值 / 强平价 + 未实现盈亏 / ROE / 距强平。<br>
+  <b>② 我的监控（KOL 合约持仓 + 交易明细）</b>：顶部 KOL（交易员）切换 pills（显示 5 仓 / 1 仓）→ 3 项摘要（账户权益 / 持仓价值 / 未实现盈亏）→ 两段切换「<b>持仓</b>（默认）/ <b>交易明细</b>」。<b>不再放总览（业绩 / 方向偏向 / 权益曲线）与名单</b>。持仓卡字段：币种 + PERP + 方向·杠杆 + 距强平 + 开仓价 / 标记价 / 仓位价值 / 保证金 + 未实现盈亏 / ROE / 强平价；交易明细字段：时间 + 币种 + 多空与动作 + 成交价 × 数量 + 名义金额 + 已实现盈亏 + 地址缩写；🔥 大额 &gt; $100K、⚡ 高频 1h 内 ≥ 3 笔。空态显示「暂无持仓 / 暂无成交」。<br>
+  <b>③ 信号（替代原「告警中心」，重新设计）</b>：原告警页只是把告警事件按时间再列一遍，与动态流重复，用户看不懂「告警」与「动态」的区别。新「信号」= <b>合并去重后的可执行结论</b>，只保留三类：<br>
+  　1）<b>共识提及</b>（天蓝）：同一币种 1 小时内被 ≥ 2 位监控 KOL 提及，合并为 1 条，列证据（谁提了几次、最近时间）并补关联持仓；<br>
+  　2）<b>大额开仓</b>（红）：交易员新开 / 加仓 ≥ $100K，列开仓价 / 标记价 / 仓位 / ROE / 距强平，并标注是否有 KOL 共识；<br>
+  　3）<b>风险预警</b>（琥珀）：持仓距强平 < 10% 或 ROE < -50%，列强平价 / 距离 / uPnL。<br>
+  每张信号固定 5 段：<b>类型标签 + 优先级（高优先 / 需留意）→ 一句结论标题 → 证据（≤3 条，数字加粗）→「怎么看」一句判断 → 时间 + 动作（看动态 / 看持仓 / 开单详情）</b>；未读红点；同币种同类型 1 小时内只留一条最新（合并计数）。顶部摘要「今日 N 条 · M 条高优先」。<b>不展示原始告警流水</b>；动态流仍保留全部原始事件。<code>GET /api/signals</code> 下发聚合结果（回退兼容 <code>/api/alerts</code>）。<br>
+  <b>④ 我的</b>：用户卡（监控中：3 KOL · 2 合约交易员）→ <b>监控名单</b>组：<b>管理推特 KOL（3 位 ›）</b>、合约交易员（2 位 · 服务器维护）；下方说明管理员口令；→ 通知开关（推送 / 大额开仓 / KOL 多次提及 / 强平风险）→ 数据源、强制亮色主题、版本。<br>
+  <b>④-b / ④-c 管理推特 KOL（新增）</b>：仅从「我的 → 管理推特 KOL」进入，进入前校验<b>管理员口令</b>（服务端校验，通过后本次会话有效）；列表每行：头像 / 真实昵称 / @handle / 状态 + <b>编辑</b> + <b>删除（danger 色）</b>；底部渐变主按钮「＋ 添加 KOL」；添加 / 编辑为底部弹层，字段：推特账号（@handle，必填）/ 备注名（可选）/ 添加后立即启用开关。保存后服务端写入 <code>config.json</code> 的 <code>twitter_accounts</code> 并热更新配置，下一轮采集自动补抓昵称 / 头像 / 粉丝数。<br>
+  <b>名单安全红线（2026-12-23 修订，替代 v1.5 的「全端只读」）</b>：<b>读公开、写受控</b>——网页端与 App 其他页面一律只读，网页端不出现任何名单写入口；写操作只允许在 App「我的 → 管理推特 KOL」解锁后发起，服务端所有名单写接口必须校验请求头 <code>X-Admin-Token</code>（值来自环境变量 <code>BITDGE_ADMIN_TOKEN</code>）：<br>
+  　· 未配置 <code>BITDGE_ADMIN_TOKEN</code> → 写接口一律 <b>403 admin_disabled</b>（默认关闭，保留只读）；<br>
+  　· 缺失 / 错误 token → <b>401 unauthorized</b>；<br>
+  　· 口令只存内存会话，不写入 SharedPreferences / localStorage、不进日志、不放 URL；退出 App 即失效；连续错误限流；<br>
+  　· 合约交易员（需平台 / 地址参数）仍由管理员在服务器 <code>config.json</code> 维护，App 仅只读展示；<br>
+  　· 服务端写名单仍不覆盖密钥字段，写入前校验 JSON，原子替换后热更新；旧客户端与网页端即使伪造请求也会被 401 拒绝。<br>
+  <b>时间口径（红线）</b>：全站统一<b>北京时间 UTC+8</b>，精确到分钟（<code>YYYY-MM-DD HH:MM</code> 或列表简写 <code>MM-DD HH:MM</code>），不使用「X 分钟前 / 小时前」。推文时间取推特原文 <code>created_at</code> 转 UTC+8；开单、成交明细、持仓快照取 Hyperliquid 时间；信号取触发时间。全程 <code>+08:00</code>。<br>
+  <b>配色口径</b>：红涨绿跌全站一致（开多 / 盈利红 <code>--up</code>，开空 / 亏损绿 <code>--down</code>）；来源 / 类型区分用中性 tag（推特天蓝、合约靛蓝、风险琥珀、删除 danger 仅用于危险操作）；全部 token 化、明暗双主题。<br>
+  <b>中文译文可读性（红线）</b>：译文块文字必须用 <code>--text-translate</code>（暗 <code>#e2e8f0</code> / 亮 <code>#1e293b</code>，安卓 <code>R.color.text_translate</code>），对 <code>--bg-elev</code> 对比度 ≥ 10:1；禁止用 <code>--text-secondary</code> / <code>--text-dim</code> 显示译文；仅外文推文显示译文块。<br>
+  <b>KOL 资料抓取与展示（红线）</b>：推文卡、我的监控切换 pills、管理 KOL 列表均显示真实昵称与真实头像；服务端采集各通道解析并持久化 <code>name / avatar / followers / verified</code>；<code>/api/feed</code> 与 <code>/api/watchlist</code> 均下发（头像 200×200）；App 用 <code>AvatarLoader</code> 圆形裁剪 + 内存缓存，失败回退首字母渐变圆；昵称不得用 handle 或配置别名冒充（配置名只作 <code>alias</code>）。<br>
+  <b>数据自洽（示意数值已校准）</b>：憨巴小龙账户权益 $3,842,156.80；5 仓合计 $2,918,420（BTC 1,240,500 + ETH 682,300 + SOL 418,900 + HYPE 298,400 + ZEC 278,320）；uPnL 合计 +$344,820；ROE = uPnL ÷ 保证金（BTC +118,420 ÷ 310,125 = +38.18%）；BTC 三笔建仓 $480K + $450K + $310.5K = $1.24M；成交明细 BTC 加仓 3.29 × $94,280 = $310,181；SOL 减仓 100 × $212.60 = $21,260，相对 $184.20 已实现 +$2,840；链上猎手 ETH 空单：$3,865 → $4,620、4x、仓位 $68,220、保证金 $17,055、uPnL −$13,320、ROE −78.1%、强平 $4,820（距 4.3%）。<br>
+  <b>字号</b>：推文正文 15px、页面标题 22px、卡片标题 15px、辅助信息 11.5px 保底；卡片金额用等宽数字 + 收紧字距防溢出。<br>
+    <div class="logo-show"><div class="lg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-label="Bitdge"><defs><linearGradient id="bd2-bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#F6A98B"/><stop offset="0.52" stop-color="#F7C88E"/><stop offset="1" stop-color="#F2A6B8"/></linearGradient><radialGradient id="bd2-glow" cx="47" cy="16" r="34" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFF8EC" stop-opacity="0.45"/><stop offset="1" stop-color="#FFF8EC" stop-opacity="0"/></radialGradient><radialGradient id="bd2-warm" cx="12" cy="54" r="30" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFE6C4" stop-opacity="0.30"/><stop offset="1" stop-color="#FFE6C4" stop-opacity="0"/></radialGradient><radialGradient id="bd2-dot" cx="48" cy="15" r="13" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.28"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient><clipPath id="bd2-clip"><rect width="64" height="64" rx="16"/></clipPath></defs><g clip-path="url(#bd2-clip)"><rect width="64" height="64" fill="url(#bd2-bg)"/><rect width="64" height="64" fill="url(#bd2-glow)"/><rect width="64" height="64" fill="url(#bd2-warm)"/><rect width="64" height="64" fill="url(#bd2-dot)"/><!-- 下弧：合约开单流 --><path d="M23 56C35 55 41 40 47 24" fill="none" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round" opacity="0.58"/><!-- 左弧：推特 KOL 内容流 --><path d="M11 39C22 41 32 31 42 21" fill="none" stroke="#FFFFFF" stroke-width="5.0" stroke-linecap="round" opacity="0.92"/><!-- 汇聚后的可执行信号 --><circle cx="48" cy="15" r="4.4" fill="#FFFFFF" opacity="0.96"/><circle cx="48" cy="15" r="2.0" fill="#FFFDF8"/></g></svg></div><div class="meta"><b>Bitdge 应用图标</b> · 64×64 矢量，温润暖色渐变圆角方底（珊瑚橙→蜜金→柔粉）+ 两道从不同来源汇向右上光点的圆头柔光弧：粗实左弧代表「推特 KOL 内容流」、纤淡下弧代表「合约开单流」，光点即两流汇聚后生成的可执行信号；柔和流体光感，无硬边、无字母<br>用于 App 启动图标，导出按 1024×1024 等比放大，保持圆角比例 r=15/64；首屏顶栏按用户要求不放 LOGO / LIVE / 字标，仅保留铃铛</div></div>
+  <b>分工边界</b>：我只出设计稿 + 规格；安卓 APK、网页前端、腾讯云监控 / 转发程序由其他 BOT 实现。
 </div>
 
 <script>
