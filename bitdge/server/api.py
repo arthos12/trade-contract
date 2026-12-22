@@ -110,8 +110,9 @@ def _card(ev):
     if ev["kind"] == "tweet":
         card["card"] = "tweet"
         card.update({k: d.get(k) for k in (
-            "kol", "screen_name", "name", "followers", "verified", "text",
-            "coins", "replies", "retweets", "likes", "tweet_url", "is_retweet")})
+            "kol", "screen_name", "name", "followers", "verified", "text", "text_zh",
+            "coins", "replies", "retweets", "likes", "tweet_url", "is_retweet",
+            "created_at")})
     elif ev["kind"] in TRADE_KINDS:
         card["card"] = "trade"
         lev = d.get("lever") or 0

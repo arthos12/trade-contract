@@ -5,11 +5,16 @@
   "api_port": 8000,
   "db_path": "data/bitdge.db",
   "min_notify_notional": 100000,
-  "channels": ["bark"],
+  "channels": [
+    "bark"
+  ],
   "bark_key": "",
   "bark_server": "https://api.day.app",
   "sound": "alarm",
-  "telegram": { "bot_token": "", "chat_id": "" },
+  "telegram": {
+    "bot_token": "",
+    "chat_id": ""
+  },
   "traders": [
     {
       "name": "龙王",
@@ -20,7 +25,14 @@
     }
   ],
   "twitter_accounts": [
-    { "screen_name": "zhangjintalk", "name": "示例账号", "enabled": true }
+    {
+      "screen_name": "zhangjintalk",
+      "name": "示例账号",
+      "enabled": true
+    }
   ],
-  "twitter_auth_token": ""
+  "twitter_auth_token": "",
+  "twitter_ct0": "",
+  "twitter_interval": 1200,
+  "translate_to_zh": true
 }

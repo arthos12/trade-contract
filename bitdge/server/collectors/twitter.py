@@ -122,6 +122,61 @@ def fetch_syndication(screen_name, proxy=None):
     return out
 
 
+# ------------------------------------------------------------------ 通道 1.5：srv 时间线（cookie 认证，本服务器已验证方案）
+
+SRV_SYND = "https://syndication.twitter.com/srv/timeline-profile/screen-name/"
+
+
+def fetch_srv_syndication(screen_name, auth_token, ct0, proxy=None):
+    """带 cookie 的嵌入时间线（auth_token + ct0 + x-csrf-token）。
+
+    本服务器（腾讯云新加坡）实测可用：私密账号（需为粉丝）与公开账号均可抓，
+    是 selenium 缺失 / graphql 被风控时的主通道。字段同 syndication（无互动数）。
+    """
+    if not auth_token or not ct0:
+        raise RuntimeError("无 auth_token/ct0")
+    headers = {
+        "User-Agent": UA,
+        "cookie": f"auth_token={auth_token}; ct0={ct0}",
+        "x-csrf-token": ct0,
+        "accept": "text/html,application/xhtml+xml",
+    }
+    raw = http_text(SRV_SYND + urllib.parse.quote(screen_name), proxy, headers=headers)
+    m = re.search(r'<script id="__NEXT_DATA__" type="application/json">(.*?)</script>',
+                  raw, re.S)
+    if not m:
+        raise RuntimeError("srv syndication 响应无 __NEXT_DATA__（被拦或结构变了）")
+    d = json.loads(m.group(1))
+    entries = ((d.get("props") or {}).get("pageProps") or {}).get("timeline", {}).get("entries") or []
+    out = []
+    for e in entries:
+        t = (e.get("content") or {}).get("tweet") or {}
+        tid, text = t.get("id_str"), (t.get("full_text") or t.get("text") or "")
+        if not tid or not text:
+            continue
+        ts = 0
+        try:
+            from datetime import datetime as _dt
+            ts = int(_dt.strptime(t.get("created_at") or "", "%a %b %d %H:%M:%S %z %Y").timestamp())
+        except Exception:
+            ts = int(time.time())
+        out.append({
+            "screen_name": screen_name,
+            "name": screen_name,
+            "followers": 0,
+            "verified": False,
+            "text": re.sub(r"\s+", " ", text).strip(),
+            "coins": extract_coins(text),
+            "media": [],
+            "replies": 0, "retweets": 0, "likes": 0,
+            "tweet_id": str(tid),
+            "tweet_url": t.get("permalink") or f"https://x.com/{screen_name}/status/{tid}",
+            "is_retweet": text.startswith("RT @"),
+            "created_at": ts,
+        })
+    return out
+
+
 # ------------------------------------------------------------------ 通道 2：GraphQL（auth_token）
 
 _BEARER = ("Bearer AAAAAAAAAAAAAAAAAAAAANRILgAAAAAAnNwIzUejRCOxWdwS1y"
@@ -399,10 +454,11 @@ def fetch_account(account, cfg=None):
     """采集一个账号的最新推文，返回 (统一 dict 列表, 通道名)。
 
     account: {screen_name, name?, enabled?, fixture?}
-    cfg: 全局配置（proxy / twitter_auth_token / twitter_backend / chrome_binary）
+    cfg: 全局配置（proxy / twitter_auth_token / twitter_ct0 / twitter_backend / chrome_binary）
     后端优先级（config.twitter_backend 可指定，默认 auto）：
       fixture（ account 配了 fixture 文件时优先，用于开发联调）
       → selenium（字段全、抗风控，需 Chrome + auth_token）
+      → srv（cookie 认证嵌入时间线，需 auth_token + ct0，本服务器实测主通道）
       → graphql（纯 HTTP，依赖 guest token 可用）
       → syndication（无认证兜底，字段少）
     """
@@ -419,10 +475,15 @@ def fetch_account(account, cfg=None):
         return tweets, "fixture"
 
     token = (account.get("auth_token") or cfg.get("twitter_auth_token") or "").strip()
+    ct0 = (account.get("ct0") or cfg.get("twitter_ct0") or "").strip()
     backend = (cfg.get("twitter_backend") or "auto").lower()
-    order = {"selenium": ["selenium", "graphql", "syndication"],
+    order = {"selenium": ["selenium", "srv", "graphql", "syndication"],
+             "srv": ["srv", "graphql", "syndication"],
              "graphql": ["graphql", "syndication"],
-             "syndication": ["syndication"]}.get(backend, ["selenium", "graphql", "syndication"])
+             "syndication": ["syndication"]}.get(
+        backend, ["selenium", "srv", "graphql", "syndication"])
+    if not (token and ct0):
+        order = [b for b in order if b != "srv"]
 
     errors = []
     for be in order:
@@ -431,6 +492,8 @@ def fetch_account(account, cfg=None):
                 if not token:
                     raise RuntimeError("无 auth_token")
                 tweets = fetch_selenium(sn, token, proxy, cfg.get("chrome_binary"))
+            elif be == "srv":
+                tweets = fetch_srv_syndication(sn, token, ct0, proxy)
             elif be == "graphql":
                 tweets = fetch_graphql(sn, token, proxy) if token else []
                 if not tweets:
@@ -446,13 +509,87 @@ def fetch_account(account, cfg=None):
     raise RuntimeError("；".join(errors))
 
 
+# ------------------------------------------------------------------ 中文翻译（非中文推文 → text_zh，网页/App 双端展示共用）
+
+TRANSLATE_URL = "https://translate.googleapis.com/translate_a/single"
+_trans_cache = {}
+
+
+def translate_zh(text):
+    """非中文文本译成中文（Google gtx 免费接口，无需 key，新加坡服务器直连）。
+
+    返回译文 str；已是中文 / 翻译失败 / 译文与原文相同 → 返回 None。
+    进程内内存缓存；失败静默降级，展示端无 text_zh 字段时显示原文。
+    """
+    t = (text or "").strip()
+    if not t:
+        return None
+    # 按文字体系判断"是否非中文"：先剥掉 URL 和 $币种（它们贡献大量拉丁字母但无语言信息），
+    # 拉丁字母占优才算英文主导；日（平/片假名）韩（谚文）按各自字符计数；中文为主一律不动。
+    count_txt = re.sub(r"https?://\S+|t\.co/\S+|\$[A-Za-z][A-Za-z0-9]{1,9}", " ", t)
+    cjk = sum(1 for ch in count_txt if "一" <= ch <= "鿿")
+    jp = sum(1 for ch in count_txt if "぀" <= ch <= "ヿ")
+    kr = sum(1 for ch in count_txt if "가" <= ch <= "힯")
+    latin = sum(1 for ch in count_txt if ch.isascii() and ch.isalpha())
+    if not ((latin >= 8 and latin >= cjk * 2) or jp >= 8 or kr >= 8):
+        return None
+    if t in _trans_cache:
+        return _trans_cache[t]
+    out = None
+    try:
+        q = urllib.parse.urlencode({
+            "client": "gtx", "sl": "auto", "tl": "zh-CN", "dt": "t", "q": t[:1500]})
+        req = urllib.request.Request(f"{TRANSLATE_URL}?{q}", headers={"User-Agent": UA})
+        d = json.loads(_opener(None).open(req, timeout=10).read().decode("utf-8", "ignore"))
+        parts = [seg[0] for seg in (d[0] or []) if seg and seg[0]]
+        cand = "".join(parts).strip()
+        if cand and cand.lower() != t.lower():
+            out = cand
+        elif latin >= 15:
+            # 混合文本被 auto 判成中文返回原文时，强制按英语再译一次
+            q = urllib.parse.urlencode({
+                "client": "gtx", "sl": "en", "tl": "zh-CN", "dt": "t", "q": t[:1500]})
+            req = urllib.request.Request(f"{TRANSLATE_URL}?{q}", headers={"User-Agent": UA})
+            d = json.loads(_opener(None).open(req, timeout=10).read().decode("utf-8", "ignore"))
+            parts = [seg[0] for seg in (d[0] or []) if seg and seg[0]]
+            cand = "".join(parts).strip()
+            if cand and cand.lower() != t.lower():
+                out = cand
+    except Exception:
+        out = None
+    if out:
+        # 翻译器会剥掉 $ 前缀，按原文已识别的 $币 种补回（保持 $高亮与提及统计口径一致）
+        for coin in extract_coins(t):
+            out = re.sub(rf"(?<!\$)\b{re.escape(coin)}\b", f"${coin}", out)
+    _trans_cache[t] = out
+    return out
+
+
 def collect_account(account, cfg, tstate):
     """采集一个账号，返回 (new_tweets统一事件列表, tstate)。
 
     首次运行只记录游标不产出事件（避免开服刷屏）。
+    防封号（沿用旧项目规则）：默认 1200s + 每账号固定抖动 才扫一轮；
+    401/403 停 30 分钟、429 停 15 分钟（状态存 tstate，跨重启由 collect_state 持久化）。
     """
+    import zlib
     name = account.get("name") or account.get("screen_name") or "未命名"
-    tweets, channel = fetch_account(account, cfg)
+    now = time.time()
+    if now < float(tstate.get("blocked_until") or 0):
+        return [], tstate
+    interval = int(cfg.get("twitter_interval") or 1200) \
+        + zlib.crc32(name.encode("utf-8")) % 121
+    if tstate.get("last_scan") and now - float(tstate["last_scan"]) < interval:
+        return [], tstate
+    try:
+        tweets, channel = fetch_account(account, cfg)
+    except Exception as e:
+        msg = f"{type(e).__name__}: {e}"
+        if "401" in msg or "403" in msg:
+            tstate["blocked_until"] = now + 1800
+        elif "429" in msg:
+            tstate["blocked_until"] = now + 900
+        raise
     seen = set(tstate.get("seen_ids") or [])
     initialized = tstate.get("initialized", False)
 
@@ -465,13 +602,19 @@ def collect_account(account, cfg, tstate):
         return [], tstate
 
     events = []
+    do_translate = bool(cfg.get("translate_to_zh", True))
     for t in fresh:
+        data = {"kol": name, **t}
+        if do_translate:
+            zh = translate_zh(t["text"])
+            if zh:
+                data["text_zh"] = zh
         events.append({
             "type": "tweet",
             "title": f"【{name}】发推",
             "body": (t["text"][:120] + "…") if len(t["text"]) > 120 else t["text"],
             "link": t["tweet_url"],
-            "data": {"kol": name, **t},
+            "data": data,
         })
     tstate["seen_ids"] = list(dict.fromkeys(
         (tstate.get("seen_ids") or []) + [t["tweet_id"] for t in fresh]))[-500:]

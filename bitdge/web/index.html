@@ -100,6 +100,9 @@ a{color:inherit;text-decoration:none}
 
 .tweet-body{font-size:15px;line-height:1.65;color:var(--text-primary);margin:10px 0}
 .tweet-body .cash{color:var(--accent-indigo);font-weight:700}
+.tweet-zh{font-size:14px;line-height:1.6;color:var(--text-secondary);background:var(--bg-elev);border-left:3px solid var(--accent-indigo);border-radius:0 8px 8px 0;padding:8px 12px;margin:2px 0 10px}
+.tweet-zh .zh-tag{display:inline-block;font-size:11px;font-weight:700;color:#fff;background:var(--accent-indigo);border-radius:4px;padding:1px 5px;margin-right:7px;vertical-align:1px}
+.tweet-zh .cash{color:var(--accent-indigo);font-weight:700}
 .tags{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px}
 .tag-coin{font-size:12.5px;font-weight:700;padding:4px 10px;border-radius:6px;background:var(--bg-elev);color:var(--text-secondary);border:1px solid var(--border)}
 .sig{font-size:12.5px;font-weight:700;padding:4px 10px;border-radius:6px;white-space:nowrap}
@@ -247,6 +250,10 @@ a{color:inherit;text-decoration:none}
             <div class="me-row" style="padding:10px 2px;font-size:13px;color:var(--text-dim)">
               为空 = 与网页同源（bitdge.com 部署时自动同源）。改后自动重连。
             </div>
+            <div class="me-row" style="display:flex;align-items:center;gap:11px;padding:10px 2px;font-size:14.5px;border-top:1px solid var(--border-soft)">
+              <span style="width:90px;color:var(--text-secondary)">旧版面板</span>
+              <a href="/dashboard/" target="_blank" rel="noopener" style="color:var(--accent-indigo);font-size:13.5px;text-decoration:none">合约监控面板（熬鹰 / 龙王 / 女王 持仓与权益）↗</a>
+            </div>
           </div>
         </div>
       </div>
@@ -293,6 +300,13 @@ function timeAgo(ts){
   if (d < 3600) return Math.floor(d/60) + ' 分钟前';
   if (d < 86400) return Math.floor(d/3600) + ' 小时前';
   return Math.floor(d/86400) + ' 天前';
+}
+/* 推文发布时间：统一显示北京时间（UTC+8），MM-dd HH:mm，与 viewer 本地时区无关 */
+function fmtCN(ts){
+  if(!ts) return '';
+  var d = new Date((ts + 8*3600 + new Date().getTimezoneOffset()*60) * 1000);
+  function p(n){ return (n<10?'0':'')+n; }
+  return p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes());
 }
 function fmtPrice(v){
   if (v == null || isNaN(v)) return '—';
@@ -376,9 +390,10 @@ function tweetCard(c){
       '<div class="avatar ' + avatarClass(c.screen_name || c.kol || '') + '">' + av + '</div>' +
       '<div class="who"><div class="n">' + esc(c.name || c.kol || '') + (c.verified ? ' <span class="vf">✓</span>' : '') + '</div>' +
       '<div class="sub">@' + esc(c.screen_name || '') + (c.followers ? ' · ' + fmtNum(c.followers) + ' 粉丝' : '') + ' · 推特 KOL</div></div>' +
-      '<span class="src-tag src-tw">推特</span><span class="time-r">' + timeAgo(c.ts) + '</span>' +
+      '<span class="src-tag src-tw">推特</span><span class="time-r" title="北京时间">' + fmtCN(c.created_at || c.ts) + '</span>' +
     '</div>' +
     '<div class="tweet-body">' + hlCash(c.text || '') + '</div>' +
+    (c.text_zh ? '<div class="tweet-zh"><span class="zh-tag">译</span>' + hlCash(c.text_zh) + '</div>' : '') +
     ((coins || sigs.length) ? '<div class="tags">' + coins + sigs.join('') + '</div>' : '') +
     '<div class="card-ft">' +
       (heat >= 500 ? '<span class="ft-i hot">🔥 热度 高</span>' : '') +

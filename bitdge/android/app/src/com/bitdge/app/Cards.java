@@ -83,6 +83,15 @@ public class Cards {
 
     // ---------------------------------------------------------------- 推文卡
 
+    /** 推文发布时间统一显示北京时间（UTC+8）MM-dd HH:mm */
+    private static String fmtBeijing(long tsSec) {
+        if (tsSec <= 0) return "";
+        java.text.SimpleDateFormat f =
+                new java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.CHINA);
+        f.setTimeZone(java.util.TimeZone.getTimeZone("Asia/Shanghai"));
+        return f.format(new java.util.Date(tsSec * 1000L));
+    }
+
     public View tweetCard(final JSONObject c) {
         final LinearLayout card = cardShell();
 
@@ -99,8 +108,8 @@ public class Cards {
         TextView nt = tv(n, 15, t.c(R.color.text_primary), Typeface.BOLD);
         nt.setSingleLine(true); nt.setEllipsize(TextUtils.TruncateAt.END);
         who.addView(nt);
-        TextView sub = tv("@" + c.optString("screen_name", "") + " · " +
-                Theme.timeAgo(c.optLong("ts", 0)), 12, t.c(R.color.text_dim), Typeface.NORMAL);
+        TextView sub = tv("@" + c.optString("screen_name", "") + " · 北京 " +
+                fmtBeijing(c.optLong("created_at", c.optLong("ts", 0))), 12, t.c(R.color.text_dim), Typeface.NORMAL);
         sub.setSingleLine(true);
         who.addView(sub);
         hd.addView(who);
@@ -115,6 +124,19 @@ public class Cards {
         body.setLayoutParams(blp);
         t.tweetText(body, c.optString("text", ""));
         card.addView(body);
+
+        // 中文翻译（非中文推文由服务端翻译，美股/英文等内容展示为中文）
+        String zh = c.optString("text_zh", "");
+        if (!zh.isEmpty()) {
+            TextView zt = tv("译  " + zh, 13.5f, t.c(R.color.text_secondary), Typeface.NORMAL);
+            zt.setLineSpacing(0, 1.4f);
+            zt.setBackground(t.roundedStroke(t.c(R.color.bg_elev), t.c(R.color.border), 6f, 1f));
+            zt.setPadding((int) t.dp(10), (int) t.dp(7), (int) t.dp(10), (int) t.dp(7));
+            LinearLayout.LayoutParams zlp = new LinearLayout.LayoutParams(-1, -2);
+            zlp.setMargins(0, (int) t.dp(6), 0, (int) t.dp(2));
+            zt.setLayoutParams(zlp);
+            card.addView(zt);
+        }
 
         // 标签行
         StringBuilder tags = new StringBuilder();

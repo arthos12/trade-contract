@@ -56,6 +56,8 @@ def load_config():
     # 环境变量覆盖（密钥优先走环境，不进仓库）
     if os.environ.get("TWITTER_AUTH_TOKEN"):
         _CFG["twitter_auth_token"] = os.environ["TWITTER_AUTH_TOKEN"]
+    if os.environ.get("TWITTER_CT0"):
+        _CFG["twitter_ct0"] = os.environ["TWITTER_CT0"]
     if os.environ.get("BARK_KEY"):
         _CFG["bark_key"] = os.environ["BARK_KEY"]
     tg = _CFG.get("telegram") or {}
@@ -180,12 +182,44 @@ def main():
         return
 
     if "--test" in sys.argv:
-        ok = _pusher.push("【Bitdge】监控自检", "推送通道正常，监控已就绪", "")
-        print("测试推送：", "ok" if ok else "失败（检查 bark_key/telegram 配置）")
+        ok = _pusher.push("【Bitdge】监控自检", "推送通道正常，监控已就绪", "", force=True)
+        print("测试推送：", "ok（已发出）" if ok and _CFG.get("channels")
+              else "ok（外发已关闭，仅入库+WS）" if ok else "失败（检查 bark_key/telegram 配置）")
         return
 
     if "--once" in sys.argv:
         run_once()
+        return
+
+    if "--backfill" in sys.argv:
+        # 导入每个 KOL 最近 N 条推文进动态流（首次部署/新增 KOL 时用，避免空 feed）
+        # 只写库不推送；去重靠首次扫描的 seen_ids，重复执行不会产生重复事件推送风险
+        n = 10
+        i = sys.argv.index("--backfill")
+        if i + 1 < len(sys.argv) and sys.argv[i + 1].isdigit():
+            n = int(sys.argv[i + 1])
+        for account in _CFG.get("twitter_accounts") or []:
+            if not account.get("enabled", True):
+                continue
+            name = account.get("name") or account.get("screen_name") or "未命名"
+            try:
+                tweets, channel = TW.fetch_account(account, _CFG)
+            except Exception as e:
+                log(f"回填 {name} 失败：{e}")
+                continue
+            tweets = sorted(tweets, key=lambda t: t["created_at"], reverse=True)[:n]
+            for t in reversed(tweets):
+                data = {"kol": name, **t}
+                if _CFG.get("translate_to_zh", True):
+                    zh = TW.translate_zh(t["text"])
+                    if zh:
+                        data["text_zh"] = zh
+                store.add_event("tweet", name,
+                                f"【{name}】发推",
+                                (t["text"][:120] + "…") if len(t["text"]) > 120 else t["text"],
+                                t["tweet_url"], data)
+            log(f"回填 {name}：{len(tweets)} 条（通道 {channel}）")
+        print(f"回填完成：每个 KOL 最近 {n} 条")
         return
 
     if "--api-only" in sys.argv:

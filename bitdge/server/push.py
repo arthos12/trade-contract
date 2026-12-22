@@ -90,8 +90,13 @@ class Pusher:
         """按 config.channels 依次推送，任一成功即返回 True；全失败入补发队列。
 
         force=True 时无视 channels 开关（用于自检）。
+        channels 为空列表 = 外发推送关闭（事件仍入库 + WS 广播，只不推 Bark/TG）。
         """
-        channels = self.cfg.get("channels") or ["bark"]
+        channels = self.cfg.get("channels")
+        if not channels:
+            if force:
+                print("[push] 外发推送已关闭（channels 为空）：事件仅入库 + WS 广播")
+            return True
         if not (self.cfg.get("bark_key") or (self.cfg.get("telegram") or {}).get("bot_token")):
             print(f"[DRY-RUN] {title} | {body}")
             return True

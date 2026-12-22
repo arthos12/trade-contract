@@ -7,3 +7,7 @@ plans/
 __pycache__/
 *.pyc
 .venv/
+
+# 项目运维记忆（仅本地，不进公开仓库）
+AGENTS.md
+memory/
