@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>BitEdge — 推特 & 合约开单监控（电脑网页 · bitdge.com）</title>
+<title>Bitdge — 推特 & 合约开单监控（电脑网页 · bitdge.com）</title>
 <style>
 :root{
   --bg-base:#0f1419; --bg-card:#1a2029; --bg-hover:#232b36; --bg-elev:#262f3d; --bg-inset:#141a22;
@@ -32,16 +32,16 @@ html[data-theme="light"]{
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;background:var(--bg-base);color:var(--text-primary);font-size:15px}
 .mono{font-family:"SF Mono",Consolas,"Roboto Mono",monospace}
-.spec-strip{display:flex;align-items:center;gap:12px;padding:10px 22px;background:#fffbeb;border-bottom:1px solid #fde68a;color:#92400e;font-size:13px;flex-wrap:wrap}
+.spec-strip{display:flex;align-items:center;gap:12px;padding:8px 22px;background:#fffbeb;border-bottom:1px solid #fde68a;color:#92400e;font-size:12px;flex-wrap:wrap}
 .spec-strip b{color:#78350f;font-size:15px}
 .spec-strip .theme-btn{margin-left:auto;background:#fff;border:1px solid #fde68a;border-radius:8px;padding:6px 14px;font-size:13px;color:#92400e;cursor:pointer;font-weight:600}
 
 /* 布局 */
 .app{display:flex;min-height:calc(100vh - 44px)}
 .sidebar{width:var(--sidebar-w);flex-shrink:0;background:var(--bg-inset);border-right:1px solid var(--border);display:flex;flex-direction:column;position:sticky;top:0;height:calc(100vh - 44px)}
-.sb-logo{display:flex;align-items:center;gap:10px;padding:18px 16px;border-bottom:1px solid var(--border)}
-.sb-logo .logo{width:32px;height:32px;border-radius:9px;background:var(--grad-brand);display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:900;color:#fff}
-.sb-logo .t{font-size:17px;font-weight:800;letter-spacing:.3px}
+.sb-logo{display:flex;align-items:center;gap:9px;padding:14px 16px;border-bottom:1px solid var(--border)}
+.sb-logo .logo{width:26px;height:26px;border-radius:7px;background:var(--grad-brand);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:900;color:#fff}
+.sb-logo .t{font-size:16px;font-weight:800;letter-spacing:.3px}
 .sb-logo .t em{font-style:normal;color:var(--accent-indigo)}
 .sb-nav{padding:14px 10px;flex:1;overflow-y:auto}
 .sb-group{margin-bottom:18px}
@@ -173,7 +173,7 @@ body{font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-se
 <body>
 
 <div class="spec-strip">
-  <b>BitEdge 监控 · 电脑网页（bitdge.com）</b>
+  <b>Bitdge 监控 · 电脑网页（bitdge.com）</b>
   <span>v1.0 · 2026-12-22 · 桌面三栏布局 · 与安卓 App 同源数据 · 红涨绿跌</span>
   <button class="theme-btn" onclick="toggleTheme()">切换主题</button>
 </div>
@@ -181,7 +181,7 @@ body{font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-se
 <div class="app">
   <!-- 侧边栏 -->
   <aside class="sidebar">
-    <div class="sb-logo"><div class="logo">B</div><div class="t">Bit<em>Edge</em></div></div>
+    <div class="sb-logo"><div class="logo">B</div><div class="t">Bit<em>dge</em></div></div>
     <nav class="sb-nav">
       <div class="sb-group">
         <div class="gl">监控中心</div>
@@ -363,7 +363,7 @@ body{font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-se
 
 <div class="design-note">
   <h3>设计说明（给实现 BOT / 豆包）</h3>
-  <b>定位</b>：本页 = BitEdge 电脑端网页（bitdge.com），部署在腾讯云。<b>与安卓 App 同源数据、不同布局</b>：App 用 5 屏手机流程，网页用桌面三栏（侧边栏 + 中间动态流 + 右侧监控概览/AI/告警）。<br>
+  <b>定位</b>：本页 = Bitdge 电脑端网页（bitdge.com），部署在腾讯云。<b>与安卓 App 同源数据、不同布局</b>：App 用 5 屏手机流程，网页用桌面三栏（侧边栏 + 中间动态流 + 右侧监控概览/AI/告警）。<br>
   <b>三栏结构</b>：左=侧边栏（实时动态流默认/告警/AI研判 + 推特KOL/合约交易员管理 + 转发配置/设置）；中=动态流（类型筛选 + KOL/交易员下拉 + AI 洞察横幅 + 推文/开单卡片流）；右=监控概览（4 统计卡 + 正在监控 + AI 研判摘要 + 最新告警）。<br>
   <b>卡片字段</b>：与 App 一致——推文含 handle/粉丝/正文($代币高亮)/代币标签/信号徽章/互动数/原文；开单含地址/币种/方向/开仓价/标记价/强平价/仓位/杠杆/盈亏/ROE/详情链接。网页更强调用网格铺开 5 项关键数据。<br>
   <b>配色口径</b>：红涨绿跌（开多/盈利红 <code>--up</code>、开空/亏损绿 <code>--down</code>）；来源 tag 中性（推特天蓝/合约靛蓝），强平价用琥珀警示，信号色仅语义强调。全 token 化，明暗双主题。<br>
