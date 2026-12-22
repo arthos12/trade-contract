@@ -25,6 +25,7 @@ import time
 
 from fastapi import FastAPI, Query, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 import analysis
 import monitor
@@ -243,7 +244,7 @@ async def _manage_err(req, exc):
 
 
 def _kol_entry(a, st):
-    """名单条目统一对外结构（GET 用；写接口按上游决定已移除，后台管理走 config.json）。"""
+    """名单条目统一对外结构（只读 GET /api/watchlist 使用）。"""
     return {
         "id": a.get("id") or "",
         "alias": a.get("name") or a.get("screen_name") or "",
