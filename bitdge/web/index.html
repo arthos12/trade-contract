@@ -16,6 +16,7 @@
   --accent-sky:#38bdf8; --accent-sky-bg:rgba(56,189,248,.14);
   --accent-violet:#a78bfa; --accent-violet-bg:rgba(167,139,250,.14);
   --danger:#ef4444; --danger-bg:rgba(239,68,68,.13);
+  --text-translate:#e2e8f0;
   --grad-brand:linear-gradient(135deg,#6366f1,#8b5cf6);
   --sidebar-w:212px; --detail-w:340px;
 }
@@ -24,6 +25,7 @@ html[data-theme="light"]{
   --text-primary:#0f1419; --text-secondary:#475569; --text-dim:#94a3b8; --text-translate:#1e293b;
   --border:#e2e8f0; --border-soft:#eef1f5;
   --danger:#dc2626; --danger-bg:rgba(220,38,38,.10);
+  --text-translate:#1e293b;
   --up:#e11d48; --up-bg:rgba(225,29,72,.10);
   --down:#059669; --down-bg:rgba(5,150,105,.10);
   --accent-indigo:#6366f1; --accent-indigo-bg:rgba(99,102,241,.10);
@@ -490,7 +492,7 @@ function tweetCard(c){
     '</div>' +
     '<div class="tweet-body">' + hlCash(c.text || '') + '</div>' +
     ((c.media || []).length ? '<div class="tweet-media">' + (c.media || []).slice(0, 4).map(function(m){
-      return '<img src="' + esc(m.url) + '" loading="lazy" onclick="window.open(\'' + esc(c.tweet_url || c.link || '#') + '\',\'_blank\')">';
+      return '<img src="' + esc(m.url) + '" referrerpolicy="no-referrer" loading="lazy" onclick="window.open(\'' + esc(c.tweet_url || c.link || '#') + '\',\'_blank\')">';
     }).join('') + '</div>' : '') +
     (c.text_zh ? '<div class="tweet-zh"><span class="zh-tag">译</span>' + hlCash(c.text_zh) + '</div>' : '') +
     ((coins || sigs.length) ? '<div class="tags">' + coins + sigs.join('') + '</div>' : '') +

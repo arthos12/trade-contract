@@ -2,16 +2,21 @@
 """名单后台管理（网页/App 只读后的管理员入口）。
 
 用法（在 /opt/bitdge 下，root）：
-  venv/bin/python server/kolctl.py add <url|@handle>     # 识别+回填+重启+验证
-  venv/bin/python server/kolctl.py del <id|@handle>      # 删除+重启+验证（历史保留）
-  venv/bin/python server/kolctl.py backfill <@handle> [N] # 回填最近 N 条（默认 10，不重启）
-  venv/bin/python server/kolctl.py list                  # 当前名单
+  venv/bin/python server/kolctl.py add <url|@handle> [备注名]   # 添加+回填+热更新+验证
+  venv/bin/python server/kolctl.py del <id|@handle>             # 删除+热更新+验证（历史保留）
+  venv/bin/python server/kolctl.py backfill <@handle> [N]       # 回填最近 N 条（默认 10）
+  venv/bin/python server/kolctl.py list                         # 当前名单
 
-铁律：add/del 完自动重启 bitdge 并打印验证结果（变更即重启，2026-12-23 用户定）。
+说明（v1.8 安全模型）：
+- 增删走 monitor.admin_*：原子写 config.json 的 twitter_accounts（保留密钥字段）+ load_config() 热更新，
+  **无需重启**；下一轮采集自动补抓昵称/头像/粉丝（profile）。
+- App 端管理走 /api/admin/kols* + X-Admin-Token（环境变量 BITDGE_ADMIN_TOKEN），与本工具并存。
+- admin_add 不立即探测（识别失败也由下轮采集兜底），add 后立即回填最近 10 条让 feed 可见。
 """
 import os
-import subprocess
 import sys
+import time
+import urllib.request
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(BASE)
@@ -23,20 +28,17 @@ import store
 
 def _boot():
     monitor.load_config()
-    monitor._ensure_ids()
     store.init(os.path.join(ROOT, "data", "bitdge.db"))
 
 
-def _restart_and_verify():
-    subprocess.run(["systemctl", "restart", "bitdge"], check=True)
-    import time
-    time.sleep(4)
-    import urllib.request
+def _verify():
+    time.sleep(2)
     out = urllib.request.urlopen("http://127.0.0.1:8020/api/watchlist", timeout=10).read().decode()
     import json
     d = json.loads(out)
     for k in d["kols"]:
-        print(f"  {k['id']} @{k['handle']} {k['alias']} {k['status']} 基线={k['n_tracked']}")
+        print(f"  {k['id']} @{k['handle']} {k.get('name') or k['alias']} {k['status']} "
+              f"粉丝={k.get('followers')} 基线={k['n_tracked']}")
     return d
 
 
@@ -47,21 +49,41 @@ def main():
     cmd = sys.argv[1]
     _boot()
     if cmd == "add":
-        e = monitor.add_kol(sys.argv[2])
-        print(f"已添加 @{e['screen_name']}（{e['name']}）并回填，重启验证：")
-        _restart_and_verify()
+        handle = sys.argv[2]
+        alias = sys.argv[3] if len(sys.argv) > 3 else ""
+        from collectors import twitter as TW
+        h = TW.parse_handle(handle) or handle.lstrip("@")
+        e = monitor.admin_add_kol(h, name=alias or h)
+        acc = next(a for a in monitor._CFG["twitter_accounts"]
+                   if (a.get("screen_name") or "").lower() == (e.get("screen_name") or "").lower())
+        # 立即探测补全资料 + 回填 feed（admin_add 本身不探测）
+        try:
+            p = TW.probe_account(e["screen_name"], monitor._CFG)
+            acc["avatar"] = p.get("avatar") or ""
+            acc["followers"] = p.get("followers") or 0
+            if alias == "":
+                acc["name"] = p.get("name") or e["screen_name"]
+            monitor._persist_cfg_accounts()
+            monitor.load_config()
+        except Exception as ex:
+            print("（探测失败，下轮采集自动补：", ex, "）")
+        acc2 = next(a for a in monitor._CFG["twitter_accounts"]
+                    if (a.get("screen_name") or "").lower() == e["screen_name"].lower())
+        n = monitor._import_recent_tweets(acc2, 10)
+        print(f"已添加 @{e['screen_name']}，回填 {n} 条，热更新后名单：")
+        _verify()
     elif cmd == "del":
         key = sys.argv[2].lstrip("@")
         accounts = monitor._CFG.get("twitter_accounts") or []
         target = next((a for a in accounts
-                       if a.get("id") == key
+                       if a.get("id") == sys.argv[2]
                        or (a.get("screen_name") or "").lower() == key.lower()), None)
         if not target:
-            print("未找到：", key)
+            print("未找到：", sys.argv[2])
             sys.exit(1)
-        monitor.remove_kol(target["id"])
-        print(f"已删除 @{target.get('screen_name')}（历史保留），重启验证：")
-        _restart_and_verify()
+        monitor.admin_remove_kol(target["screen_name"])
+        print(f"已删除 @{target.get('screen_name')}（历史保留），热更新后名单：")
+        _verify()
     elif cmd == "backfill":
         handle = sys.argv[2].lstrip("@")
         n = int(sys.argv[3]) if len(sys.argv) > 3 and sys.argv[3].isdigit() else 10
@@ -70,7 +92,7 @@ def main():
         if not acc:
             print("未找到：", handle)
             sys.exit(1)
-        print("回填", monitor._import_recent_tweets(acc, n), "条（重启服务后生效展示无需，feed 即时可见）")
+        print("回填", monitor._import_recent_tweets(acc, n), "条（feed 即时可见）")
     elif cmd == "list":
         for a in monitor._CFG.get("twitter_accounts") or []:
             st = (monitor._STATE.get("twitter") or {}).get(a.get("name") or "") or {}

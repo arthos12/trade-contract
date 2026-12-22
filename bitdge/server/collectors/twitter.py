@@ -639,6 +639,21 @@ def collect_account(account, cfg, tstate):
         elif "429" in msg:
             tstate["blocked_until"] = now + 900
         raise
+    # 账号资料合并进采集状态 profile（红线 v1.7，随 collect_state 持久化）：
+    # 真实昵称/头像/粉丝/认证供 /api/watchlist 与旧推文卡回填；昵称回退 handle 时不覆盖已有真实昵称。
+    if tweets:
+        u = tweets[0]
+        prof = tstate.get("profile") or {}
+        real = u.get("name") or ""
+        if real and real != (u.get("screen_name") or ""):
+            prof["name"] = real
+        if u.get("avatar"):
+            prof["avatar"] = u["avatar"]
+        prof["followers"] = u.get("followers") or prof.get("followers") or 0
+        prof["verified"] = bool(u.get("verified"))
+        prof["screen_name"] = u.get("screen_name") or account.get("screen_name") or ""
+        prof["updated_at"] = now
+        tstate["profile"] = prof
     seen = set(tstate.get("seen_ids") or [])
     initialized = tstate.get("initialized", False)
 
