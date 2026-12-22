@@ -18,7 +18,9 @@ public class ZoomView extends ImageView {
     private float scale = 1f, minScale = 1f, maxScale = 5f;
     private boolean zoomed = false;
     private float downX, downY;
+    private float accX, accY;
     private Runnable onTapClose;
+    private Runnable onPageNext, onPagePrev, onSwipeClose;
 
     public ZoomView(Context ctx) {
         super(ctx);
@@ -61,6 +63,20 @@ public class ZoomView extends ImageView {
         onTapClose = r;
     }
 
+    public void setOnPageNext(Runnable r) { onPageNext = r; }
+    public void setOnPagePrev(Runnable r) { onPagePrev = r; }
+    public void setOnSwipeClose(Runnable r) { onSwipeClose = r; }
+
+    /** 切换图片时复位缩放。 */
+    public void reset() {
+        matrix.reset();
+        scale = minScale;
+        zoomed = false;
+        setImageMatrix(matrix);
+    }
+
+    public boolean isZoomed() { return zoomed; }
+
     @Override
     public boolean onTouchEvent(MotionEvent ev) {
         scaleGd.onTouchEvent(ev);
@@ -69,21 +85,35 @@ public class ZoomView extends ImageView {
             case MotionEvent.ACTION_DOWN:
                 downX = ev.getX();
                 downY = ev.getY();
+                accX = 0;
+                accY = 0;
                 break;
             case MotionEvent.ACTION_UP:
-                // 单击（位移小且未缩放）→ 关闭
-                if (!zoomed && Math.abs(ev.getX() - downX) < 24 && Math.abs(ev.getY() - downY) < 24
-                        && onTapClose != null) {
-                    performClick();
-                    onTapClose.run();
+                float dx = ev.getX() - downX, dy = ev.getY() - downY;
+                if (!zoomed) {
+                    // 翻页：横向滑动（仿推特左右切图）；下滑关闭；小位移 = 单击关闭
+                    if (Math.abs(dx) > 110 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+                        if (dx < 0 && onPageNext != null) onPageNext.run();
+                        else if (dx > 0 && onPagePrev != null) onPagePrev.run();
+                    } else if (dy > 160 && Math.abs(dy) > Math.abs(dx) * 1.4 && onSwipeClose != null) {
+                        onSwipeClose.run();
+                    } else if (Math.abs(dx) < 24 && Math.abs(dy) < 24 && onTapClose != null) {
+                        performClick();
+                        onTapClose.run();
+                    }
                 }
                 break;
             default:
                 break;
         }
         if (ev.getPointerCount() == 1 && ev.getAction() == MotionEvent.ACTION_MOVE && !scaleGd.isInProgress()) {
-            matrix.postTranslate(ev.getX() - last[0], ev.getY() - last[1]);
-            setImageMatrix(matrix);
+            if (zoomed) {
+                matrix.postTranslate(ev.getX() - last[0], ev.getY() - last[1]);
+                setImageMatrix(matrix);
+            } else {
+                accX += ev.getX() - last[0];
+                accY += ev.getY() - last[1];
+            }
         }
         last[0] = ev.getX();
         last[1] = ev.getY();

@@ -140,22 +140,15 @@ public class Cards {
             card.addView(zt);
         }
 
-        // 推文图片（点击 App 内全屏放大，不跳推特）
+        // 推文图片：推特式网格（1全宽/2并排/3一大两小/4四宫格，圆角细缝），点击进全屏查看器
         org.json.JSONArray media = c.optJSONArray("media");
         if (media != null && media.length() > 0) {
+            java.util.List<String> murls = new java.util.ArrayList<>();
             for (int i = 0; i < Math.min(media.length(), 4); i++) {
-                String murl = media.optJSONObject(i).optString("url", "");
-                if (murl.isEmpty()) continue;
-                final String big = murl + ":large";
-                android.widget.ImageView iv = new android.widget.ImageView(ctx);
-                iv.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
-                LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(-1, (int) t.dp(200));
-                mlp.setMargins(0, (int) t.dp(6), 0, 0);
-                iv.setLayoutParams(mlp);
-                iv.setOnClickListener(v -> showImageZoom(big));
-                card.addView(iv);
-                Img.load(iv, murl);
+                String u = media.optJSONObject(i) != null ? media.optJSONObject(i).optString("url", "") : "";
+                if (!u.isEmpty()) murls.add(u);
             }
+            if (!murls.isEmpty()) card.addView(mediaGrid(murls));
         }
 
         // 标签行
@@ -456,8 +449,112 @@ public class Cards {
         return u.isEmpty() ? "https://x.com" : u;
     }
 
+    /** 推特式图片网格：圆角 12dp、缝 4dp；点击进全屏查看器（可左右翻页）。 */
+    private View mediaGrid(final java.util.List<String> urls) {
+        final int n = urls.size();
+        final int GAP = (int) t.dp(4);
+        android.widget.ImageView[] cells = new android.widget.ImageView[n];
+        final String[] bigArr = new String[n];
+        for (int i = 0; i < n; i++) {
+            bigArr[i] = urls.get(i) + ":large";
+            android.widget.ImageView iv = new android.widget.ImageView(ctx);
+            iv.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+            iv.setBackground(t.rounded(t.c(R.color.bg_elev), 12f));
+            iv.setClipToOutline(true);
+            final int idx = i;
+            iv.setOnClickListener(v -> showImageZoom(bigArr, idx));
+            Img.load(iv, urls.get(i));
+            cells[i] = iv;
+        }
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.setMargins(0, (int) t.dp(8), 0, 0);
+        if (n == 1) {
+            LinearLayout box = new LinearLayout(ctx);
+            box.setOrientation(LinearLayout.VERTICAL);
+            box.setLayoutParams(lp);
+            cells[0].setLayoutParams(new LinearLayout.LayoutParams(-1, (int) t.dp(200)));
+            box.addView(cells[0]);
+            return box;
+        }
+        if (n == 2 || n == 4) {
+            LinearLayout box = new LinearLayout(ctx);
+            box.setOrientation(LinearLayout.VERTICAL);
+            box.setLayoutParams(lp);
+            int rows = n == 2 ? 1 : 2;
+            int k = 0;
+            for (int r = 0; r < rows; r++) {
+                LinearLayout row = h();
+                for (int cix = 0; cix < 2; cix++) {
+                    LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(0, (int) t.dp(150), 1f);
+                    if (cix == 1) cl.setMargins(GAP, 0, 0, 0);
+                    if (r == 1) cl.topMargin = GAP;
+                    cells[k].setLayoutParams(cl);
+                    row.addView(cells[k]);
+                    k++;
+                }
+                box.addView(row);
+            }
+            return box;
+        }
+        // n == 3：左大图 + 右两小
+        LinearLayout box = h();
+        box.setLayoutParams(lp);
+        cells[0].setLayoutParams(new LinearLayout.LayoutParams(0, (int) t.dp(304), 1f));
+        box.addView(cells[0]);
+        LinearLayout right = new LinearLayout(ctx);
+        right.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams rightLp = new LinearLayout.LayoutParams(0, (int) t.dp(304), 1f);
+        rightLp.setMargins(GAP, 0, 0, 0);
+        right.setLayoutParams(rightLp);
+        for (int i = 1; i < 3; i++) {
+            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-1, 0, 1f);
+            if (i == 2) cl.topMargin = GAP;
+            cells[i].setLayoutParams(cl);
+            right.addView(cells[i]);
+        }
+        box.addView(right);
+        return box;
+    }
+
+    /** 图片 App 内全屏查看器（仿推特）：黑底、左右滑翻页、捏合缩放、双击放大、下滑/单击关闭、页码指示。 */
+    private void showImageZoom(final String[] urls, final int start) {
+        final android.app.Dialog d = new android.app.Dialog(
+                ctx, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
+        android.widget.FrameLayout root = new android.widget.FrameLayout(ctx);
+        final ZoomView iv = new ZoomView(ctx);
+        root.addView(iv, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        final TextView counter = tv("", 13, android.graphics.Color.WHITE, Typeface.BOLD);
+        android.graphics.drawable.GradientDrawable pillBg = new android.graphics.drawable.GradientDrawable();
+        pillBg.setColor(0x88000000);
+        pillBg.setCornerRadius(99f);
+        counter.setBackground(pillBg);
+        int cp = (int) t.dp(10);
+        counter.setPadding(cp * 2, (int) t.dp(4), cp * 2, (int) t.dp(4));
+        android.widget.FrameLayout.LayoutParams flp = new android.widget.FrameLayout.LayoutParams(-2, -2);
+        flp.gravity = android.view.Gravity.TOP | android.view.Gravity.END;
+        flp.setMargins(0, (int) t.dp(40), (int) t.dp(16), 0);
+        counter.setLayoutParams(flp);
+        root.addView(counter);
+        d.setContentView(root);
+
+        final int[] cur = {Math.max(0, Math.min(start, urls.length - 1))};
+        final Runnable[] loadCur = new Runnable[1];
+        loadCur[0] = () -> {
+            iv.reset();
+            counter.setText((cur[0] + 1) + " / " + urls.length);
+            Img.load(iv, urls[cur[0]]);
+            iv.postDelayed(iv::fitBase, 150);
+        };
+        iv.setOnTapClose(d::dismiss);
+        iv.setOnSwipeClose(d::dismiss);
+        iv.setOnPageNext(() -> { if (cur[0] < urls.length - 1) { cur[0]++; loadCur[0].run(); } });
+        iv.setOnPagePrev(() -> { if (cur[0] > 0) { cur[0]--; loadCur[0].run(); } });
+        d.setOnShowListener(dialog -> iv.postDelayed(loadCur[0], 60));
+        d.show();
+    }
+
     /** 图片 App 内全屏放大（捏合缩放/双击放大/拖动，单击关闭）。 */
-    private void showImageZoom(String url) {
+    private void showImageZoomLegacy(String url) {
         final android.app.Dialog d = new android.app.Dialog(
                 ctx, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
         final ZoomView iv = new ZoomView(ctx);
