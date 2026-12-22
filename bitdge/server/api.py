@@ -27,6 +27,7 @@ from fastapi import FastAPI, Query, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 
 import analysis
+import monitor
 import store
 
 app = FastAPI(title="Bitdge", version="1.0.0")
@@ -235,6 +236,30 @@ def alerts_read(body: dict = None):
 
 
 # ------------------------------------------------------------------ 监控名单（只读）
+
+@app.exception_handler(monitor.ManageError)
+async def _manage_err(req, exc):
+    return JSONResponse({"error": exc.code}, status_code=exc.status)
+
+
+def _kol_entry(a, st):
+    """名单条目统一对外结构（GET 用；写接口按上游决定已移除，后台管理走 config.json）。"""
+    return {
+        "id": a.get("id") or "",
+        "alias": a.get("name") or a.get("screen_name") or "",
+        "handle": a.get("screen_name") or "",
+        "name": a.get("name") or a.get("screen_name") or "",
+        "screen_name": a.get("screen_name") or "",
+        "avatar": a.get("avatar") or "",
+        "followers": a.get("followers") or 0,
+        "enabled": bool(a.get("enabled", True)),
+        "status": "监控中" if a.get("enabled", True) else "已暂停",
+        "online": bool(st.get("last_scan")),
+        "last_scan": st.get("last_scan") or 0,
+        "n_tracked": st.get("n_tracked", 0),
+        "channel": st.get("channel") or "",
+    }
+
 
 @app.get("/api/watchlist")
 def watchlist():
