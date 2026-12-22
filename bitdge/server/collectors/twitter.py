@@ -127,6 +127,16 @@ def fetch_syndication(screen_name, proxy=None):
 SRV_SYND = "https://syndication.twitter.com/srv/timeline-profile/screen-name/"
 
 
+def _media_from_entities(ent):
+    """从 entities.media 提取媒体列表 [{url, type}]（图片直链 / 视频封面）。"""
+    out = []
+    for m in (ent or {}).get("media") or []:
+        u = m.get("media_url_https") or ""
+        if u:
+            out.append({"url": u, "type": m.get("type") or "photo"})
+    return out
+
+
 def fetch_srv_syndication(screen_name, auth_token, ct0, proxy=None):
     """带 cookie 的嵌入时间线（auth_token + ct0 + x-csrf-token）。
 
@@ -153,6 +163,10 @@ def fetch_srv_syndication(screen_name, auth_token, ct0, proxy=None):
         t = (e.get("content") or {}).get("tweet") or {}
         tid, text = t.get("id_str"), (t.get("full_text") or t.get("text") or "")
         u = t.get("user") or {}
+        media = _media_from_entities(t.get("entities"))
+        if media:
+            # 附件占位短链从正文剥掉（保留其余链接）
+            text = re.sub(r"\s*https://t\.co/\w+\s*$", "", text).strip()
         if not tid or not text:
             continue
         ts = 0
@@ -169,7 +183,7 @@ def fetch_srv_syndication(screen_name, auth_token, ct0, proxy=None):
             "avatar": u.get("profile_image_url_https") or "",
             "text": re.sub(r"\s+", " ", text).strip(),
             "coins": extract_coins(text),
-            "media": [],
+            "media": media,
             "replies": t.get("reply_count") or 0,
             "retweets": t.get("retweet_count") or 0,
             "likes": t.get("favorite_count") or 0,
@@ -243,6 +257,7 @@ def _flatten_tweet_result(result):
     text = legacy.get("full_text") or ""
     # 去掉 t.co 短链尾巴的图片占位
     text = re.sub(r"\s*https://t\.co/\w+\s*$", "", text).strip()
+    media = _media_from_entities(legacy.get("entities"))
     return {
         "screen_name": uleg.get("screen_name") or "",
         "name": uleg.get("name") or "",
@@ -250,7 +265,7 @@ def _flatten_tweet_result(result):
         "verified": bool(user.get("is_blue_verified") or uleg.get("verified")),
         "text": re.sub(r"\s+", " ", text),
         "coins": extract_coins(text),
-        "media": [],
+        "media": media,
         "replies": legacy.get("reply_count") or 0,
         "retweets": legacy.get("retweet_count") or 0,
         "likes": legacy.get("favorite_count") or 0,
