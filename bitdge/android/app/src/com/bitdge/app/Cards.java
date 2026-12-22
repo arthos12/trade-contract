@@ -8,6 +8,7 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.LinearLayout;
+import android.widget.FrameLayout;
 import android.widget.TextView;
 
 import org.json.JSONObject;
@@ -41,14 +42,10 @@ public class Cards {
         return l;
     }
 
-    private TextView avatar(String seed, float sizeDp, float textSp) {
-        TextView av = tv(seed == null || seed.isEmpty() ? "?" : seed.substring(0, 1), textSp,
-                t.c(R.color.white), Typeface.BOLD);
-        av.setGravity(Gravity.CENTER);
-        av.setBackground(t.avatarBg(seed));
+    private FrameLayout avatar(String seed, String url, float sizeDp, float textSp) {
+        FrameLayout av = AvatarLoader.avatar(ctx, t, seed, url, sizeDp, textSp);
         int px = (int) t.dp(sizeDp);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(px, px);
-        av.setLayoutParams(lp);
+        av.setLayoutParams(new LinearLayout.LayoutParams(px, px));
         return av;
     }
 
@@ -89,18 +86,7 @@ public class Cards {
         // 头部：头像 + 名字/handle + 来源 tag + 时间
         LinearLayout hd = h();
         String name = c.optString("name", c.optString("kol", ""));
-        String avUrl = c.optString("avatar", "");
-        if (!avUrl.isEmpty()) {
-            android.widget.ImageView av = new android.widget.ImageView(ctx);
-            LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams((int) t.dp(36), (int) t.dp(36));
-            av.setLayoutParams(alp);
-            av.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
-            av.setBackground(t.avatarBg(c.optString("screen_name", name)));
-            Img.load(av, avUrl);
-            hd.addView(av);
-        } else {
-            hd.addView(avatar(c.optString("screen_name", name), 36, 15));
-        }
+        hd.addView(avatar(c.optString("screen_name", name), c.optString("avatar", ""), 36, 15));
         LinearLayout who = new LinearLayout(ctx);
         who.setOrientation(LinearLayout.VERTICAL);
         who.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
@@ -215,7 +201,7 @@ public class Cards {
 
         LinearLayout hd = h();
         String trader = c.optString("trader", "");
-        hd.addView(avatar(trader, 36, 15));
+        hd.addView(avatar(trader, "", 36, 15));
         LinearLayout who = new LinearLayout(ctx);
         who.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams(0, -2, 1f);
@@ -288,6 +274,137 @@ public class Cards {
         card.addView(pnl);
 
         card.setOnClickListener(v -> { if (onClick != null) onClick.onTrade(c); });
+        return card;
+    }
+
+    // ---------------------------------------------------------------- 成交明细卡（fill）
+
+    public View fillCard(final JSONObject c, final OnTradeClick onClick) {
+        final LinearLayout card = cardShell();
+        String trader = c.optString("trader", "");
+        LinearLayout hd = h();
+        hd.addView(avatar(trader, "", 36, 15));
+        LinearLayout who = new LinearLayout(ctx);
+        who.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams(0, -2, 1f);
+        wlp.setMargins((int) t.dp(9), 0, (int) t.dp(6), 0);
+        who.setLayoutParams(wlp);
+        TextView nt = tv(trader, 15, t.c(R.color.text_primary), Typeface.BOLD);
+        nt.setSingleLine(true);
+        who.addView(nt);
+        TextView sub = tv(Theme.shortAddr(c.optString("address", "")) + " · " + Theme.cardTime(c),
+                12, t.c(R.color.text_dim), Typeface.NORMAL);
+        sub.setSingleLine(true);
+        who.addView(sub);
+        hd.addView(who);
+        hd.addView(pill("成交明细", t.c(R.color.indigo_bg), t.c(R.color.indigo), 11.5f));
+        card.addView(hd);
+
+        LinearLayout row = h();
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, -2);
+        rlp.setMargins(0, (int) t.dp(10), 0, 0);
+        row.setLayoutParams(rlp);
+        String dir = c.optString("dir", "");
+        boolean buy = "buy".equals(c.optString("side", ""));
+        boolean isLong = dir.contains("Long") || (!dir.contains("Short") && buy);
+        String actCn = dir.contains("Liquidat") ? "强平" : dir.contains("Open") ? "开仓"
+                : dir.contains("Close") ? "平仓" : dir.contains(">") ? "反手" : "成交";
+        row.addView(tv(c.optString("symbol", "") + "  ", 17, t.c(R.color.text_primary), Typeface.BOLD));
+        row.addView(tv("PERP · " + c.optString("platform", ""), 12, t.c(R.color.text_dim), Typeface.NORMAL));
+        TextView badge = pill((isLong ? "多" : "空") + " · " + actCn,
+                isLong ? t.c(R.color.up_bg) : t.c(R.color.down_bg),
+                isLong ? t.c(R.color.up) : t.c(R.color.down), 12);
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(-2, -2, 1f);
+        blp.gravity = Gravity.RIGHT;
+        badge.setLayoutParams(blp);
+        badge.setGravity(Gravity.CENTER);
+        row.addView(badge);
+        card.addView(row);
+
+        double pnl = c.optDouble("closed_pnl", 0);
+        String pnlTxt = Math.abs(pnl) < 1e-9 ? "—" : Theme.fmtPnl(pnl);
+        card.addView(metricGrid(new String[][]{
+                {"成交价", "$" + Theme.fmtPrice(c.optDouble("px", Double.NaN))},
+                {"成交数量", String.format("%.4g", c.optDouble("sz", 0))},
+                {"名义价值", "$" + Theme.fmtUsd(c.optDouble("notional", 0))},
+                {"已实现", pnlTxt},
+        }));
+
+        card.addView(divider());
+        LinearLayout ft = h();
+        ft.addView(tv("逐笔成交（userFills）", 12, t.c(R.color.text_dim), Typeface.NORMAL));
+        TextView detail = tv("查看详情 ↗", 12, t.c(R.color.indigo), Typeface.BOLD);
+        detail.setLayoutParams(new LinearLayout.LayoutParams(-2, -2, 1f));
+        detail.setGravity(Gravity.RIGHT);
+        ft.addView(detail);
+        card.addView(ft);
+        card.setOnClickListener(v -> { if (onClick != null) onClick.onTrade(c); });
+        return card;
+    }
+
+    // ---------------------------------------------------------------- 持仓卡（我的监控 / 动态流持仓筛选）
+
+    public View positionCard(final JSONObject p, final String trader, final OnTradeClick onClick) {
+        final LinearLayout card = cardShell();
+        double mark = p.optDouble("mark", Double.NaN);
+        double liq = p.optDouble("liq_px", Double.NaN);
+        double lev = p.optDouble("lever", 0);
+        double pv = p.optDouble("position_value", 0);
+        double upl = p.optDouble("upl", 0);
+        double roe = p.optDouble("roe", Double.NaN);
+        boolean isLong = "long".equals(p.optString("side", ""));
+
+        LinearLayout row = h();
+        row.addView(tv(p.optString("symbol", ""), 17, t.c(R.color.text_primary), Typeface.BOLD));
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-2, -2);
+        slp.setMargins((int) t.dp(6), 0, 0, 0);
+        TextView sub = tv("PERP", 12, t.c(R.color.text_dim), Typeface.NORMAL);
+        sub.setLayoutParams(slp);
+        row.addView(sub);
+        TextView badge = pill((isLong ? "多" : "空") + " · " + (lev > 0 ? String.format("%.0fx", lev) : "—"),
+                isLong ? t.c(R.color.up_bg) : t.c(R.color.down_bg),
+                isLong ? t.c(R.color.up) : t.c(R.color.down), 12);
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(-2, -2);
+        blp.setMargins((int) t.dp(8), 0, 0, 0);
+        badge.setLayoutParams(blp);
+        row.addView(badge);
+        if (!Double.isNaN(mark) && !Double.isNaN(liq) && mark > 0) {
+            TextView dist = tv(String.format("距强平 %.1f%%", Math.abs(mark - liq) / mark * 100),
+                    12, t.c(R.color.text_dim), Typeface.NORMAL);
+            LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(-2, -2, 1f);
+            dlp.gravity = Gravity.RIGHT;
+            dist.setLayoutParams(dlp);
+            dist.setGravity(Gravity.RIGHT);
+            row.addView(dist);
+        }
+        card.addView(row);
+
+        card.addView(metricGrid(new String[][]{
+                {"开仓价", "$" + Theme.fmtPrice(p.optDouble("entry", Double.NaN))},
+                {"标记价", "$" + Theme.fmtPrice(mark)},
+                {"仓位价值", "$" + Theme.fmtUsd(pv)},
+                {"保证金", "$" + Theme.fmtUsd(lev > 0 ? pv / lev : 0)},
+        }));
+
+        card.addView(divider());
+        LinearLayout pnl = h();
+        boolean up = upl >= 0;
+        pnl.addView(tv("未实现盈亏  ", 12, t.c(R.color.text_dim), Typeface.NORMAL));
+        pnl.addView(tv(Theme.fmtPnl(upl), 17, up ? t.c(R.color.up) : t.c(R.color.down), Typeface.BOLD));
+        if (!Double.isNaN(roe)) {
+            addGap(pnl, 6);
+            pnl.addView(pill((roe >= 0 ? "+" : "") + String.format("%.1f", roe) + "%",
+                    up ? t.c(R.color.up_bg) : t.c(R.color.down_bg),
+                    up ? t.c(R.color.up) : t.c(R.color.down), 12));
+        }
+        if (!Double.isNaN(liq)) {
+            TextView lq = tv("强平 $" + Theme.fmtPrice(liq), 11.5f, t.c(R.color.amber), Typeface.BOLD);
+            lq.setLayoutParams(new LinearLayout.LayoutParams(-2, -2, 1f));
+            lq.setGravity(Gravity.RIGHT);
+            pnl.addView(lq);
+        }
+        card.addView(pnl);
+        card.setOnClickListener(v -> { if (onClick != null) onClick.onTrade(p); });
         return card;
     }
 

@@ -1,6 +1,7 @@
 package com.bitdge.app;
 
 import android.content.Context;
+import android.net.Uri;
 import android.content.SharedPreferences;
 import android.util.Log;
 
@@ -46,6 +47,21 @@ public class ApiClient {
         return new JSONObject(sb.toString());
     }
 
+    /** 信号（聚合）；旧服务端无 /api/signals 时回退 /api/alerts。 */
+    public JSONObject signals(int limit) {
+        try { return get("/api/signals?limit=" + limit); }
+        catch (Exception e) {
+            Log.w(TAG, "signals: " + e.getMessage());
+            return alerts(limit);
+        }
+    }
+
+    /** 合约面板数据（持仓 + 逐笔成交）。 */
+    public JSONObject perp(String name) {
+        try { return get("/api/perp/" + Uri.encode(name)); }
+        catch (Exception e) { Log.w(TAG, "perp: " + e.getMessage()); return null; }
+    }
+
     /** 通用写请求：返回 HTTP 状态码，响应 JSON 写入 out（可空）。网络异常返回 -1。 */
     public int request(String method, String path, JSONObject body, StringBuilder out) {
         try {
@@ -55,6 +71,38 @@ public class ApiClient {
             c.setReadTimeout(TIMEOUT);
             c.setRequestProperty("Accept", "application/json");
             c.setRequestProperty("Content-Type", "application/json");
+            if (body != null) {
+                c.setDoOutput(true);
+                c.getOutputStream().write(body.toString().getBytes(StandardCharsets.UTF_8));
+            }
+            int code = c.getResponseCode();
+            BufferedReader r = new BufferedReader(new InputStreamReader(
+                    code < 400 ? c.getInputStream() : c.getErrorStream(), StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder();
+            String line;
+            while ((line = r.readLine()) != null) sb.append(line);
+            r.close();
+            c.disconnect();
+            if (out != null) {
+                try { out.append(sb); } catch (Exception ignored) {}
+            }
+            return code;
+        } catch (Exception e) {
+            Log.w(TAG, method + " " + path + ": " + e.getMessage());
+            return -1;
+        }
+    }
+
+    /** 管理员请求：带 X-Admin-Token（口令只存内存会话，不落盘）。 */
+    public int adminRequest(String method, String path, JSONObject body, String token, StringBuilder out) {
+        try {
+            HttpURLConnection c = (HttpURLConnection) new URL(base + path).openConnection();
+            c.setRequestMethod(method);
+            c.setConnectTimeout(TIMEOUT);
+            c.setReadTimeout(TIMEOUT);
+            c.setRequestProperty("Accept", "application/json");
+            c.setRequestProperty("Content-Type", "application/json");
+            c.setRequestProperty("X-Admin-Token", token == null ? "" : token);
             if (body != null) {
                 c.setDoOutput(true);
                 c.getOutputStream().write(body.toString().getBytes(StandardCharsets.UTF_8));

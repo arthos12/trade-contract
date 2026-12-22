@@ -23,7 +23,8 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * Bitdge 安卓端：底部 4 Tab（动态流 / 监控 / 告警 / 我的）+ 开单详情页。
+ * Bitdge 安卓端：底部 4 Tab（动态流 / 我的监控 / 信号 / 我的）+ 开单详情页。
+ * 名单管理仅在「我的 → 管理推特 KOL」（管理员口令解锁，WatchlistManageActivity）。
  * 数据：轮询服务端 REST（默认 30s，设置页可调），新告警发系统通知。
  * 主题：跟随系统（values / values-night 自动切换），我的页可强制明暗。
  */
@@ -43,11 +44,21 @@ public class MainActivity extends Activity {
     // 共享数据
     private JSONArray feedCards = new JSONArray();
     private JSONArray alertCards = new JSONArray();
+    private JSONArray signalCards = new JSONArray();
+    private JSONObject signalCounts = new JSONObject();
     private JSONObject watchlist = new JSONObject();
     private JSONObject aiInsight = new JSONObject();
     private int unread = 0;
     private boolean lastFetchOk = false;
     private Set<Integer> seenAlertIds = new HashSet<>();
+
+    // 我的监控
+    private String monitorTrader = "";
+    private String monitorSeg = "pos";   // pos | fills
+    private JSONObject perpData = null;
+    private String perpFor = "";
+    private boolean perpLoading = false;
+    private final java.util.Map<String, JSONObject> perpCache = new java.util.HashMap<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -94,6 +105,7 @@ public class MainActivity extends Activity {
         new Thread(() -> {
             JSONObject feed = api.feed("all", 100);
             JSONObject alerts = api.alerts(50);
+            JSONObject sig = api.signals(80);
             JSONObject wl = api.watchlist();
             JSONObject ai = api.aiInsight();
             boolean notifyNew = false;
@@ -111,16 +123,29 @@ public class MainActivity extends Activity {
                 }
             }
             final boolean nn = notifyNew;
-            runOnUiThread(() -> applyData(feed, alerts, wl, ai, nn));
+            runOnUiThread(() -> applyData(feed, alerts, sig, wl, ai, nn));
         }).start();
     }
 
-    private void applyData(JSONObject feed, JSONObject alerts, JSONObject wl, JSONObject ai, boolean notifyNew) {
+    private void applyData(JSONObject feed, JSONObject alerts, JSONObject sig,
+                           JSONObject wl, JSONObject ai, boolean notifyNew) {
         lastFetchOk = (feed != null);
         if (feed != null) feedCards = feed.optJSONArray("cards");
         if (alerts != null) {
             alertCards = alerts.optJSONArray("alerts");
             unread = alerts.optInt("unread", 0);
+        }
+        if (sig != null) {
+            if (sig.optJSONArray("signals") != null) {
+                signalCards = sig.optJSONArray("signals");
+                signalCounts = sig.optJSONObject("counts") != null ? sig.optJSONObject("counts") : new JSONObject();
+            } else if (sig.optJSONArray("alerts") != null) {  // 旧服务端回退
+                signalCards = sig.optJSONArray("alerts");
+                signalCounts = new JSONObject();
+                unread = sig.optInt("unread", unread);
+            }
+        } else if (alerts != null) {
+            signalCards = alertCards;
         }
         if (wl != null) watchlist = wl;
         if (ai != null) aiInsight = ai;
@@ -133,8 +158,8 @@ public class MainActivity extends Activity {
         tabbar.removeAllViews();
         String[][] tabs = {
                 {"📡", "动态流", null},
-                {"👥", "监控", null},
-                {"🔔", "告警", unread > 0 ? String.valueOf(unread) : null},
+                {"📊", "我的监控", null},
+                {"✨", "信号", unread > 0 ? String.valueOf(unread) : null},
                 {"⚙", "我的", null},
         };
         for (int i = 0; i < tabs.length; i++) {
@@ -164,7 +189,7 @@ public class MainActivity extends Activity {
         View page;
         switch (idx) {
             case 1: page = buildMonitorPage(); break;
-            case 2: page = buildAlertsPage(); break;
+            case 2: page = buildSignalsPage(); break;
             case 3: page = buildMePage(); break;
             default: page = buildFeedPage(); break;
         }
@@ -177,32 +202,26 @@ public class MainActivity extends Activity {
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
 
-        // 顶栏：极简，不放 LOGO / LIVE / 字标，只留铃铛（需求 v1.2 §2.1 ① / §3.7）
+        // 顶栏：极简，不放 LOGO / LIVE / 字标，只留铃铛
         LinearLayout top = w.h();
         top.setPadding((int) t.dp(16), (int) t.dp(12), (int) t.dp(16), (int) t.dp(6));
-        TextView spacer = w.tv("", 1, t.c(R.color.text_primary), Typeface.NORMAL);
-        top.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1f));
+        top.addView(w.tv("", 1, t.c(R.color.text_primary), Typeface.NORMAL),
+                new LinearLayout.LayoutParams(0, 1, 1f));
         top.addView(bellBtn());
         page.addView(top);
 
-        // 北京时间标头
-        TextView timeBar = w.tv("北京时间 UTC+8 · 推文 = 原文发布时间", 12, t.c(R.color.text_dim), Typeface.NORMAL);
-        LinearLayout.LayoutParams tbl = new LinearLayout.LayoutParams(-1, -2);
-        tbl.setMargins((int) t.dp(16), 0, (int) t.dp(16), (int) t.dp(4));
-        timeBar.setLayoutParams(tbl);
-        page.addView(timeBar);
-
-        // 筛选条
+        // 筛选条：全部 / 推特 / 开单 / 明细 / 持仓
         LinearLayout filters = w.h();
-        filters.setPadding((int) t.dp(16), 0, (int) t.dp(16), (int) t.dp(4));
-        String[] names = {"全部", "推特", "合约开单", "高信号"};
-        String[] keys = {"all", "tweet", "trade", "high"};
+        filters.setPadding((int) t.dp(14), 0, (int) t.dp(14), (int) t.dp(4));
+        String[] names = {"全部", "推特", "开单", "明细", "持仓"};
+        String[] keys = {"all", "tweet", "trade", "fills", "pos"};
         for (int i = 0; i < names.length; i++) {
             final String k = keys[i];
-            int n = countByFilter(k);
-            TextView chip = chip(names[i] + (n > 0 ? " " + n : ""), k.equals(feedFilter));
+            TextView chip = chip(names[i] + " " + countByFilter(k), k.equals(feedFilter));
+            chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+            chip.setPadding((int) t.dp(11), (int) t.dp(6), (int) t.dp(11), (int) t.dp(6));
             LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-2, -2);
-            clp.setMargins(0, 0, (int) t.dp(7), 0);
+            clp.setMargins(0, 0, (int) t.dp(6), 0);
             chip.setLayoutParams(clp);
             chip.setOnClickListener(v -> { feedFilter = k; showTab(0); });
             filters.addView(chip);
@@ -214,34 +233,43 @@ public class MainActivity extends Activity {
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding((int) t.dp(14), (int) t.dp(10), (int) t.dp(14), (int) t.dp(20));
 
-        // AI 洞察条
-        String headline = aiInsight.optString("headline", "");
-        if (!headline.isEmpty()) {
-            LinearLayout ai = w.aiBar(headline);
-            body.addView(ai);
-            View gap = new View(this);
-            body.addView(gap, new LinearLayout.LayoutParams(1, (int) t.dp(10)));
-        }
-
-        // 卡片流
         Cards cards = new Cards(this);
         int shown = 0;
-        for (int i = 0; i < feedCards.length(); i++) {
-            JSONObject c = feedCards.optJSONObject(i);
-            if (c == null || !matchFilter(c)) continue;
-            View card;
-            if ("tweet".equals(c.optString("card"))) card = cards.tweetCard(c);
-            else if ("trade".equals(c.optString("card"))) card = cards.tradeCard(c, this::openTradeDetail);
-            else continue;
-            body.addView(card);
-            shown++;
+        if ("pos".equals(feedFilter)) {
+            JSONArray traders = watchlist.optJSONArray("traders");
+            for (int i = 0; traders != null && i < traders.length(); i++) {
+                JSONObject tr = traders.optJSONObject(i);
+                if (tr == null) continue;
+                final String tn = tr.optString("name", "");
+                JSONArray ps = tr.optJSONArray("positions");
+                for (int j = 0; ps != null && j < ps.length(); j++) {
+                    JSONObject p = ps.optJSONObject(j);
+                    if (p == null) continue;
+                    body.addView(cards.positionCard(p, tn, obj -> openMonitorFor(tn)));
+                    shown++;
+                }
+            }
+        } else {
+            for (int i = 0; i < feedCards.length(); i++) {
+                JSONObject c = feedCards.optJSONObject(i);
+                if (c == null || !matchFilter(c)) continue;
+                String cardKind = c.optString("card");
+                View card;
+                if ("tweet".equals(cardKind)) card = cards.tweetCard(c);
+                else if ("trade".equals(cardKind)) {
+                    if ("fill".equals(c.optString("action", ""))) card = cards.fillCard(c, this::openTradeDetail);
+                    else card = cards.tradeCard(c, this::openTradeDetail);
+                } else continue;
+                body.addView(card);
+                shown++;
+            }
         }
         if (shown == 0) {
-            String msg = !lastFetchOk
-                    ? "连接 " + api.getBase() + " 失败，请检查网络或 API 地址"
-                    : (feedCards.length() == 0
-                        ? "暂无动态 — 监控运行正常，交易员开单或 KOL 发推后自动出现"
-                        : "该筛选下暂无动态");
+            String msg;
+            if (!lastFetchOk) msg = "连接 " + api.getBase() + " 失败，请检查网络或 API 地址";
+            else if ("pos".equals(feedFilter)) msg = "暂无持仓 — 监控交易员当前为空仓";
+            else if (feedCards.length() == 0) msg = "暂无动态 — 监控运行正常，交易员开单或 KOL 发推后自动出现";
+            else msg = "该筛选下暂无动态";
             TextView empty = w.tv(msg, 14, t.c(R.color.text_dim), Typeface.NORMAL);
             empty.setGravity(Gravity.CENTER);
             body.addView(empty, new LinearLayout.LayoutParams(-1, (int) t.dp(120)));
@@ -249,6 +277,12 @@ public class MainActivity extends Activity {
         sv.addView(body);
         page.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1f));
         return page;
+    }
+
+    private void openMonitorFor(String trader) {
+        if (trader != null && !trader.isEmpty()) monitorTrader = trader;
+        monitorSeg = "pos";
+        showTab(1);
     }
 
     private void openTradeDetail(JSONObject card) {
@@ -267,6 +301,16 @@ public class MainActivity extends Activity {
     }
 
     private int countByFilter(String f) {
+        if ("pos".equals(f)) {
+            int n = 0;
+            JSONArray traders = watchlist.optJSONArray("traders");
+            for (int i = 0; traders != null && i < traders.length(); i++) {
+                JSONObject tr = traders.optJSONObject(i);
+                JSONArray ps = tr != null ? tr.optJSONArray("positions") : null;
+                if (ps != null) n += ps.length();
+            }
+            return n;
+        }
         int n = 0;
         for (int i = 0; i < feedCards.length(); i++) {
             JSONObject c = feedCards.optJSONObject(i);
@@ -279,9 +323,12 @@ public class MainActivity extends Activity {
 
     private boolean matchFilter(JSONObject c, String f) {
         String card = c.optString("card");
+        String act = c.optString("action", "");
         switch (f) {
             case "tweet": return "tweet".equals(card);
-            case "trade": return "trade".equals(card);
+            case "trade": return "trade".equals(card) && !"fill".equals(act);
+            case "fills": return "trade".equals(card) && "fill".equals(act);
+            case "pos": return false;
             case "high": return "alert".equals(card) || c.optJSONArray("coins") != null && c.optJSONArray("coins").length() > 0;
             default: return "tweet".equals(card) || "trade".equals(card);
         }
@@ -289,7 +336,7 @@ public class MainActivity extends Activity {
 
     // ---------------------------------------------------------------- 屏2 监控（名单只读）
 
-    /** 铃铛按钮：未读角标，点击进告警页。 */
+    /** 铃铛按钮：未读角标，点击进信号页。 */
     private View bellBtn() {
         TextView bell = w.tv(unread > 0 ? "\uD83D\uDD14 " + unread : "\uD83D\uDD14", 19,
                 t.c(R.color.text_secondary), Typeface.NORMAL);
@@ -297,53 +344,129 @@ public class MainActivity extends Activity {
         return bell;
     }
 
+    // ---------------------------------------------------------------- 屏2 我的监控（KOL 合约持仓 + 交易明细）
+
     private View buildMonitorPage() {
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
 
         LinearLayout top = w.h();
         top.setPadding((int) t.dp(16), (int) t.dp(12), (int) t.dp(16), (int) t.dp(10));
-        top.addView(w.tv("\u76d1\u63a7\u5bf9\u8c61", 19, t.c(R.color.text_primary), Typeface.BOLD));
+        top.addView(w.tv("我的监控", 19, t.c(R.color.text_primary), Typeface.BOLD));
         page.addView(top);
 
         ScrollView sv = new ScrollView(this);
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding((int) t.dp(14), 0, (int) t.dp(14), (int) t.dp(20));
-        body.addView(w.pageHeader("\u6211\u7684\u76d1\u63a7", "\u6307\u5b9a KOL \u63a8\u7279 + Hyperliquid \u4ea4\u6613\u5458\u5f00\u5355"));
-        View g1 = new View(this);
-        body.addView(g1, new LinearLayout.LayoutParams(1, (int) t.dp(12)));
+        body.addView(w.pageHeader("我的监控", "KOL 合约持仓 · 交易明细"));
 
-        JSONArray kols = watchlist.optJSONArray("kols");
         JSONArray traders = watchlist.optJSONArray("traders");
-
-        // KOL 分组头（只读，无添加入口）
-        body.addView(w.groupTitle("\uD83D\uDC26", "\u63a8\u7279 KOL", kols != null ? kols.length() : 0));
-        View g2 = new View(this);
-        body.addView(g2, new LinearLayout.LayoutParams(1, (int) t.dp(8)));
-
-        if (kols == null || kols.length() == 0) {
-            TextView empty = w.tv("\u6682\u65e0\u76d1\u63a7 KOL", 13, t.c(R.color.text_dim), Typeface.NORMAL);
-            LinearLayout.LayoutParams elp = new LinearLayout.LayoutParams(-1, -2);
-            elp.setMargins(0, (int) t.dp(4), 0, (int) t.dp(8));
-            empty.setLayoutParams(elp);
-            body.addView(empty);
-        } else {
-            for (int i = 0; i < kols.length(); i++)
-                body.addView(monitorItem(kols.optJSONObject(i), true));
+        JSONObject trader = null;
+        if (traders != null && traders.length() > 0) {
+            for (int i = 0; i < traders.length(); i++) {
+                JSONObject x = traders.optJSONObject(i);
+                if (x != null && x.optString("name", "").equals(monitorTrader)) { trader = x; break; }
+            }
+            if (trader == null) {
+                trader = traders.optJSONObject(0);
+                monitorTrader = trader != null ? trader.optString("name", "") : "";
+            }
+        }
+        if (traders != null && traders.length() > 0) {
+            LinearLayout pills = w.h();
+            LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(-1, -2);
+            plp.setMargins(0, (int) t.dp(12), 0, 0);
+            pills.setLayoutParams(plp);
+            for (int i = 0; i < traders.length(); i++) {
+                JSONObject x = traders.optJSONObject(i);
+                if (x == null) continue;
+                final String tn = x.optString("name", "");
+                boolean on = tn.equals(monitorTrader);
+                LinearLayout tp = new LinearLayout(this);
+                tp.setOrientation(LinearLayout.VERTICAL);
+                tp.setBackground(t.roundedStroke(on ? t.c(R.color.indigo_bg) : t.c(R.color.bg_elev),
+                        on ? t.c(R.color.indigo) : t.c(R.color.border), 10f, 1f));
+                tp.setPadding((int) t.dp(10), (int) t.dp(8), (int) t.dp(10), (int) t.dp(8));
+                LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, -2, 1f);
+                if (i > 0) tlp.setMargins((int) t.dp(8), 0, 0, 0);
+                tp.setLayoutParams(tlp);
+                TextView n = w.tv(tn, 13, t.c(R.color.text_primary), Typeface.BOLD);
+                n.setSingleLine(true);
+                n.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                tp.addView(n);
+                tp.addView(w.tv(Theme.shortAddr(x.optString("address", "")) + " · "
+                        + x.optInt("n_positions", 0) + " 仓", 11.5f, t.c(R.color.text_dim), Typeface.NORMAL));
+                tp.setOnClickListener(v -> {
+                    if (!tn.equals(monitorTrader)) { monitorTrader = tn; monitorSeg = "pos"; }
+                    showTab(1);
+                });
+                pills.addView(tp);
+            }
+            body.addView(pills);
         }
 
-        View g3 = new View(this);
-        body.addView(g3, new LinearLayout.LayoutParams(1, (int) t.dp(14)));
-        body.addView(w.groupTitle("\uD83D\uDCC8", "\u5408\u7ea6\u4ea4\u6613\u5458", traders != null ? traders.length() : 0));
-        View g4 = new View(this);
-        body.addView(g4, new LinearLayout.LayoutParams(1, (int) t.dp(8)));
-        if (traders != null) for (int i = 0; i < traders.length(); i++)
-            body.addView(monitorItem(traders.optJSONObject(i), false));
+        if (trader == null) {
+            body.addView(emptyText("暂无监控交易员"));
+            sv.addView(body);
+            page.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1f));
+            return page;
+        }
+
+        final String tname = trader.optString("name", "");
+        JSONArray positions = trader.optJSONArray("positions");
+        int nPos = positions != null ? positions.length() : 0;
+        double uplSum = 0;
+        for (int i = 0; i < nPos; i++) {
+            JSONObject p = positions.optJSONObject(i);
+            if (p != null) uplSum += p.optDouble("upl", 0);
+        }
+
+        // 3 项摘要
+        LinearLayout sum = w.h();
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-1, -2);
+        slp.setMargins(0, (int) t.dp(10), 0, (int) t.dp(4));
+        sum.setLayoutParams(slp);
+        sum.addView(statBox("账户权益", "$" + Theme.fmtUsd(trader.optDouble("equity", 0)), t.c(R.color.text_primary), true));
+        sum.addView(statBox("持仓价值", "$" + Theme.fmtUsd(trader.optDouble("notional", 0)), t.c(R.color.text_primary), false));
+        sum.addView(statBox("未实现盈亏", Theme.fmtPnl(uplSum), uplSum >= 0 ? t.c(R.color.up) : t.c(R.color.down), false));
+        body.addView(sum);
+
+        // 两段切换：持仓 / 交易明细
+        boolean havePerp = perpData != null && tname.equals(perpFor);
+        JSONArray cachedFills = havePerp ? perpData.optJSONArray("fills") : null;
+        LinearLayout seg = w.h();
+        seg.setBackground(t.rounded(t.c(R.color.bg_elev), 10f));
+        seg.setPadding((int) t.dp(4), (int) t.dp(4), (int) t.dp(4), (int) t.dp(4));
+        LinearLayout.LayoutParams sgl = new LinearLayout.LayoutParams(-1, -2);
+        sgl.setMargins(0, (int) t.dp(8), 0, (int) t.dp(10));
+        seg.setLayoutParams(sgl);
+        seg.addView(segTab("持仓 " + nPos, "pos".equals(monitorSeg), () -> { monitorSeg = "pos"; showTab(1); }));
+        seg.addView(segTab("交易明细" + (cachedFills != null ? " " + cachedFills.length() : ""),
+                "fills".equals(monitorSeg), () -> { monitorSeg = "fills"; showTab(1); }));
+        body.addView(seg);
+
+        Cards cards = new Cards(this);
+        if ("pos".equals(monitorSeg)) {
+            if (nPos == 0) body.addView(emptyText("暂无持仓"));
+            for (int i = 0; i < nPos; i++) {
+                JSONObject p = positions.optJSONObject(i);
+                if (p != null) body.addView(cards.positionCard(p, tname, obj -> openTradeDetail(obj)));
+            }
+        } else {
+            ensurePerp(tname);
+            boolean ready = perpData != null && tname.equals(perpFor);
+            JSONArray fills = ready ? perpData.optJSONArray("fills") : null;
+            if (fills == null || fills.length() == 0) {
+                body.addView(emptyText(ready ? "暂无成交" : "正在加载交易明细…"));
+            } else {
+                for (int i = 0; i < fills.length(); i++) body.addView(fillRow(fills.optJSONObject(i)));
+            }
+        }
 
         LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(-1, -2);
-        hlp.setMargins(0, (int) t.dp(14), 0, 0);
-        LinearLayout hint = w.aiBar("\u540d\u5355\u7531\u7ba1\u7406\u5458\u5728\u540e\u53f0\u7edf\u4e00\u7ef4\u62a4\uff0cApp \u7aef\u4ec5\u67e5\u770b\uff1b\u4e0d\u652f\u6301\u6dfb\u52a0 / \u4fee\u6539 / \u5220\u9664\u3002");
+        hlp.setMargins(0, (int) t.dp(12), 0, 0);
+        LinearLayout hint = w.aiBar("持仓为 clearinghouseState 实时快照，明细取 userFills 逐笔成交；ROE = uPnL ÷ 保证金，红涨绿跌。");
         hint.setLayoutParams(hlp);
         body.addView(hint);
 
@@ -352,75 +475,121 @@ public class MainActivity extends Activity {
         return page;
     }
 
-    private View monitorItem(JSONObject it, boolean isKol) {
+    private void ensurePerp(String name) {
+        if (name == null || name.isEmpty()) return;
+        JSONObject cached = perpCache.get(name);
+        if (cached != null) { perpData = cached; perpFor = name; perpLoading = false; return; }
+        if (perpLoading && name.equals(perpFor)) return;
+        perpFor = name;
+        perpLoading = true;
+        new Thread(() -> {
+            JSONObject pd = api.perp(name);
+            runOnUiThread(() -> {
+                perpLoading = false;
+                if (pd != null && name.equals(perpFor)) {
+                    perpData = pd;
+                    perpCache.put(name, pd);
+                    if (curTab == 1 && "fills".equals(monitorSeg)) showTab(1);
+                }
+            });
+        }).start();
+    }
+
+    private TextView emptyText(String s) {
+        TextView v = w.tv(s, 13.5f, t.c(R.color.text_dim), Typeface.NORMAL);
+        v.setGravity(Gravity.CENTER);
+        v.setPadding(0, (int) t.dp(40), 0, (int) t.dp(40));
+        return v;
+    }
+
+    private View statBox(String k, String v, int color, boolean first) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setBackground(t.roundedStroke(t.c(R.color.bg_card), t.c(R.color.border), 10f, 1f));
+        box.setPadding((int) t.dp(9), (int) t.dp(8), (int) t.dp(9), (int) t.dp(8));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1f);
+        if (!first) lp.setMargins((int) t.dp(6), 0, 0, 0);
+        box.setLayoutParams(lp);
+        box.addView(w.tv(k, 11.5f, t.c(R.color.text_dim), Typeface.NORMAL));
+        TextView val = w.tv(v, 13.5f, color, Typeface.BOLD);
+        val.setSingleLine(true);
+        box.addView(val);
+        return box;
+    }
+
+    private TextView segTab(String label, boolean on, Runnable onClick) {
+        TextView v = w.tv(label, 13, on ? t.c(R.color.text_primary) : t.c(R.color.text_dim),
+                Typeface.BOLD);
+        v.setGravity(Gravity.CENTER);
+        v.setPadding(0, (int) t.dp(7), 0, (int) t.dp(7));
+        v.setBackground(on ? t.rounded(t.c(R.color.bg_card), 7f) : null);
+        v.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
+        v.setOnClickListener(x -> onClick.run());
+        return v;
+    }
+
+    private View fillRow(JSONObject f) {
+        if (f == null) return new View(this);
         LinearLayout row = w.h();
-        row.setBackground(t.roundedStroke(t.c(R.color.bg_card), t.c(R.color.border), 13f, 1f));
-        int pad = (int) t.dp(12);
+        row.setBackground(t.roundedStroke(t.c(R.color.bg_card), t.c(R.color.border), 11f, 1f));
+        int pad = (int) t.dp(10);
         row.setPadding(pad, pad, pad, pad);
         LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, -2);
         rlp.setMargins(0, 0, 0, (int) t.dp(8));
         row.setLayoutParams(rlp);
 
-        String name = it.optString("name", "");
-        String seed = isKol ? it.optString("screen_name", name) : name;
-        String avUrl = it.optString("avatar", "");
-        if (!avUrl.isEmpty()) {
-            android.widget.ImageView avi = new android.widget.ImageView(this);
-            avi.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
-            avi.setBackground(t.avatarBg(seed));
-            row.addView(avi, (int) t.dp(38), (int) t.dp(38));
-            Img.load(avi, avUrl);
-        } else {
-            TextView av = w.tv(seed.isEmpty() ? "?" : seed.substring(0, 1), 15, t.c(R.color.white), Typeface.BOLD);
-            av.setGravity(Gravity.CENTER);
-            av.setBackground(t.avatarBg(seed));
-            row.addView(av, (int) t.dp(38), (int) t.dp(38));
-        }
+        String dir = f.optString("dir", "");
+        boolean buy = "buy".equals(f.optString("side", ""));
+        boolean isLong = dir.contains("Long") || (!dir.contains("Short") && buy);
+        String act = dir.contains("Liquidat") ? "强平" : dir.contains("Open") ? "开仓"
+                : dir.contains("Close") ? "平仓" : dir.contains(">") ? "反手" : "成交";
+        String sym = f.optString("symbol", "");
+        TextView ic = w.tv(sym.isEmpty() ? "?" : sym.substring(0, 1), 15,
+                isLong ? t.c(R.color.up) : t.c(R.color.down), Typeface.BOLD);
+        ic.setGravity(Gravity.CENTER);
+        ic.setBackground(t.rounded(isLong ? t.c(R.color.up_bg) : t.c(R.color.down_bg), 9f));
+        row.addView(ic, (int) t.dp(34), (int) t.dp(34));
 
-        LinearLayout info = new LinearLayout(this);
-        info.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(0, -2, 1f);
-        ilp.setMargins((int) t.dp(10), 0, (int) t.dp(8), 0);
-        info.setLayoutParams(ilp);
-        String display = isKol && !it.optString("alias", "").isEmpty()
-                ? it.optString("alias") : name;
-        TextView n = w.tv(display, 15, t.c(R.color.text_primary), Typeface.BOLD);
-        n.setSingleLine(true);
-        info.addView(n);
-        String desc = isKol
-                ? "@" + it.optString("screen_name", "")
-                : Theme.shortAddr(it.optString("address", "")) + " \u00b7 " + it.optString("platform", "");
-        if (isKol && it.optInt("n_tracked", 0) > 0) desc += " \u00b7 \u5728\u6863 " + it.optInt("n_tracked") + " \u6761";
-        if (!isKol && it.optInt("n_positions", 0) > 0) desc += " \u00b7 \u6301\u4ed3 " + it.optInt("n_positions") + " \u4e2a";
-        TextView d = w.tv(desc, 12, t.c(R.color.text_dim), Typeface.NORMAL);
-        d.setSingleLine(true);
-        info.addView(d);
-        row.addView(info);
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, -2, 1f);
+        clp.setMargins((int) t.dp(10), 0, (int) t.dp(6), 0);
+        c.setLayoutParams(clp);
+        LinearLayout tl = w.h();
+        tl.addView(w.tv(sym, 13.5f, t.c(R.color.text_primary), Typeface.BOLD));
+        TextView badge = w.tv((isLong ? "多 " : "空 ") + act, 11,
+                isLong ? t.c(R.color.up) : t.c(R.color.down), Typeface.BOLD);
+        badge.setBackground(t.roundedStroke(isLong ? t.c(R.color.up_bg) : t.c(R.color.down_bg),
+                isLong ? t.c(R.color.up) : t.c(R.color.down), 6f, 1f));
+        badge.setPadding((int) t.dp(6), (int) t.dp(2), (int) t.dp(6), (int) t.dp(2));
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(-2, -2);
+        blp.setMargins((int) t.dp(6), 0, 0, 0);
+        badge.setLayoutParams(blp);
+        tl.addView(badge);
+        c.addView(tl);
 
-        boolean on = it.optBoolean("enabled", true);
-        // 监控中 = 靛蓝（v1.2 红线），已暂停 = 灰
-        TextView st = w.tv(on ? "\u76d1\u63a7\u4e2d" : "\u5df2\u6682\u505c", 11.5f,
-                on ? t.c(R.color.indigo) : t.c(R.color.text_dim), Typeface.BOLD);
-        st.setBackground(t.rounded(on ? t.c(R.color.indigo_bg) : t.c(R.color.bg_elev), 6f));
-        st.setPadding((int) t.dp(8), (int) t.dp(3), (int) t.dp(8), (int) t.dp(3));
-        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-2, -2);
-        slp.setMargins(0, 0, (int) t.dp(6), 0);
-        st.setLayoutParams(slp);
-        row.addView(st);
+        double pnl = f.optDouble("closed_pnl", 0);
+        String realized = Math.abs(pnl) < 1e-9 ? "—" : Theme.fmtPnl(pnl);
+        String sub = Theme.fmtTime((long) (f.optDouble("time", 0) / 1000)) + " · $"
+                + Theme.fmtPrice(f.optDouble("px", 0)) + " × " + String.format("%.4g", f.optDouble("sz", 0))
+                + " · 已实现 " + realized;
+        c.addView(w.tv(sub, 11.5f, t.c(R.color.text_dim), Typeface.NORMAL));
+        row.addView(c);
 
-        // 名单只读：不提供行内修改 / 删除操作
+        row.addView(w.tv("$" + Theme.fmtUsd(f.optDouble("notional", 0)), 13,
+                t.c(R.color.text_primary), Typeface.BOLD));
         return row;
     }
 
-    // ---------------------------------------------------------------- 屏3 告警
+    // ---------------------------------------------------------------- 屏3 信号（替代原「告警中心」）
 
-    private View buildAlertsPage() {
+    private View buildSignalsPage() {
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
 
         LinearLayout top = w.h();
         top.setPadding((int) t.dp(16), (int) t.dp(12), (int) t.dp(16), (int) t.dp(10));
-        top.addView(w.tv("告警", 19, t.c(R.color.text_primary), Typeface.BOLD));
+        top.addView(w.tv("信号", 19, t.c(R.color.text_primary), Typeface.BOLD));
         TextView readAll = w.tv("全部已读", 12, t.c(R.color.indigo), Typeface.BOLD);
         readAll.setGravity(Gravity.RIGHT);
         readAll.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
@@ -432,77 +601,183 @@ public class MainActivity extends Activity {
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding((int) t.dp(14), 0, (int) t.dp(14), (int) t.dp(20));
-        body.addView(w.pageHeader("告警中心", "大额开单 · KOL 喊单 · 清算风险"));
-        View g = new View(this);
-        body.addView(g, new LinearLayout.LayoutParams(1, (int) t.dp(12)));
+        body.addView(w.pageHeader("信号", "多源合并 · 只留值得现在看的事"));
 
-        if (alertCards.length() == 0) {
-            TextView empty = w.tv("暂无告警", 14, t.c(R.color.text_dim), Typeface.NORMAL);
+        int total = signalCounts.optInt("total", signalCards.length());
+        int high = signalCounts.optInt("high", 0);
+        int un = signalCounts.optInt("unread", unread);
+        if (signalCards.length() > 0) {
+            LinearLayout hero = w.h();
+            hero.setBackground(t.roundedStroke(t.c(R.color.bg_card), t.c(R.color.border), 12f, 1f));
+            hero.setPadding((int) t.dp(12), (int) t.dp(9), (int) t.dp(12), (int) t.dp(9));
+            LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(-1, -2);
+            hlp.setMargins(0, (int) t.dp(10), 0, (int) t.dp(10));
+            hero.setLayoutParams(hlp);
+            hero.addView(w.tv("今日 " + total + " 条信号 · " + high + " 条高优先", 12.5f,
+                    t.c(R.color.text_secondary), Typeface.NORMAL));
+            TextView right = w.tv(un > 0 ? un + " 未读" : "全部已读", 12, t.c(R.color.indigo), Typeface.BOLD);
+            right.setLayoutParams(new LinearLayout.LayoutParams(-2, -2, 1f));
+            right.setGravity(Gravity.RIGHT);
+            hero.addView(right);
+            body.addView(hero);
+        }
+
+        for (int i = 0; i < signalCards.length(); i++) {
+            JSONObject sg = signalCards.optJSONObject(i);
+            View v = sg != null ? signalItem(sg) : null;
+            if (v != null) body.addView(v);
+        }
+        if (signalCards.length() == 0) {
+            TextView empty = w.tv("暂无信号", 14, t.c(R.color.text_dim), Typeface.NORMAL);
             empty.setGravity(Gravity.CENTER);
             body.addView(empty, new LinearLayout.LayoutParams(-1, (int) t.dp(120)));
-        }
-        for (int i = 0; i < alertCards.length(); i++) {
-            JSONObject a = alertCards.optJSONObject(i);
-            if (a != null) body.addView(alertItem(a));
         }
         sv.addView(body);
         page.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1f));
         return page;
     }
 
-    private View alertItem(JSONObject a) {
-        LinearLayout row = w.h();
-        row.setBackground(t.roundedStroke(t.c(R.color.bg_card), t.c(R.color.border), 13f, 1f));
-        int pad = (int) t.dp(12);
-        row.setPadding(pad, pad, pad, pad);
-        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, -2);
-        rlp.setMargins(0, 0, 0, (int) t.dp(9));
-        row.setLayoutParams(rlp);
-
-        String cat = a.optString("category", "");
-        String icon = "big_open".equals(cat) ? "📈" : "liquidation".equals(cat) ? "⚠"
-                : "repeat_mention".equals(cat) ? "🐦" : "🔔";
-        if ("close_pnl".equals(cat)) icon = a.optDouble("pnl", 0) >= 0 ? "📈" : "📉";
-        TextView ic = w.tv(icon, 16, t.c(R.color.text_primary), Typeface.NORMAL);
-        ic.setGravity(Gravity.CENTER);
-        int bg = "amber".equals(a.optString("level")) ? t.c(R.color.amber_bg)
-                : "sky".equals(a.optString("level")) ? t.c(R.color.sky_bg) : t.c(R.color.up_bg);
-        ic.setBackground(t.rounded(bg, 10f));
-        row.addView(ic, (int) t.dp(34), (int) t.dp(34));
-
-        LinearLayout c = new LinearLayout(this);
-        c.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, -2, 1f);
-        clp.setMargins((int) t.dp(10), 0, (int) t.dp(6), 0);
-        c.setLayoutParams(clp);
-        TextView title = w.tv(a.optString("title", ""), 14, t.c(R.color.text_primary), Typeface.BOLD);
-        title.setLineSpacing(0, 1.35f);
-        c.addView(title);
-        String body = a.optString("body", "");
-        if (!body.isEmpty()) {
-            TextView m = w.tv(body, 12.5f, t.c(R.color.text_secondary), Typeface.NORMAL);
-            LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(-2, -2);
-            mlp.setMargins(0, (int) t.dp(4), 0, 0);
-            m.setLayoutParams(mlp);
-            m.setLineSpacing(0, 1.4f);
-            c.addView(m);
+    /** 信号卡：类型标签 + 优先级 → 结论 → 证据 → 怎么看 → 时间 + 动作。 */
+    private View signalItem(JSONObject s) {
+        String type = s.optString("type", "");
+        if (type.isEmpty()) {  // 旧服务端告警回退：按 category 映射
+            String cat = s.optString("category", "");
+            if ("repeat_mention".equals(cat)) type = "consensus";
+            else if ("liquidation".equals(cat)) type = "risk";
+            else if ("big_open".equals(cat)) type = "big_open";
+            else return null;  // 平仓等不进入信号
         }
-        TextView time = w.tv(Theme.cardTime(a), 11.5f, t.c(R.color.text_dim), Typeface.NORMAL);
-        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-2, -2);
-        tlp.setMargins(0, (int) t.dp(5), 0, 0);
-        time.setLayoutParams(tlp);
-        c.addView(time);
-        row.addView(c);
+        String typeLabel;
+        int fg, bg;
+        if ("consensus".equals(type)) {
+            typeLabel = "共识提及"; fg = t.c(R.color.sky); bg = t.c(R.color.sky_bg);
+        } else if ("risk".equals(type)) {
+            typeLabel = "风险预警"; fg = t.c(R.color.amber); bg = t.c(R.color.amber_bg);
+        } else {
+            typeLabel = "大额开仓"; fg = t.c(R.color.up); bg = t.c(R.color.up_bg);
+        }
+        String priority = s.optString("priority", "risk".equals(type) ? "需留意" : "高优先");
+        final String ftype = type;
 
-        if (a.optInt("unread", 0) == 1) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackground(t.roundedStroke(t.c(R.color.bg_card), t.c(R.color.border), 14f, 1f));
+        int pad = (int) t.dp(12);
+        card.setPadding(pad, pad, pad, pad);
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-1, -2);
+        clp.setMargins(0, 0, 0, (int) t.dp(10));
+        card.setLayoutParams(clp);
+
+        LinearLayout sh = w.h();
+        TextView tag = w.tv(typeLabel, 11, fg, Typeface.BOLD);
+        tag.setBackground(t.rounded(bg, 5f));
+        tag.setPadding((int) t.dp(7), (int) t.dp(2), (int) t.dp(7), (int) t.dp(2));
+        sh.addView(tag);
+        TextView prio = w.tv(priority, 11, t.c(R.color.text_secondary), Typeface.BOLD);
+        prio.setBackground(t.rounded(t.c(R.color.bg_elev), 99f));
+        prio.setPadding((int) t.dp(8), (int) t.dp(2), (int) t.dp(8), (int) t.dp(2));
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(-2, -2);
+        plp.setMargins((int) t.dp(7), 0, 0, 0);
+        prio.setLayoutParams(plp);
+        sh.addView(prio);
+        if (s.optInt("unread", 0) == 1) {
             View dot = new View(this);
             dot.setBackground(t.rounded(t.c(R.color.up), 99f));
             LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams((int) t.dp(7), (int) t.dp(7));
             dlp.setMargins((int) t.dp(6), 0, 0, 0);
             dot.setLayoutParams(dlp);
-            row.addView(dot);
+            sh.addView(dot);
         }
-        return row;
+        card.addView(sh);
+
+        TextView title = w.tv(s.optString("title", ""), 15, t.c(R.color.text_primary), Typeface.BOLD);
+        title.setLineSpacing(0, 1.4f);
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-1, -2);
+        tlp.setMargins(0, (int) t.dp(8), 0, 0);
+        title.setLayoutParams(tlp);
+        card.addView(title);
+
+        JSONArray ev = s.optJSONArray("evidence");
+        if (ev != null && ev.length() > 0) {
+            for (int i = 0; i < ev.length(); i++) {
+                String line = ev.optString(i, "");
+                if (line.isEmpty()) continue;
+                LinearLayout row = w.h();
+                LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, -2);
+                rlp.setMargins(0, (int) t.dp(5), 0, 0);
+                row.setLayoutParams(rlp);
+                View dot = new View(this);
+                dot.setBackground(t.rounded(t.c(R.color.text_dim), 99f));
+                LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams((int) t.dp(5), (int) t.dp(5));
+                dlp.setMargins(0, (int) t.dp(6), (int) t.dp(7), 0);
+                dot.setLayoutParams(dlp);
+                row.addView(dot);
+                TextView lineTv = w.tv(line, 12.5f, t.c(R.color.text_secondary), Typeface.NORMAL);
+                lineTv.setLineSpacing(0, 1.45f);
+                row.addView(lineTv, new LinearLayout.LayoutParams(0, -2, 1f));
+                card.addView(row);
+            }
+        } else {
+            String body = s.optString("body", "");
+            if (!body.isEmpty()) {
+                TextView m = w.tv(body, 12.5f, t.c(R.color.text_secondary), Typeface.NORMAL);
+                m.setLineSpacing(0, 1.45f);
+                LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(-1, -2);
+                mlp.setMargins(0, (int) t.dp(6), 0, 0);
+                m.setLayoutParams(mlp);
+                card.addView(m);
+            }
+        }
+
+        String why = s.optString("why", "risk".equals(ftype)
+                ? "接近强平，留意被动平仓带来的短时波动。"
+                : "consensus".equals(ftype) ? "多位 KOL 集中提及，关注是否与持仓同向。"
+                : "大额仓位变动，留意短期价格与情绪影响。");
+        if (!why.isEmpty()) {
+            TextView whyTv = w.tv("怎么看：" + why, 12.5f, t.c(R.color.text_translate), Typeface.NORMAL);
+            whyTv.setLineSpacing(0, 1.45f);
+            whyTv.setBackground(t.rounded(t.c(R.color.bg_elev), 8f));
+            whyTv.setPadding((int) t.dp(9), (int) t.dp(7), (int) t.dp(9), (int) t.dp(7));
+            LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams(-1, -2);
+            wlp.setMargins(0, (int) t.dp(8), 0, 0);
+            whyTv.setLayoutParams(wlp);
+            card.addView(whyTv);
+        }
+
+        LinearLayout sf = w.h();
+        LinearLayout.LayoutParams sflp = new LinearLayout.LayoutParams(-1, -2);
+        sflp.setMargins(0, (int) t.dp(9), 0, 0);
+        sf.setLayoutParams(sflp);
+        sf.addView(w.tv(Theme.cardTime(s), 11.5f, t.c(R.color.text_dim), Typeface.NORMAL));
+        JSONArray acts = s.optJSONArray("actions");
+        String actLabel = "";
+        String actTab = "big_open".equals(ftype) || "risk".equals(ftype) ? "monitor" : "feed";
+        if (acts != null) {
+            StringBuilder ab = new StringBuilder();
+            for (int i = 0; i < acts.length(); i++) {
+                JSONObject a = acts.optJSONObject(i);
+                if (a == null) continue;
+                if (ab.length() > 0) ab.append(" · ");
+                ab.append(a.optString("label", ""));
+                if (i == 0) actTab = a.optString("tab", actTab);
+            }
+            actLabel = ab.toString();
+        }
+        if (!actLabel.isEmpty()) {
+            TextView tv = w.tv(actLabel, 12, t.c(R.color.indigo), Typeface.BOLD);
+            tv.setLayoutParams(new LinearLayout.LayoutParams(-2, -2, 1f));
+            tv.setGravity(Gravity.RIGHT);
+            sf.addView(tv);
+        }
+        card.addView(sf);
+
+        final String tab = actTab;
+        final String trader = s.optString("trader", "");
+        card.setOnClickListener(v -> {
+            if ("monitor".equals(tab)) openMonitorFor(trader);
+            else showTab(0);
+        });
+        return card;
     }
 
     private void markAllRead() {
@@ -520,8 +795,19 @@ public class MainActivity extends Activity {
                 c.disconnect();
             } catch (Exception ignored) {
             }
-            runOnUiThread(() -> { unread = 0; for (int i = 0; i < alertCards.length(); i++)
-                alertCards.optJSONObject(i).remove("unread"); showTab(2); });
+            runOnUiThread(() -> {
+                unread = 0;
+                for (int i = 0; i < alertCards.length(); i++) {
+                    JSONObject a = alertCards.optJSONObject(i);
+                    if (a != null) a.remove("unread");
+                }
+                for (int i = 0; i < signalCards.length(); i++) {
+                    JSONObject a = signalCards.optJSONObject(i);
+                    if (a != null) a.remove("unread");
+                }
+                signalCounts.remove("unread");
+                showTab(curTab);
+            });
         }).start();
     }
 
@@ -567,6 +853,23 @@ public class MainActivity extends Activity {
         body.addView(meCard);
         View g0 = new View(this);
         body.addView(g0, new LinearLayout.LayoutParams(1, (int) t.dp(14)));
+
+        // 监控名单（管理员口令解锁后管理 KOL；交易员服务器维护）
+        LinearLayout mg = new LinearLayout(this);
+        mg.setOrientation(LinearLayout.VERTICAL);
+        mg.setBackground(t.roundedStroke(t.c(R.color.bg_card), t.c(R.color.border), 14f, 1f));
+        mg.addView(meRowClick("📋", "管理推特 KOL", watchlist.optInt("n_kols", 0) + " 位 ›",
+                () -> startActivity(new android.content.Intent(this, WatchlistManageActivity.class))));
+        mg.addView(dividerIn());
+        mg.addView(meRow("📈", "合约交易员", watchlist.optInt("n_traders", 0) + " 位 · 服务器维护"));
+        TextView mnote = w.tv("🔒 名单管理需管理员口令；增删改仅在「管理推特 KOL」内发起，网页端保持只读。",
+                11.5f, t.c(R.color.text_dim), Typeface.NORMAL);
+        mnote.setLineSpacing(0, 1.55f);
+        mnote.setPadding((int) t.dp(14), (int) t.dp(2), (int) t.dp(14), (int) t.dp(11));
+        mg.addView(mnote);
+        body.addView(mg);
+        View gmL = new View(this);
+        body.addView(gmL, new LinearLayout.LayoutParams(1, (int) t.dp(14)));
 
         // 设置组：API 地址 + 主题
         LinearLayout group = new LinearLayout(this);
@@ -641,6 +944,20 @@ public class MainActivity extends Activity {
         d.setBackgroundColor(t.c(R.color.border_soft));
         d.setLayoutParams(new LinearLayout.LayoutParams(-1, 1));
         return d;
+    }
+
+    private View meRowClick(String icon, String label, String value, Runnable onClick) {
+        LinearLayout row = w.h();
+        row.setPadding((int) t.dp(14), (int) t.dp(13), (int) t.dp(14), (int) t.dp(13));
+        row.addView(w.tv(icon, 17, t.c(R.color.text_secondary), Typeface.NORMAL));
+        TextView lb = w.tv(label, 14.5f, t.c(R.color.text_primary), Typeface.NORMAL);
+        LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(-2, -2, 1f);
+        llp.setMargins((int) t.dp(11), 0, 0, 0);
+        lb.setLayoutParams(llp);
+        row.addView(lb);
+        row.addView(w.tv(value, 13, t.c(R.color.text_dim), Typeface.NORMAL));
+        row.setOnClickListener(v -> onClick.run());
+        return row;
     }
 
     private View meRow(String icon, String label, String value) {

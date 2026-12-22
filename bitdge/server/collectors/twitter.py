@@ -109,6 +109,7 @@ def fetch_syndication(screen_name, proxy=None):
             "screen_name": user.get("screen_name") or screen_name,
             "name": user.get("name") or screen_name,
             "followers": user.get("followers_count") or 0,
+            "avatar": user.get("profile_image_url_https") or "",
             "verified": bool(user.get("verified")),
             "text": text,
             "coins": extract_coins(text),
@@ -262,6 +263,7 @@ def _flatten_tweet_result(result):
         "screen_name": uleg.get("screen_name") or "",
         "name": uleg.get("name") or "",
         "followers": uleg.get("followers_count") or 0,
+        "avatar": uleg.get("profile_image_url_https") or "",
         "verified": bool(user.get("is_blue_verified") or uleg.get("verified")),
         "text": re.sub(r"\s+", " ", text),
         "coins": extract_coins(text),
@@ -360,6 +362,18 @@ def fetch_selenium(screen_name, auth_token, proxy=None, chrome_binary=None):
                 "domain": ".x.com", "path": "/", "secure": True, "httpOnly": True})
         driver.get(f"https://x.com/{screen_name}")
         time.sleep(8)
+        # 主页资料：粉丝数（取资料页 Followers 链接的 aria-label / 文本）
+        followers = 0
+        try:
+            for el in driver.find_elements(
+                    By.CSS_SELECTOR, "a[href$='/followers'], a[href$='/verified_followers']"):
+                txt = (el.get_attribute("aria-label") or el.text or "").strip()
+                mm = re.search(r"([\d.,]+\s*[KMBkmb万千亿]?)", txt)
+                if mm:
+                    followers = _num_str(mm.group(1).replace(" ", ""))
+                    break
+        except Exception:
+            pass
         # 滚一次加载更多
         driver.execute_script("window.scrollTo(0, 1200);")
         time.sleep(3)
@@ -381,6 +395,11 @@ def fetch_selenium(screen_name, auth_token, proxy=None, chrome_binary=None):
                 name = screen_name
                 if heads:
                     name = (heads[0].text or "").split("\n")[0].strip() or screen_name
+                # 头像 URL（文章内作者头像）
+                avatar = ""
+                avs = art.find_elements(By.CSS_SELECTOR, "img[src*='profile_images']")
+                if avs:
+                    avatar = avs[0].get_attribute("src") or ""
                 # 互动数：取 aria-label 里的数字
                 def _grp(label_key):
                     els = art.find_elements(By.CSS_SELECTOR,
@@ -393,7 +412,8 @@ def fetch_selenium(screen_name, auth_token, proxy=None, chrome_binary=None):
                 out.append({
                     "screen_name": screen_name,
                     "name": name,
-                    "followers": 0,
+                    "followers": followers,
+                    "avatar": avatar,
                     "verified": bool(art.find_elements(
                         By.CSS_SELECTOR, "svg[aria-label='Verified account']")),
                     "text": text,
@@ -424,6 +444,10 @@ def _num_str(s):
             return int(float(s[:-1]) * 1e6)
         if s.endswith("B"):
             return int(float(s[:-1]) * 1e9)
+        if s.endswith("万"):
+            return int(float(s[:-1]) * 1e4)
+        if s.endswith("亿"):
+            return int(float(s[:-1]) * 1e8)
         return int(float(s))
     except Exception:
         return 0
@@ -452,6 +476,7 @@ def fetch_fixture(account, cfg=None):
             "screen_name": sn,
             "name": account.get("name") or sn,
             "followers": r.get("followers", 0),
+            "avatar": account.get("avatar") or r.get("avatar") or "",
             "verified": r.get("verified", False),
             "text": text,
             "coins": r.get("coins") or extract_coins(text),
@@ -599,7 +624,12 @@ def collect_account(account, cfg, tstate):
     interval = int(cfg.get("twitter_interval") or 1200) \
         + zlib.crc32(name.encode("utf-8")) % 121
     if tstate.get("last_scan") and now - float(tstate["last_scan"]) < interval:
-        return [], tstate
+        # 资料缺失（升级后首次）：绕过常规间隔补抓一次，冷却 30 分钟防止空转
+        prof = tstate.get("profile") or {}
+        need_prof = not (prof.get("avatar") and prof.get("name"))
+        if not need_prof or now - float(tstate.get("profile_try") or 0) < 1800:
+            return [], tstate
+        tstate["profile_try"] = now
     try:
         tweets, channel = fetch_account(account, cfg)
     except Exception as e:
@@ -611,6 +641,29 @@ def collect_account(account, cfg, tstate):
         raise
     seen = set(tstate.get("seen_ids") or [])
     initialized = tstate.get("initialized", False)
+
+    # 账号资料回写（需求 v1.7）：真实昵称 / 头像 / 粉丝数 / 认证 取自推特返回，持久化到采集状态
+    prof = dict(tstate.get("profile") or {})
+    for t in tweets or []:
+        sn = (t.get("screen_name") or "").strip()
+        nm = (t.get("name") or "").strip()
+        if nm and nm.lower() != sn.lower():
+            prof["name"] = nm
+        av = (t.get("avatar") or "").strip()
+        if av:
+            prof["avatar"] = av
+        f = t.get("followers") or 0
+        if f:
+            prof["followers"] = f
+        if t.get("verified"):
+            prof["verified"] = True
+        if sn:
+            prof["screen_name"] = sn
+        if prof.get("name") and prof.get("avatar") and prof.get("followers"):
+            break
+    if prof:
+        prof["updated_at"] = time.time()
+        tstate["profile"] = prof
 
     fresh = [t for t in tweets if t["tweet_id"] not in seen]
     if not initialized:

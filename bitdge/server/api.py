@@ -5,9 +5,12 @@ Bitdge API：FastAPI，REST + WebSocket。
 REST（前端只消费这些，见设计交接文档）：
   GET  /api/health       健康检查
   GET  /api/feed         动态流卡片（?type=all|tweet|trade&high=1&source=&limit=）
-  GET  /api/alerts       告警列表（?unread=1）
+  GET  /api/alerts       原始告警事件（?unread=1）
+  GET  /api/signals      信号（告警按类型+币种 1h 合并去重 + 证据/判断/动作）
   POST /api/alerts/read  标记全部已读（body: {"until_id": n}）
   GET  /api/watchlist    监控对象（只读；推特 KOL + 合约交易员，含实时状态）
+  GET  /api/admin/ping   管理员口令校验（解锁名单管理）
+  POST/PATCH/DELETE /api/admin/kols*  名单管理（仅管理员，需 X-Admin-Token）
   GET  /api/ai-insight   AI 聚合摘要（实时计算）
   GET  /api/events       原始事件增量（?since_id=，供 App 轮询同步）
 
@@ -15,15 +18,18 @@ WS：
   /ws                    新事件实时广播（安卓 App / 网页端直连）
 
 安全：本进程只读密钥用于外发推送；任何接口不得返回 config 里的密钥字段。
-名单只读：不提供 POST / PATCH / DELETE /api/watchlist（名单由管理员在服务端配置维护）。
+名单安全：公开端只读；写操作只走 /api/admin/kols*，必须携带 X-Admin-Token
+（环境变量 BITDGE_ADMIN_TOKEN；未配置时写接口一律 403 admin_disabled）。
 """
 
 import asyncio
+import hmac
 import json
 import os
+import re
 import time
 
-from fastapi import FastAPI, Query, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, Header, Query, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
@@ -107,6 +113,42 @@ def _iso_cn(ts):
         return ""
 
 
+def _avatar_hd(url):
+    """推特头像 normal(48px) → 200x200，避免卡片/名单头像糊。"""
+    u = (url or "").strip()
+    if not u:
+        return ""
+    return re.sub(r"_normal(\.[A-Za-z0-9]+)(\?.*)?$", r"_200x200\1\2", u)
+
+
+def _profiles_map():
+    """screen_name(lower) → 采集资料 profile（用于旧卡回填 / 实时广播补资料）。"""
+    out = {}
+    for a in _CFG.get("twitter_accounts") or []:
+        key = a.get("name") or a.get("screen_name") or "未命名"
+        st = (_STATE.get("twitter") or {}).get(key) or {}
+        sn = (a.get("screen_name") or "").lower()
+        if sn:
+            out[sn] = st.get("profile") or {}
+    return out
+
+
+def _fill_kol_profile(card, profiles):
+    """推文卡缺失昵称 / 头像 / 粉丝数时，用采集到的账号资料回填（旧事件也生效）。"""
+    prof = profiles.get((card.get("screen_name") or "").lower()) or {}
+    if not card.get("name") or card.get("name") == card.get("screen_name"):
+        if prof.get("name"):
+            card["name"] = prof["name"]
+    if not card.get("avatar") and prof.get("avatar"):
+        card["avatar"] = prof["avatar"]
+    if not card.get("followers") and prof.get("followers"):
+        card["followers"] = prof["followers"]
+    if prof.get("verified"):
+        card["verified"] = True
+    card["avatar"] = _avatar_hd(card.get("avatar"))
+    return card
+
+
 def _card(ev):
     """事件 -> 前端卡片（data 里字段已齐，前端按 kind 渲染）。"""
     d = ev.get("data") or {}
@@ -125,11 +167,13 @@ def _card(ev):
     if ev["kind"] == "tweet":
         card["card"] = "tweet"
         card.update({k: d.get(k) for k in (
-            "kol", "screen_name", "name", "followers", "verified", "avatar", "text", "text_zh",
-            "media", "coins", "replies", "retweets", "likes", "tweet_url", "is_retweet",
+            "kol", "screen_name", "name", "avatar", "followers", "verified", "text", "text_zh", "media",
+            "coins", "replies", "retweets", "likes", "tweet_url", "is_retweet",
             "created_at")})
         # AI 中文要点（需求字段名；当前=规则翻译，接入 LLM 后同字段升级）
         card["ai_summary"] = d.get("text_zh") or ""
+        # 昵称 / 头像按采集资料回填（WS 实时广播与 REST 同一口径）
+        _fill_kol_profile(card, _profiles_map())
     elif ev["kind"] in TRADE_KINDS:
         card["card"] = "trade"
         lev = d.get("lever") or 0
@@ -236,6 +280,115 @@ def alerts_read(body: dict = None):
     return {"ok": True, "last_read_alert_id": until}
 
 
+# ------------------------------------------------------------------ 信号（原告警中心重构）
+
+_SIGNAL_TYPES = {
+    "repeat_mention": ("consensus", "consensus", "高优先"),
+    "big_open": ("big", "big_open", "高优先"),
+    "liquidation": ("risk", "risk", "需留意"),
+}
+
+
+def _signal_why(kind):
+    return {
+        "consensus": "多位 KOL 集中提及，短线关注度升温；留意是否与监控持仓同向。",
+        "big_open": "大额仓位变动，留意其对短期价格与情绪的影响。",
+        "risk": "接近强平，留意被动平仓带来的短时波动。",
+    }.get(kind, "")
+
+
+@app.get("/api/signals")
+def signals(limit: int = Query(50)):
+    """信号 = 告警事件按「类型 + 币种」1 小时内合并去重，补证据 / 判断 / 动作。
+
+    close_pnl 等不进入信号（动态流仍保留原始事件）。
+    """
+    rows = store.latest_events(kind="alert", limit=min(limit * 4, 300))
+    last_read = int(store.get_state("last_read_alert_id", 0) or 0)
+    merged, index = [], {}
+    for ev in rows:
+        c = _card(ev)
+        cat = c.get("category") or ""
+        if cat not in _SIGNAL_TYPES:
+            continue
+        kind, typ, prio = _SIGNAL_TYPES[cat]
+        d = ev.get("data") or {}
+        coin = d.get("coin") or d.get("symbol") or ""
+        key = (typ, coin or c.get("title", ""))
+        ts = float(ev.get("ts") or 0)
+        if key in index and abs(index[key]["ts"] - ts) <= 3600:
+            s = index[key]
+            s["count"] += 1
+            s["unread"] = 1 if (s["unread"] or ev["id"] > last_read) else 0
+            continue
+        sig = {
+            "id": ev["id"], "type": typ, "kind": kind, "priority": prio,
+            "title": c.get("title", ""), "coin": coin,
+            "trader": d.get("trader") or "", "kol": d.get("kol") or "",
+            "evidence": [c.get("body", "")] if c.get("body") else [],
+            "why": _signal_why(kind), "time": c.get("time", ""), "ts": ts,
+            "unread": 1 if ev["id"] > last_read else 0, "count": 1,
+            "actions": ([{"label": "看动态", "tab": "feed"}] if kind == "consensus"
+                        else [{"label": "看持仓", "tab": "monitor", "trader": d.get("trader") or ""}]),
+        }
+        index[key] = sig
+        merged.append(sig)
+    merged.sort(key=lambda s: s["ts"], reverse=True)
+    out = merged[:min(limit, 100)]
+    for s in out:
+        if s["count"] > 1:
+            s["evidence"] = list(s["evidence"]) + [f"近 1 小时同类合并 {s['count']} 条"]
+    return {"signals": out, "counts": {
+        "total": len(out),
+        "high": sum(1 for s in out if s["priority"] == "高优先"),
+        "unread": sum(1 for s in out if s["unread"]),
+    }}
+
+
+# ------------------------------------------------------------------ 监控名单（公开只读 + 管理员写）
+
+def _require_admin(token):
+    want = (os.environ.get("BITDGE_ADMIN_TOKEN") or "").strip()
+    if not want:
+        raise monitor.AdminError(403, "admin_disabled")
+    if not token or not hmac.compare_digest((token or "").strip(), want):
+        raise monitor.AdminError(401, "unauthorized")
+
+
+@app.get("/api/admin/ping")
+def admin_ping(x_admin_token: str = Header(None)):
+    """口令校验（App「我的 → 管理推特 KOL」解锁用，不返回任何业务数据）。"""
+    _require_admin(x_admin_token)
+    return {"ok": True}
+
+
+@app.post("/api/admin/kols")
+def admin_kol_add(body: dict = None, x_admin_token: str = Header(None)):
+    _require_admin(x_admin_token)
+    body = body or {}
+    a = monitor.admin_add_kol(body.get("handle") or body.get("screen_name") or "",
+                              body.get("name") or "", bool(body.get("enabled", True)))
+    return {"ok": True, "kol": _kol_entry(a, {})}
+
+
+@app.patch("/api/admin/kols/{handle}")
+def admin_kol_update(handle: str, body: dict = None, x_admin_token: str = Header(None)):
+    _require_admin(x_admin_token)
+    body = body or {}
+    a = monitor.admin_update_kol(
+        handle,
+        body.get("name") if "name" in body else None,
+        body.get("handle") if "handle" in body else None,
+        body.get("enabled") if "enabled" in body else None)
+    return {"ok": True, "kol": _kol_entry(a, {})}
+
+
+@app.delete("/api/admin/kols/{handle}")
+def admin_kol_delete(handle: str, x_admin_token: str = Header(None)):
+    _require_admin(x_admin_token)
+    a = monitor.admin_remove_kol(handle)
+    return {"ok": True, "removed": a.get("screen_name") or handle}
+
 # ------------------------------------------------------------------ 监控名单（只读）
 
 @app.exception_handler(monitor.ManageError)
@@ -243,16 +396,27 @@ async def _manage_err(req, exc):
     return JSONResponse({"error": exc.code}, status_code=exc.status)
 
 
+@app.exception_handler(monitor.AdminError)
+async def _admin_err(req, exc):
+    return JSONResponse({"error": exc.code}, status_code=exc.status)
+
+
 def _kol_entry(a, st):
-    """名单条目统一对外结构（只读 GET /api/watchlist 使用）。"""
+    """名单条目统一对外结构（只读 GET /api/watchlist 使用）。
+
+    昵称 / 头像 / 粉丝数 / 认证 以推特采集资料（st.profile）为准；config 的 name 仅作管理员别名 alias。
+    """
+    prof = st.get("profile") or {}
+    conf_name = a.get("name") or a.get("screen_name") or ""
     return {
         "id": a.get("id") or "",
-        "alias": a.get("name") or a.get("screen_name") or "",
+        "alias": conf_name,
         "handle": a.get("screen_name") or "",
-        "name": a.get("name") or a.get("screen_name") or "",
+        "name": prof.get("name") or a.get("screen_name") or conf_name,
         "screen_name": a.get("screen_name") or "",
-        "avatar": a.get("avatar") or "",
-        "followers": a.get("followers") or 0,
+        "avatar": _avatar_hd(prof.get("avatar") or a.get("avatar")),
+        "followers": prof.get("followers") or a.get("followers") or 0,
+        "verified": bool(prof.get("verified") or a.get("verified")),
         "enabled": bool(a.get("enabled", True)),
         "status": "监控中" if a.get("enabled", True) else "已暂停",
         "online": bool(st.get("last_scan")),

@@ -157,7 +157,7 @@ public class TradeDetailActivity extends Activity {
         // 说明
         LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(-1, -2);
         nlp.setMargins(0, (int) t.dp(14), 0, 0);
-        TextView note = w.tv("操作时间线：见动态流中该交易员的成交/加减仓卡片。",
+        TextView note = w.tv("时间均为北京时间 UTC+8；推文为原文发布时间，开单 / 成交取 Hyperliquid 时间。操作时间线见动态流中该交易员的成交 / 加减仓卡片。",
                 12, t.c(R.color.text_dim), Typeface.NORMAL);
         note.setLayoutParams(nlp);
         box.addView(note);
