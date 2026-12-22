@@ -43,11 +43,9 @@
 关键字段：
 - `traders[]`：`name / platform(hyperliquid|binance|okx) / address|portfolio_id|unique_code / link / enabled`
 - `twitter_accounts[]`：`screen_name / name / enabled`；开发联调可加 `"fixture": "data/fixtures/xxx.json"`
-- `twitter_backend`：`auto`（默认 selenium→srv→graphql→syndication 自动降级）| `selenium` | `srv` | `graphql` | `syndication`
+- `twitter_backend`：`auto`（默认 selenium→graphql→syndication 自动降级）| `selenium` | `graphql` | `syndication`
 - `twitter_auth_token`：X 的 auth_token cookie，**只存服务端**（也支持环境变量 `TWITTER_AUTH_TOKEN` 覆盖）
-- `twitter_ct0`：X 的 ct0 cookie，配合 auth_token 走 srv 已验证通道（环境变量 `TWITTER_CT0` 覆盖）
-- `twitter_interval`：推特扫描间隔秒数（默认 1200，防封号红线：每账号每小时 ≤3 轮 + 固定抖动；401/403 自动停 30 分钟、429 停 15 分钟）
-- `channels`：`["bark"]` / `["telegram"]` / 两者 / `[]`（**关闭外发**：事件仍入库 + WS 实时广播给 App/网页，不推 Bark/TG；2026-12-22 起生产配置用 `[]`，外发推送由旧 talksignal 负责，保持不变）；密钥走环境变量 `BARK_KEY` / `TG_BOT_TOKEN` / `TG_CHAT_ID` 优先
+- `channels`：`["bark"]` / `["telegram"]` / 两者；密钥走环境变量 `BARK_KEY` / `TG_BOT_TOKEN` / `TG_CHAT_ID` 优先
 - `min_notify_notional`：大额开单告警阈值（名义价值，默认 $100K）
 - `poll_seconds`：采集轮询间隔（默认 60s）
 
@@ -64,17 +62,28 @@ python monitor.py --replay   # 补发失败队列
 
 首次运行对每条监控只建基线、不推送（避免开服刷屏）；采集游标持久化在 SQLite（`collect_state`），重启不丢。
 
-### 2.4 API（前端只消费这些）
+### 2.4 API（前端只消费这些；契约 = design/Bitdge需求文档.md §5）
 
 | 端点 | 说明 |
 |---|---|
 | `GET /api/health` | 健康检查 |
-| `GET /api/feed?type=all\|tweet\|trade&high=1&limit=` | 动态流卡片（含 counts） |
+| `GET /api/feed?type=all\|tweet\|trade&high=1&limit=` | 动态流卡片（含 counts；每张卡带 `time` 字段） |
 | `GET /api/alerts?limit=` / `POST /api/alerts/read` | 告警列表（unread 标记）/ 全部已读 |
-| `GET /api/watchlist` | 监控对象 + 实时持仓快照 |
+| `GET /api/watchlist` | 名单查询：KOL（`id`=handle、`alias` 备注名、`screen_name`、`enabled`）+ 交易员（含实时持仓快照） |
+| `POST /api/watchlist` | 新增 KOL：`{type:"kol", url, enabled?}`；url 接受主页链接 / `@handle`。`422 {error:"kol_not_found"}` / `409 {error:"already_watching"}` |
+| `PATCH /api/watchlist/{id}` | 修改 KOL：`{alias?, url?, enabled?}`；改链接=旧账号停抓、新账号入流，历史保留；200 返回更新条目；404/409/422 |
+| `DELETE /api/watchlist/{id}` | 删除 KOL：只停抓取，历史 feed/alerts 保留；404 |
+| `DELETE /api/watchlist/traders/{name}` | 删除合约交易员（需求外补充端点，App 保留删除） |
 | `GET /api/ai-insight` | 近 1h 聚合（提及热度/交易/清算风险，规则版） |
 | `GET /api/events?since_id=` | 原始事件增量（App 轮询兜底） |
-| `WS /ws` | 新事件实时广播 |
+| `WS /ws` | 新事件实时广播（归一化卡片 `{event:"new", card:{...}}`） |
+
+**时间口径（红线 4.1）**：所有卡片带 `time`（ISO8601，`YYYY-MM-DD HH:MM+08:00`）。
+推文取原文 `created_at`，成交取 Hyperliquid 成交时间，告警取触发时间；前端禁止相对时间。
+
+**AI 中文要点**：推文卡 `ai_summary` 字段，服务端生成后下发即显示（当前为空，接入 LLM 后自动出现）。
+
+**写接口安全提示**：名单写接口无鉴权，公网部署建议 nginx 对 `POST/PATCH/DELETE /api/watchlist*` 加 basic auth 或仅内网开放（部署决策归用户）。
 
 **数据自洽口径（红线）**：ROE = 未实现盈亏 ÷ 保证金（保证金 = 仓位价值 ÷ 杠杆）；
 开仓价 = Hyperliquid `entryPx` 加权均价；uPnL 与 开仓价→标记价 一致；强平价用交易所返回值。
