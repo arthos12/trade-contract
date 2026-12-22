@@ -241,6 +241,23 @@ a{color:inherit;text-decoration:none}
 .cal-tbl{width:100%;border-collapse:collapse;font-size:12.5px}
 .cal-tbl th{font-size:11.5px;color:var(--text-dim);text-align:left;padding:6px 8px;border-bottom:1px solid var(--border)}
 .cal-tbl td{padding:7px 8px;border-bottom:1px solid var(--border-soft)}
+.eq-wrap{background:var(--bg-card);border:1px solid var(--border);border-radius:11px;padding:12px 13px;margin-bottom:12px}
+.eq-wrap h3{margin:0 0 8px;font-size:14.5px}
+.eq-wrap svg{width:100%;height:140px;display:block}
+.ext-btn{font-size:12.5px;font-weight:700;padding:6px 12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-card);color:var(--accent-indigo);text-decoration:none}
+.pcard{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:14px 15px;margin-bottom:12px}
+.pcard h3{margin:0 0 10px;font-size:14.5px;display:flex;align-items:center;gap:8px}
+.pcard h3 .cnt{margin-left:auto;font-size:11.5px;color:var(--text-dim);font-weight:500}
+.pcard .legend{display:flex;gap:16px;flex-wrap:wrap}
+.dir{display:inline-block;font-size:11.5px;font-weight:800;padding:2px 8px;border-radius:6px}
+.dir.long{background:var(--up-bg);color:var(--up)}
+.dir.short{background:var(--down-bg);color:var(--down)}
+.act{font-size:11px;color:var(--text-dim);margin-left:6px}
+.wchip{font-size:12.5px;font-weight:700;padding:6px 13px;border-radius:99px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-secondary);cursor:pointer}
+.wchip.on{background:var(--accent-indigo-bg);color:var(--accent-indigo);border-color:var(--accent-indigo)}
+.copy-btn{cursor:pointer;margin-left:6px}
+.sel{background:var(--bg-card);border:1px solid var(--border);border-radius:8px;color:var(--text-secondary);font-size:12.5px;font-weight:600;padding:7px 9px}
+
 </style>
 </head>
 <body>
@@ -289,6 +306,11 @@ a{color:inherit;text-decoration:none}
             <span class="fchip" data-f="tweet">推特 <span class="n" id="c-tweet">0</span></span>
             <span class="fchip" data-f="trade">合约开单 <span class="n" id="c-trade">0</span></span>
             <span class="fchip" data-f="high">🔥 高信号 <span class="n" id="c-high">0</span></span>
+            <span style="margin-left:auto;display:flex;gap:7px">
+              <select class="sel" id="flt-src"><option value="">全部来源</option><option value="tweet">推特 KOL</option><option value="trade">合约交易员</option></select>
+              <select class="sel" id="flt-who"><option value="">全部对象</option></select>
+              <select class="sel" id="flt-sort"><option value="desc">时间 ↓</option><option value="asc">时间 ↑</option></select>
+            </span>
           </div>
           <div class="ai-banner" id="ai-banner" style="display:none">
             <span class="robot">🤖</span>
@@ -566,7 +588,8 @@ function visibleByFilter(c){
   return true;
 }
 function renderFeed(){
-  var html = state.feed.filter(visibleByFilter).map(cardHtml).join('');
+  rebuildWhoOptions();
+  var html = applyFeedFilters(state.feed.filter(visibleByFilter)).map(cardHtml).join('');
   $('feed').innerHTML = html || '<div class="empty">暂无动态 — 等待监控信号</div>';
   $('c-all').textContent = state.counts.all || 0;
   $('c-tweet').textContent = state.counts.tweet || 0;
@@ -696,9 +719,16 @@ function setConn(ok){
   $('errbar').style.display = ok ? 'none' : 'block';
 }
 async function fetchJson(path){
-  var r = await fetch(apiUrl(path), { cache: 'no-store' });
-  if (!r.ok) throw new Error('HTTP ' + r.status);
-  return r.json();
+  /* 20s 超时：服务端聚合接口（如金融日历多源抓取）可能很慢，超时报错让 UI 走错误态 */
+  var ctl = new AbortController();
+  var tm = setTimeout(function(){ ctl.abort(); }, 20000);
+  try {
+    var r = await fetch(apiUrl(path), { cache: 'no-store', signal: ctl.signal });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return await r.json();
+  } finally {
+    clearTimeout(tm);
+  }
 }
 async function refresh(){
   try {
@@ -778,7 +808,410 @@ function connectWs(){
   } catch (e) { setTimeout(connectWs, 5000); }
 }
 
+/* ================= 筛选下拉（§2.2 来源/对象/排序） ================= */
+state.fltSrc = ''; state.fltWho = ''; state.fltSort = 'desc';
+function applyFeedFilters(cards){
+  var out = cards.filter(function(c){
+    if (state.fltSrc === 'tweet' && c.card !== 'tweet') return false;
+    if (state.fltSrc === 'trade' && c.card !== 'trade') return false;
+    if (state.fltWho){
+      var who = c.card === 'tweet' ? (c.screen_name || c.kol || '') : (c.trader || '');
+      if (String(who).toLowerCase() !== state.fltWho.toLowerCase()) return false;
+    }
+    return true;
+  });
+  out.sort(function(a, b){ return state.fltSort === 'asc' ? a.id - b.id : b.id - a.id; });
+  return out;
+}
+function rebuildWhoOptions(){
+  var sel = document.getElementById('flt-who');
+  if (!sel) return;
+  var cur = state.fltWho;
+  var opts = ['<option value="">全部对象</option>'];
+  var seen = {};
+  state.feed.forEach(function(c){
+    var who = c.card === 'tweet' ? (c.screen_name || c.kol || '') : (c.trader || '');
+    if (who && !seen[who]){ seen[who] = 1; opts.push('<option value="' + esc(who) + '">' + esc(who) + '</option>'); }
+  });
+  sel.innerHTML = opts.join('');
+  sel.value = cur;
+}
+function bindFeedFilters(){
+  var a = document.getElementById('flt-src'), b = document.getElementById('flt-who'), c = document.getElementById('flt-sort');
+  if (a) a.onchange = function(){ state.fltSrc = a.value; renderFeed(); };
+  if (b) b.onchange = function(){ state.fltWho = b.value; renderFeed(); };
+  if (c) c.onchange = function(){ state.fltSort = c.value; renderFeed(); };
+}
+
+/* ================= 合约面板（原生 7 模块，/api/perp/{name}） ================= */
+var perpState = { trader: null, period: '1w', posFilter: 'all', loading: false };
+
+function eqSvg(curve){
+  if (!curve || curve.length < 2) return '<div style="color:var(--text-dim);font-size:13px;padding:20px 0;text-align:center">暂无权益曲线数据</div>';
+  var W = 600, H = 130, PAD = 6;
+  var vs = curve.map(function(p){ return p[1]; });
+  var mn = Math.min.apply(null, vs), mx = Math.max.apply(null, vs);
+  if (mx - mn < 1e-9){ mx = mn + 1; }
+  function xy(i){
+    var x = PAD + i * (W - 2 * PAD) / (curve.length - 1);
+    var y = PAD + (1 - (curve[i][1] - mn) / (mx - mn)) * (H - 2 * PAD);
+    return [x, y];
+  }
+  var pts = [], line = [];
+  for (var i = 0; i < curve.length; i++){
+    var p = xy(i); pts.push(p[0].toFixed(1) + ',' + p[1].toFixed(1)); line.push('L' + p[0].toFixed(1) + ',' + p[1].toFixed(1));
+  }
+  var up = curve[curve.length - 1][1] >= curve[0][1];
+  var col = up ? 'var(--up)' : 'var(--down)';
+  var last = xy(curve.length - 1);
+  var path = 'M' + pts[0] + ' ' + line.slice(1).join(' ');
+  return '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none">' +
+    '<defs><linearGradient id="eqf" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0%" stop-color="' + col + '" stop-opacity="0.30"/>' +
+    '<stop offset="100%" stop-color="' + col + '" stop-opacity="0"/></linearGradient></defs>' +
+    '<path d="' + path + ' L' + last[0].toFixed(1) + ',' + H + ' L' + xy(0)[0].toFixed(1) + ',' + H + ' Z" fill="url(#eqf)"/>' +
+    '<path d="' + path + '" fill="none" stroke="' + col + '" stroke-width="2"/>' +
+    '<circle cx="' + last[0].toFixed(1) + '" cy="' + last[1].toFixed(1) + '" r="4" fill="' + col + '"/>' +
+    '<text x="' + (W - 4) + '" y="' + Math.max(10, last[1] - 8).toFixed(1) + '" text-anchor="end" font-size="11" fill="' + col + '">$' + fmtUsd(curve[curve.length - 1][1]) + '</text>' +
+    '<text x="4" y="12" font-size="10" fill="var(--text-dim)">$' + fmtUsd(mx) + '</text>' +
+    '<text x="4" y="' + (H - 4) + '" font-size="10" fill="var(--text-dim)">$' + fmtUsd(mn) + '</text>' +
+    '</svg>';
+}
+
+function dirCn(d, side){
+  d = (d || '').toLowerCase();
+  if (d.indexOf('liquidat') >= 0) return ['强平', side === 'buy' ? 'long' : 'short'];
+  if (d.indexOf('settle') >= 0) return ['结算', side === 'buy' ? 'long' : 'short'];
+  if (d.indexOf('close') >= 0) return ['平仓', side === 'sell' ? 'long' : 'short'];
+  if (d.indexOf('open') >= 0) return ['开仓', (d.indexOf('short') >= 0 || side === 'sell') ? 'short' : 'long'];
+  return [side === 'buy' ? '买入' : '卖出', side === 'buy' ? 'long' : 'short'];
+}
+
+async function renderPerp(){
+  var box = document.getElementById('perp-body');
+  if (!box) return;
+  var traders = (state.watchlist && state.watchlist.traders) || [];
+  if (!perpState.trader && traders.length) perpState.trader = traders[0].name;
+  document.getElementById('perp-chips').innerHTML = '<span style="font-size:12.5px;color:var(--text-dim);margin-right:2px">监控对象</span>' +
+    traders.map(function(t){
+      return '<span class="wchip' + (t.name === perpState.trader ? ' on' : '') + '" data-t="' + esc(t.name) + '">' +
+        esc(t.name) + (t.n_positions ? ' · ' + t.n_positions + ' 仓' : '') + '</span>';
+    }).join('');
+  document.querySelectorAll('#perp-chips .wchip').forEach(function(c){
+    c.onclick = function(){ perpState.trader = c.getAttribute('data-t'); renderPerp(); };
+  });
+  document.querySelectorAll('.perp-pill').forEach(function(pl){
+    pl.classList.toggle('on', pl.getAttribute('data-p') === perpState.period);
+    pl.onclick = function(){ perpState.period = pl.getAttribute('data-p'); renderPerp(); };
+  });
+  if (!perpState.trader){ box.innerHTML = '<div class="empty">暂无监控交易员（服务端 config.json 维护）</div>'; return; }
+  box.innerHTML = '<div class="empty">加载中…</div>';
+  var d;
+  try {
+    d = await fetchJson('/api/perp/' + encodeURIComponent(perpState.trader) + '?period=' + perpState.period);
+  } catch (e) {
+    box.innerHTML = '<div class="empty">合约面板数据加载失败（' + esc(String(e)) + '）<br><br><span class="tbtn" id="perp-retry">重试</span></div>';
+    var rt = document.getElementById('perp-retry');
+    if (rt) rt.onclick = renderPerp;
+    return;
+  }
+
+  /* ① 身份条 */
+  var identity =
+    '<div class="perp-id"><div class="avatar ' + avatarClass(d.name || '') + '" style="width:40px;height:40px">' + esc((d.name || '?').charAt(0)) + '</div>' +
+    '<div style="flex:1;min-width:0"><div class="nm">' + esc(d.name || '') +
+    ' <span class="perp-badge">' + esc((d.platform || '').toUpperCase()) + '</span></div>' +
+    '<div class="addr mono">' + esc(d.address || '') +
+    '<span class="copy-btn" id="perp-copy" title="复制地址">📋</span>' +
+    (d.online ? '<span class="live" style="display:inline-flex;align-items:center;gap:5px;margin-left:8px;color:var(--down);font-size:12px;font-weight:700"><span class="dot" style="width:6px;height:6px;border-radius:99px;background:var(--down)"></span>监控中</span>'
+              : '<span style="margin-left:8px;color:var(--text-dim);font-size:12px">未采集</span>') +
+    '</div></div>' +
+    (d.link ? '<a class="ext-btn" href="' + esc(d.link) + '" target="_blank" rel="noopener">Hyperbot 原页 ↗</a>' : '') +
+    '</div>';
+
+  /* ② 4 资产卡 */
+  var nPos = (d.positions || []).length;
+  var assets =
+    '<div class="perp-assets">' +
+    '<div class="pa"><div class="k">账户权益</div><div class="v mono" style="color:var(--up)">$' + fmtUsd(d.equity || 0) + '</div><div class="s">可用保证金 $' + fmtUsd(d.available || 0) + '</div></div>' +
+    '<div class="pa"><div class="k">总持仓价值</div><div class="v mono">$' + fmtUsd(d.notional || 0) + '</div><div class="s">未平仓 ' + nPos + ' 个仓位</div></div>' +
+    '<div class="pa"><div class="k">可用保证金</div><div class="v mono">$' + fmtUsd(d.available || 0) + '</div><div class="s">已用 $' + fmtUsd(d.margin_used || 0) + '</div></div>' +
+    '<div class="pa"><div class="k">杠杆率</div><div class="v mono">' + (d.leverage || 0).toFixed(2) + 'x</div><div class="s">未实现盈亏 <b class="' + ((d.upl || 0) >= 0 ? 'pn-long' : 'pn-short') + '">$' + fmtUsd(d.upl || 0) + '</b></div></div>' +
+    '</div>';
+
+  /* ③ 业绩 / 方向 / 权益曲线 */
+  var pf = d.perf || {};
+  var per = (d.period || perpState.period).toUpperCase();
+  var perfGrid =
+    '<div class="perf-grid">' +
+    '<div class="perf"><div class="k">胜率</div><div class="v">' + (pf.win_rate != null ? pf.win_rate.toFixed(1) + '%' : '—') + '</div></div>' +
+    '<div class="perf"><div class="k">最大回撤</div><div class="v">' + (pf.max_dd != null ? pf.max_dd.toFixed(2) + '%' : '—') + '</div></div>' +
+    '<div class="perf"><div class="k">交易笔数</div><div class="v">' + (pf.n_trades != null ? pf.n_trades : '—') + '</div></div>' +
+    '<div class="perf"><div class="k">平仓数</div><div class="v">' + (pf.n_closes != null ? pf.n_closes : '—') + '</div></div>' +
+    '<div class="perf"><div class="k">未实现盈亏</div><div class="v mono ' + ((pf.upl || 0) >= 0 ? 'pn-long' : 'pn-short') + '">' + ((pf.upl || 0) >= 0 ? '+' : '−') + '$' + fmtUsd(Math.abs(pf.upl || 0)) + '</div></div>' +
+    '<div class="perf"><div class="k">' + per + ' 总盈亏</div><div class="v mono ' + ((pf.pnl || 0) >= 0 ? 'pn-long' : 'pn-short') + '">' + ((pf.pnl || 0) >= 0 ? '+' : '−') + '$' + fmtUsd(Math.abs(pf.pnl || 0)) + '</div></div>' +
+    '</div>';
+  var bs = d.bias || { long_pct: 0, short_pct: 0 };
+  var biasTag = bs.long_pct >= 60 ? '偏多 LONG BIAS' : (bs.short_pct >= 60 ? '偏空 SHORT BIAS' : '中性 NEUTRAL');
+  var bias =
+    '<div class="bias-bar"><div class="l" style="width:' + bs.long_pct.toFixed(1) + '%">' + (bs.long_pct >= 8 ? '多 ' + bs.long_pct.toFixed(1) + '%' : '') + '</div>' +
+    '<div class="s" style="width:' + bs.short_pct.toFixed(1) + '%">' + (bs.short_pct >= 8 ? '空 ' + bs.short_pct.toFixed(1) + '%' : '') + '</div></div>' +
+    '<div class="bias-lbl"><span class="pn-long">多头 $' + fmtUsd(bs.long_notional || 0) + '</span><span style="font-weight:800">' + biasTag + '</span><span class="pn-short">空头 $' + fmtUsd(bs.short_notional || 0) + '</span></div>';
+  var mid =
+    '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:12px">' +
+    '<div class="pcard"><h3>📈 业绩表现 · ' + per + '</h3>' + perfGrid + '</div>' +
+    '<div class="pcard"><h3>🧭 方向偏向 · 当前持仓</h3>' + bias + '</div>' +
+    '<div class="pcard" style="margin-bottom:0"><h3>💹 权益曲线 · ' + per + '</h3><div style="height:150px">' + eqSvg(d.curve) + '</div></div>' +
+    '</div>';
+
+  /* ④ 持仓表 */
+  var pos = (d.positions || []).slice();
+  if (perpState.posFilter === 'long') pos = pos.filter(function(x){ return x.side === 'long'; });
+  if (perpState.posFilter === 'short') pos = pos.filter(function(x){ return x.side === 'short'; });
+  pos.sort(function(a, b){ return Math.abs(b.position_value || 0) - Math.abs(a.position_value || 0); });
+  var posRows = pos.map(function(p){
+    var lev = parseFloat(p.lever) || 0;
+    var margin = lev ? (p.position_value || 0) / lev : 0;
+    var roe = margin ? (p.upl || 0) / margin * 100 : (p.roe || 0);
+    return '<tr><td style="text-align:left;font-weight:700">' + esc(p.symbol || '') + '</td>' +
+      '<td><span class="dir ' + (p.side === 'long' ? 'long' : 'short') + '">' + (p.side === 'long' ? '多' : '空') + '</span></td>' +
+      '<td class="mono">$' + fmtUsd(p.position_value || 0) + '</td>' +
+      '<td class="mono">$' + fmtPrice(p.entry) + '</td>' +
+      '<td class="mono">$' + fmtPrice(p.mark) + '</td>' +
+      '<td class="mono" style="color:var(--accent-amber)">$' + fmtPrice(p.liq_px) + '</td>' +
+      '<td class="mono">$' + fmtUsd(margin) + '</td>' +
+      '<td class="mono">' + (lev ? lev + 'x' : '—') + '</td>' +
+      '<td class="mono ' + ((p.upl || 0) >= 0 ? 'pn-long' : 'pn-short') + '">' + (roe >= 0 ? '+' : '') + roe.toFixed(2) + '%</td>' +
+      '<td class="mono ' + ((p.upl || 0) >= 0 ? 'pn-long' : 'pn-short') + '">' + fmtPnl(p.upl) + '</td>' +
+      '<td>' + (d.link ? '<a href="' + esc(d.link) + '" target="_blank" rel="noopener" style="color:var(--accent-indigo)">↗</a>' : '—') + '</td></tr>';
+  }).join('');
+  var posTable =
+    '<div class="pcard"><h3>当前持仓<span class="cnt">' + (d.positions || []).length + ' 个仓位 · Total $' + fmtUsd(d.notional || 0) + '</span>' +
+    '<span class="perp-pill' + (perpState.posFilter === 'all' ? ' on' : '') + '" data-pf="all">全部</span>' +
+    '<span class="perp-pill' + (perpState.posFilter === 'long' ? ' on' : '') + '" data-pf="long">仅多头</span>' +
+    '<span class="perp-pill' + (perpState.posFilter === 'short' ? ' on' : '') + '" data-pf="short">仅空头</span></h3>' +
+    '<div style="overflow-x:auto"><table class="ptable"><thead><tr>' +
+    '<th>币种</th><th>方向</th><th>仓位价值</th><th>开仓价</th><th>标记价</th><th>强平价</th><th>保证金</th><th>杠杆</th><th>ROE</th><th>uPnL</th><th>详情</th>' +
+    '</tr></thead><tbody>' + (posRows || '<tr><td colspan="11" style="text-align:center;color:var(--text-dim)">当前无持仓</td></tr>') + '</tbody></table></div>' +
+    '<div class="legend"><span>方向：<b class="pn-long">多=红</b> / <b class="pn-short">空=绿</b></span><span>盈亏：<b class="pn-long">盈利红</b> / <b class="pn-short">亏损绿</b></span><span>ROE = uPnL ÷ 保证金</span><span>时间：北京时间 UTC+8</span></div></div>';
+
+  /* ⑤ 交易记录表 */
+  var fills = (d.fills || []).slice().sort(function(a, b){ return (b.time || 0) - (a.time || 0); }).slice(0, 30);
+  var fillRows = fills.map(function(f){
+    var dc = dirCn(f.dir, f.side);
+    var big = (f.notional || 0) >= 100000;
+    return '<tr><td style="text-align:left" class="mono">' + fmtTime({ ts: (f.time || 0) / 1000 }) + '</td>' +
+      '<td style="text-align:left;font-weight:700">' + esc(f.symbol || '') + '</td>' +
+      '<td style="text-align:left"><span class="dir ' + dc[1] + '">' + (dc[1] === 'long' ? '多' : '空') + '</span><span class="act">' + dc[0] + '</span>' +
+      (big ? ' <span class="badge-fire">🔥大额</span>' : '') + '</td>' +
+      '<td class="mono">$' + fmtPrice(f.px) + '</td>' +
+      '<td class="mono">' + (f.sz != null ? Number(f.sz).toLocaleString('en-US', { maximumFractionDigits: 4 }) : '—') + '</td>' +
+      '<td class="mono">$' + fmtUsd(f.notional || 0) + '</td>' +
+      '<td class="mono ' + ((f.closed_pnl || 0) > 0 ? 'pn-long' : ((f.closed_pnl || 0) < 0 ? 'pn-short' : '')) + '">' + ((f.closed_pnl || 0) !== 0 ? (((f.closed_pnl || 0) > 0 ? '+' : '−') + '$' + fmtUsd(Math.abs(f.closed_pnl || 0))) : '—') + '</td>' +
+      '<td style="text-align:left;color:var(--text-dim)">—</td></tr>';
+  }).join('');
+  var fillTable =
+    '<div class="pcard"><h3>交易记录<span class="cnt">最近 ' + fills.length + ' 笔 · 双向</span></h3>' +
+    '<div style="overflow-x:auto"><table class="ptable"><thead><tr>' +
+    '<th>时间</th><th>币种</th><th>方向</th><th>价格</th><th>数量</th><th>金额</th><th>已实现盈亏</th><th>Hash</th>' +
+    '</tr></thead><tbody>' + (fillRows || '<tr><td colspan="8" style="text-align:center;color:var(--text-dim)">暂无成交记录</td></tr>') + '</tbody></table></div></div>';
+
+  box.innerHTML = identity + assets + mid + posTable + fillTable;
+  var cp = document.getElementById('perp-copy');
+  if (cp) cp.onclick = function(){
+    try { navigator.clipboard.writeText(d.address || ''); cp.textContent = '✓'; setTimeout(function(){ cp.textContent = '📋'; }, 1200); } catch (e) {}
+  };
+  document.querySelectorAll('[data-pf]').forEach(function(pl){
+    pl.onclick = function(ev){ ev.stopPropagation(); perpState.posFilter = pl.getAttribute('data-pf'); renderPerp(); };
+  });
+}
+
+/* ================= 金融日历（原生 6 块，/api/calendar/events） ================= */
+var calState = { month: null, day: null, types: {}, data: null, loading: false };
+var CAL_TYPE_CN = { fomc: 'FOMC', macro: '宏观', policy: '政策', earnings: '财报', employment: '就业' };
+
+function bjNowParts(){
+  var now = new Date();
+  var bj = new Date(now.getTime() + (now.getTimezoneOffset() + 480) * 60000);
+  function p(n){ return (n < 10 ? '0' : '') + n; }
+  return { y: bj.getFullYear(), m: bj.getMonth() + 1, d: bj.getDate(),
+           ym: bj.getFullYear() + '-' + p(bj.getMonth() + 1),
+           ymd: bj.getFullYear() + '-' + p(bj.getMonth() + 1) + '-' + p(bj.getDate()) };
+}
+function monthEnd(ym){
+  var y = parseInt(ym.slice(0, 4), 10), m = parseInt(ym.slice(5, 7), 10);
+  return ym + '-' + new Date(y, m, 0).getDate();
+}
+function evTimeCn(ev){
+  if (!ev.ts) return ev.time || '—';
+  var d = new Date(ev.ts * 1000 + (new Date(ev.ts * 1000).getTimezoneOffset() + 480) * 60000);
+  function p(n){ return (n < 10 ? '0' : '') + n; }
+  return p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+
+async function renderCal(){
+  var box = document.getElementById('cal-body');
+  if (!box) return;
+  var bj = bjNowParts();
+  if (!calState.month){ calState.month = bj.ym; calState.day = bj.ymd; }
+  box.innerHTML = '<div class="empty">加载中…</div>';
+  var d;
+  try {
+    var types = Object.keys(calState.types).filter(function(k){ return calState.types[k]; });
+    d = await fetchJson('/api/calendar/events?from=' + calState.month + '-01&to=' + monthEnd(calState.month) +
+                        (types.length ? '&types=' + types.join(',') : ''));
+  } catch (e) {
+    box.innerHTML = '<div class="empty">金融日历数据加载失败（' + esc(String(e)) + '）<br><br><span class="tbtn" id="cal-retry">重试</span></div>';
+    var rt = document.getElementById('cal-retry');
+    if (rt) rt.onclick = renderCal;
+    return;
+  }
+  calState.data = d;
+  if (d.today_bj && !calState.day) calState.day = d.today_bj;
+
+  /* ① 政策焦点 5 项 */
+  var pf = d.policyFocus || {};
+  var pfItems = [
+    ['联邦利率', pf.fedRate, pf.fedRateNote],
+    ['点阵图中值', pf.dotPlot, pf.dotPlotNote],
+    ['下次 FOMC', pf.nextMeeting, pf.nextMeetingNote],
+    ['加息概率', pf.hikeOdds, pf.hikeNote],
+    ['政府关门概率', pf.shutdownOdds, pf.shutdownNote]
+  ].map(function(it){
+    return '<div class="it"><div class="k">' + it[0] + '</div><div class="v">' + esc(String(it[1] != null ? it[1] : '—')) + '</div>' +
+           (it[2] ? '<div style="font-size:11px;color:var(--text-dim);margin-top:3px">' + esc(it[2]) + '</div>' : '') + '</div>';
+  }).join('');
+  var html = '<div class="cal-pf">' + pfItems + '</div>';
+
+  /* ② NVDA 风险条 */
+  (d.riskAlerts || []).forEach(function(r){
+    html += '<div class="cal-risk"><b>' + esc(r.title || '') + '</b>' +
+      ((r.tags || []).map(function(t){ return '<span class="tg">' + esc(t) + '</span>'; }).join('')) +
+      '<div style="margin-top:5px;color:var(--text-secondary)">' + esc(r.detail || '') + '</div></div>';
+  });
+
+  /* ③ 近期预告 5 卡（今天及以后，按时间升序） */
+  var nowTs = d.server_ts || (Date.now() / 1000);
+  var upcoming = (d.events || []).filter(function(ev){ return (ev.ts || 0) >= nowTs - 3600; })
+    .sort(function(a, b){ return (a.ts || 0) - (b.ts || 0); }).slice(0, 5);
+  html += '<div class="cal-up">' + (upcoming.map(function(ev){
+    return '<div class="c" data-day="' + esc(ev.bj_date || ev.date) + '"><div class="d">' + esc(ev.bj_date || ev.date || '') + ' · ' + esc(ev.time || '') + '</div>' +
+      '<div class="n">' + esc(ev.short || ev.name || '') + '</div></div>';
+  }).join('') || '<div class="c" style="cursor:default;color:var(--text-dim)">近期暂无预告</div>') + '</div>';
+
+  /* ④ 类型筛选 + 月导航 */
+  var counts = d.counts || {};
+  var chips = Object.keys(CAL_TYPE_CN).map(function(t){
+    if (!(t in counts) && !calState.types[t]) return '';
+    var on = calState.types[t] ? ' class="on"' : '';
+    return '<button data-ct="' + t + '"' + on + '>' + CAL_TYPE_CN[t] + ' ' + (counts[t] || 0) + '</button>';
+  }).join('');
+  var ym = calState.month;
+  html += '<div class="cal-mnav"><button id="cal-prev">‹ 上月</button><span>' + ym.replace('-', ' 年 ') + ' 月</span><button id="cal-next">下月 ›</button>' +
+          '<span style="margin-left:auto"></span><span class="seg" id="cal-types">' + chips + '</span></div>';
+
+  /* ⑤ 月历网格 */
+  var byDay = {};
+  (d.events || []).forEach(function(ev){
+    var k = ev.bj_date || ev.date;
+    (byDay[k] = byDay[k] || []).push(ev);
+  });
+  var y = parseInt(ym.slice(0, 4), 10), m = parseInt(ym.slice(5, 7), 10);
+  var firstWd = new Date(y, m - 1, 1).getDay();           // 周日=0
+  var lead = (firstWd + 6) % 7;                            // 周一开头
+  var daysIn = new Date(y, m, 0).getDate();
+  var prevDays = new Date(y, m - 1, 0).getDate();
+  var cells = ['一', '二', '三', '四', '五', '六', '日'].map(function(w, i){
+    return '<div class="cal-cell hd' + (i >= 5 ? ' we' : '') + '">' + w + '</div>';
+  }).join('');
+  var total = lead + daysIn;
+  var weeks = Math.ceil(total / 7);
+  for (var i = 0; i < weeks * 7; i++){
+    var dn = i - lead + 1;
+    var dim = dn < 1 || dn > daysIn;
+    var real = dn < 1 ? prevDays + dn : (dn > daysIn ? dn - daysIn : dn);
+    var dateKey;
+    if (dn < 1){ var pm = m === 1 ? 12 : m - 1, py = m === 1 ? y - 1 : y; dateKey = py + '-' + (pm < 10 ? '0' : '') + pm + '-' + (real < 10 ? '0' : '') + real; }
+    else if (dn > daysIn){ var nm = m === 12 ? 1 : m + 1, ny = m === 12 ? y + 1 : y; dateKey = ny + '-' + (nm < 10 ? '0' : '') + nm + '-' + (real < 10 ? '0' : '') + real; }
+    else dateKey = ym + '-' + (real < 10 ? '0' : '') + real;
+    var evs = dim ? [] : (byDay[dateKey] || []);
+    var isToday = dateKey === (d.today_bj || bj.ymd);
+    var isSel = dateKey === calState.day;
+    var evHtml = evs.slice(0, 2).map(function(ev){
+      return '<span class="cal-ev t-' + esc(ev.type || 'macro') + '">' + esc(ev.time || '') + ' ' + esc(ev.short || ev.name || '') + '</span>';
+    }).join('');
+    if (evs.length > 2) evHtml += '<span class="cal-more">+' + (evs.length - 2) + ' 更多</span>';
+    cells += '<div class="cal-cell' + (dim ? ' dim' : '') + (isToday ? ' today' : '') + '" data-day="' + dateKey + '"' +
+             (isSel ? ' style="box-shadow:0 0 0 1px var(--accent-amber) inset"' : '') + '>' +
+             '<div class="dd">' + real + '</div>' + evHtml + '</div>';
+  }
+  html += '<div class="cal-grid">' + cells + '</div>';
+
+  /* ⑥ 当日详情 + 本月全量表 */
+  var dayEvs = (byDay[calState.day] || []).slice().sort(function(a, b){ return (a.ts || 0) - (b.ts || 0); });
+  var imp = function(n){ n = n || 0; var s = ''; for (var i = 0; i < 5; i++) s += i < n ? '★' : '<span class="off">★</span>'; return '<span class="star">' + s + '</span>'; };
+  html += '<div class="cal-detail"><h4>📅 当日详情 · ' + esc(calState.day) + '（北京时间）</h4>' +
+    (dayEvs.map(function(ev){
+      return '<div class="cal-ev-row"><span class="tm">' + esc(ev.time || '') + '</span>' +
+        '<span class="nm">' + esc(ev.name || '') + ' ' + imp(ev.importance) + '</span>' +
+        '<span class="vl">' + (ev.forecast ? '预测 ' + esc(String(ev.forecast)) : '') + (ev.actual ? ' · 公布 ' + esc(String(ev.actual)) : '') + '</span></div>';
+    }).join('') || '<div style="color:var(--text-dim);font-size:13px">当日无事件</div>') + '</div>';
+
+  html += '<div class="pcard"><h3>本月全部事件<span class="cnt">' + (d.events || []).length + ' 件</span></h3>' +
+    '<div style="overflow-x:auto"><table class="cal-tbl"><thead><tr><th>日期</th><th>时间</th><th>事件</th><th>类型</th><th>重要</th><th>预测</th><th>前值</th><th>影响</th></tr></thead><tbody>' +
+    (d.events || []).map(function(ev){
+      return '<tr><td class="mono">' + esc(ev.bj_date || ev.date || '') + '</td><td>' + esc(ev.time || '') + '</td>' +
+        '<td>' + esc(ev.name || '') + '</td><td>' + esc(CAL_TYPE_CN[ev.type] || ev.type || '') + '</td><td>' + imp(ev.importance) + '</td>' +
+        '<td>' + esc(ev.forecast != null ? String(ev.forecast) : '—') + '</td><td>' + esc(ev.previous != null ? String(ev.previous) : '—') + '</td>' +
+        '<td style="color:var(--text-dim)">' + esc(ev.impact || '') + '</td></tr>';
+    }).join('') + '</tbody></table></div></div>';
+
+  if (d.stale_sources && d.stale_sources.length){
+    html += '<div class="legend">数据源暂不可达：' + d.stale_sources.map(esc).join('、') + '（显示缓存数据）</div>';
+  }
+  box.innerHTML = html;
+
+  /* 交互绑定 */
+  var shift = function(dm){
+    var y2 = parseInt(calState.month.slice(0, 4), 10), m2 = parseInt(calState.month.slice(5, 7), 10) + dm;
+    if (m2 < 1){ m2 = 12; y2--; } if (m2 > 12){ m2 = 1; y2++; }
+    calState.month = y2 + '-' + (m2 < 10 ? '0' : '') + m2;
+    renderCal();
+  };
+  var pv = document.getElementById('cal-prev'), nx = document.getElementById('cal-next');
+  if (pv) pv.onclick = function(){ shift(-1); };
+  if (nx) nx.onclick = function(){ shift(1); };
+  document.querySelectorAll('#cal-types button').forEach(function(b){
+    b.onclick = function(){
+      var t = b.getAttribute('data-ct');
+      calState.types[t] = !calState.types[t];
+      renderCal();
+    };
+  });
+  document.querySelectorAll('.cal-cell[data-day]').forEach(function(c){
+    c.onclick = function(){
+      calState.day = c.getAttribute('data-day');
+      if (c.classList.contains('dim')){
+        var dm = c.getAttribute('data-day') < calState.month + '-01' ? -1 : 1;
+        shift(dm);
+        calState.day = c.getAttribute('data-day');
+        return;
+      }
+      renderCal();
+    };
+  });
+  document.querySelectorAll('.cal-up .c[data-day]').forEach(function(c){
+    c.onclick = function(){
+      calState.day = c.getAttribute('data-day');
+      var ym2 = calState.day.slice(0, 7);
+      if (ym2 !== calState.month){ calState.month = ym2; }
+      renderCal();
+    };
+  });
+}
+
 /* ================= 启动 ================= */
+bindFeedFilters();
 refresh();
 setInterval(refresh, POLL_MS);
 connectWs();
