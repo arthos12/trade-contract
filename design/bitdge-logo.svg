@@ -13,8 +13,8 @@
       <stop offset="0" stop-color="#FFE6C4" stop-opacity="0.30"/>
       <stop offset="1" stop-color="#FFE6C4" stop-opacity="0"/>
     </radialGradient>
-    <radialGradient id="bd-dot-glow" cx="48" cy="15" r="12" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.20"/>
+    <radialGradient id="bd-dot-glow" cx="48" cy="15" r="13" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.28"/>
       <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
     </radialGradient>
     <clipPath id="bd-clip"><rect width="64" height="64" rx="16"/></clipPath>
@@ -24,8 +24,12 @@
     <rect width="64" height="64" fill="url(#bd-glow)"/>
     <rect width="64" height="64" fill="url(#bd-warm)"/>
     <rect width="64" height="64" fill="url(#bd-dot-glow)"/>
-    <circle cx="48" cy="15" r="5.2" fill="#FFFFFF" opacity="0.96"/>
-    <path d="M13 47Q28 48 48 27" fill="none" stroke="#FFFFFF" stroke-width="5.2" stroke-linecap="round" opacity="0.92"/>
-    <path d="M18 55Q33 55 51 36" fill="none" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round" opacity="0.50"/>
+    <!-- 下弧：合约开单流 -->
+    <path d="M23 56C35 55 41 40 47 24" fill="none" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round" opacity="0.58"/>
+    <!-- 左弧：推特 KOL 内容流 -->
+    <path d="M11 39C22 41 32 31 42 21" fill="none" stroke="#FFFFFF" stroke-width="5.0" stroke-linecap="round" opacity="0.92"/>
+    <!-- 汇聚后的可执行信号 -->
+    <circle cx="48" cy="15" r="4.4" fill="#FFFFFF" opacity="0.96"/>
+    <circle cx="48" cy="15" r="2.0" fill="#FFFDF8"/>
   </g>
 </svg>
