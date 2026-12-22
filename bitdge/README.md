@@ -29,7 +29,7 @@
 1. **监控推特内容**：配置的推特账号发新推 → 事件入库 → 动态流 + 告警/转发。
 2. **监控合约开单**：交易员新开仓/平仓/加减仓（币安/OKX 用持仓差分，Hyperliquid 用真实成交流水）→ 事件入库 → 动态流 + 告警/转发。
 3. **转发**：Bark、Telegram 外发；安卓 App 与网页端经 WebSocket `/ws` 实时收。
-4. **显示端**：安卓 App（4 Tab：动态流 / 我的监控 / 信号 / 我的）+ 电脑网页（bitdge.com 三栏），同源数据、字段一致。
+4. **显示端**：安卓 App（4 Tab：动态流 / 监控 / 告警 / 我的）+ 电脑网页（bitdge.com 三栏），同源数据、字段一致。
 
 ## 二、服务器端
 
@@ -71,9 +71,9 @@ python monitor.py --replay   # 补发失败队列
 | `GET /api/health` | 健康检查 |
 | `GET /api/feed?type=all\|tweet\|trade&high=1&limit=` | 动态流卡片（含 counts；每张卡带 `time` 字段；tweet 卡含 `name` 真实昵称 / `avatar` 200×200 / `followers` / `verified`，旧事件按账号资料回填） |
 | `GET /api/alerts?limit=` / `POST /api/alerts/read` | 告警原始事件列表（unread 标记）/ 全部已读 |
-| `GET /api/signals?limit=` | 信号（2026-12-23 新增）：把 `alert` 事件按「类型 + 币种」1 小时内合并去重并补证据/「怎么看」/动作，返回 `signals[]` 与 `counts{total,high,unread}`；`consensus`（共识提及）/`big`（大额开仓）/`risk`（风险预警），`close_pnl` 不进信号 |
+| `GET /api/signals?limit=` | 告警（App UI 名；接口沿用 signals，2026-12-23 新增）：把 `alert` 事件按「类型 + 币种」1 小时内合并去重并补证据/「怎么看」/动作，返回 `signals[]` 与 `counts{total,high,unread}`；`consensus`（共识提及）/`big`（大额开仓）/`risk`（风险预警），`close_pnl` 不进信号 |
 | `GET /api/watchlist` | 名单查询：KOL（`id`、`alias` 管理员别名、`name` 推特真实昵称、`screen_name`、`avatar`、`followers`、`verified`、`enabled`）+ 交易员（含实时持仓快照） |
-| `GET /api/perp/{name}` | 单交易员合约详情 + 成交明细 `fills[]`（`px`/`sz`/`side`/`dir`/`closed_pnl`/`time`/`notional`），App「我的监控 · 交易明细」与动态流成交卡数据源 |
+| `GET /api/perp/{name}` | 单交易员合约详情 + 成交明细 `fills[]`（`px`/`sz`/`side`/`dir`/`closed_pnl`/`time`/`notional`），App「监控 · 交易明细」与动态流成交卡数据源 |
 | `GET /api/ai-insight` | 近 1h 聚合（提及热度/交易/清算风险，规则版） |
 | `GET /api/events?since_id=` | 原始事件增量（App 轮询兜底） |
 | `WS /ws` | 新事件实时广播（归一化卡片 `{event:"new", card:{...}}`） |
@@ -109,7 +109,7 @@ python monitor.py --replay   # 补发失败队列
 ## 四、安卓端 `android/`
 
 - 需求见 `design/Bitdge需求文档-APP端.md`（App 端独立分册）；
-- 原生 Java（零第三方库，minSdk 26），**4 Tab：动态流（推文/开单/成交明细/持仓快照，5 筛选）/ 我的监控（KOL 持仓 + 交易明细）/ 信号 / 我的** + 开单详情页，卡片按 `design-bitdge-app.html`（v1.6，8 屏）。
+- 原生 Java（零第三方库，minSdk 26），**4 Tab：动态流（推文/开单/成交明细/持仓快照，5 筛选）/ 监控（概况条 + 4 摘要 + KOL 持仓 + 交易明细 + 明细筛选）/ 告警 / 我的** + 开单详情页，卡片按 `design-bitdge-app.html`（v1.8，8 屏）。
 - 首屏「动态流」页头极简：仅右上角铃铛 + 5 个筛选 chips，不放时间说明条 / AI 洞察条；时间口径写在卡片绝对时间与开单详情页脚注（北京时间 UTC+8）。
 - 「我的」内含「管理推特 KOL」（管理员口令解锁的 `WatchlistManageActivity`：添加/编辑备注名与启用/删除）、「合约交易员」（服务器维护）、通知开关、数据源等。
 - 轮询 REST（默认 30s），新告警发系统通知；明暗主题跟随系统（我的页可强制亮色）。
