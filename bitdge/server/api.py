@@ -46,6 +46,16 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+
+@app.middleware("http")
+async def _html_no_cache(request, call_next):
+    """首页 HTML 内联了全部 JS：必须每次回源校验，防止浏览器按启发式缓存旧首页——
+    用户拿到旧 JS 时服务端修复不生效（ETag 存在，校验成本是一次 304 空响应）。"""
+    resp = await call_next(request)
+    if "text/html" in resp.headers.get("content-type", ""):
+        resp.headers["Cache-Control"] = "no-cache"
+    return resp
+
 _CFG = {}
 _STATE = {}          # monitor 写入的运行时状态（监控对象在线状态/快照）
 _WS_CLIENTS = set()
