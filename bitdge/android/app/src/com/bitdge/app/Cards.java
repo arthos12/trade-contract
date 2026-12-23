@@ -398,6 +398,30 @@ public class Cards {
             pnl.addView(lq);
         }
         card.addView(pnl);
+        // 距强平进度条（v1.11，琥珀条：越短越接近强平）
+        if (!Double.isNaN(mark) && !Double.isNaN(liq) && mark > 0) {
+            double dist = Math.abs(mark - liq) / mark * 100;
+            LinearLayout lr = h();
+            LinearLayout.LayoutParams lrlp = new LinearLayout.LayoutParams(-1, (int) t.dp(14));
+            lrlp.setMargins(0, (int) t.dp(10), 0, 0);
+            lr.setLayoutParams(lrlp);
+            lr.setGravity(Gravity.CENTER_VERTICAL);
+            lr.addView(tv("距强平", 11.5f, t.c(R.color.text_dim), Typeface.NORMAL));
+            LinearLayout bar = new LinearLayout(ctx);
+            bar.setOrientation(LinearLayout.HORIZONTAL);
+            bar.setBackground(t.rounded(t.c(R.color.bg_elev), 99f));
+            LinearLayout.LayoutParams barlp = new LinearLayout.LayoutParams(0, (int) t.dp(5), 1f);
+            barlp.setMargins((int) t.dp(8), 0, (int) t.dp(8), 0);
+            bar.setLayoutParams(barlp);
+            float fw = (float) Math.min(100, Math.max(2, dist));
+            View fill = new View(ctx);
+            fill.setBackground(t.rounded(t.c(R.color.amber), 99f));
+            bar.addView(fill, new LinearLayout.LayoutParams(0, -1, fw));
+            bar.addView(new View(ctx), new LinearLayout.LayoutParams(0, -1, 100f - fw));
+            lr.addView(bar);
+            lr.addView(tv(String.format("%.1f%%", dist), 11.5f, t.c(R.color.amber), Typeface.BOLD));
+            card.addView(lr);
+        }
         card.setOnClickListener(v -> { if (onClick != null) onClick.onTrade(p); });
         return card;
     }

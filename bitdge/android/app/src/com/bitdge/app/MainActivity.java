@@ -23,7 +23,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * Bitdge 安卓端：底部 4 Tab（动态流 / 我的监控 / 信号 / 我的）+ 开单详情页。
+ * Bitdge 安卓端：底部 4 Tab（动态流 / 监控 / 信号 / 我的）+ 开单详情页。
  * 名单管理仅在「我的 → 管理推特 KOL」（管理员口令解锁，WatchlistManageActivity）。
  * 数据：轮询服务端 REST（默认 30s，设置页可调），新告警发系统通知。
  * 主题：跟随系统（values / values-night 自动切换），我的页可强制明暗。
@@ -40,6 +40,7 @@ public class MainActivity extends Activity {
     private LinearLayout tabbar;
     private int curTab = 0;
     private String feedFilter = "all";
+    private String signalFilter = "all";   // all | unread | consensus | big | risk
 
     // 共享数据
     private JSONArray feedCards = new JSONArray();
@@ -55,6 +56,7 @@ public class MainActivity extends Activity {
     // 我的监控
     private String monitorTrader = "";
     private String monitorSeg = "pos";   // pos | fills
+    private String monitorFillFilter = "all";   // all | open | close | liq
     private JSONObject perpData = null;
     private String perpFor = "";
     private boolean perpLoading = false;
@@ -159,7 +161,7 @@ public class MainActivity extends Activity {
         tabbar.removeAllViews();
         String[][] tabs = {
                 {"📡", "动态流", null},
-                {"📊", "我的监控", null},
+                {"📊", "监控", null},
                 {"✨", "信号", unread > 0 ? String.valueOf(unread) : null},
                 {"⚙", "我的", null},
         };
@@ -369,16 +371,59 @@ public class MainActivity extends Activity {
 
         LinearLayout top = w.h();
         top.setPadding((int) t.dp(16), (int) t.dp(12), (int) t.dp(16), (int) t.dp(10));
-        top.addView(w.tv("我的监控", 19, t.c(R.color.text_primary), Typeface.BOLD));
+        top.addView(w.tv("监控", 19, t.c(R.color.text_primary), Typeface.BOLD));
         page.addView(top);
+
+        // 盘面级概览：跨交易员合计（监控概况条数据源）
+        JSONArray traders = watchlist.optJSONArray("traders");
+        int nEnabled = watchlist.optInt("n_enabled_traders",
+                traders != null ? traders.length() : 0);
+        int totalPos = 0;
+        double uplAll = 0;
+        for (int i = 0; traders != null && i < traders.length(); i++) {
+            JSONObject x = traders.optJSONObject(i);
+            JSONArray ps = x != null ? x.optJSONArray("positions") : null;
+            for (int j = 0; ps != null && j < ps.length(); j++) {
+                JSONObject p = ps.optJSONObject(j);
+                if (p == null) continue;
+                totalPos++;
+                uplAll += p.optDouble("upl", 0);
+            }
+        }
+        // 今日成交（已缓存明细的交易员合计；明细未加载则不显示该段）
+        long nowMs = System.currentTimeMillis();
+        long dayStartMs = nowMs - ((nowMs + 8L * 3600_000L) % 86_400_000L);
+        int todayFills = 0;
+        for (JSONObject pd : perpCache.values()) {
+            JSONArray fs = pd != null ? pd.optJSONArray("fills") : null;
+            for (int i = 0; fs != null && i < fs.length(); i++) {
+                JSONObject f = fs.optJSONObject(i);
+                if (f != null && f.optDouble("time", 0) >= dayStartMs) todayFills++;
+            }
+        }
 
         ScrollView sv = new ScrollView(this);
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding((int) t.dp(14), 0, (int) t.dp(14), (int) t.dp(20));
-        body.addView(w.pageHeader("我的监控", "KOL 合约持仓 · 交易明细"));
+        String sub = "监控中 " + nEnabled + " 位交易员 · " + totalPos + " 个持仓";
+        if (todayFills > 0) sub += " · 今日 " + todayFills + " 笔成交";
+        body.addView(w.pageHeader("监控", sub));
 
-        JSONArray traders = watchlist.optJSONArray("traders");
+        // 监控概况条（v1.11，靛蓝底条，一眼判断监控盘面）
+        LinearLayout ov = w.h();
+        ov.setGravity(Gravity.CENTER_VERTICAL);
+        ov.setBackground(t.roundedStroke(t.c(R.color.indigo_bg), t.c(R.color.indigo), 10f, 1f));
+        ov.setPadding((int) t.dp(11), (int) t.dp(8), (int) t.dp(11), (int) t.dp(8));
+        LinearLayout.LayoutParams ovlp = new LinearLayout.LayoutParams(-1, -2);
+        ovlp.setMargins(0, (int) t.dp(10), 0, 0);
+        ov.setLayoutParams(ovlp);
+        ov.addView(w.tv("监控中 " + nEnabled + " 位交易员 · " + totalPos + " 个持仓 · 未实现盈亏 ",
+                12, t.c(R.color.text_secondary), Typeface.NORMAL));
+        ov.addView(w.tv(Theme.fmtPnl(uplAll), 12.5f,
+                uplAll >= 0 ? t.c(R.color.up) : t.c(R.color.down), Typeface.BOLD));
+        body.addView(ov);
+
         JSONObject trader = null;
         if (traders != null && traders.length() > 0) {
             for (int i = 0; i < traders.length(); i++) {
@@ -436,13 +481,21 @@ public class MainActivity extends Activity {
         final String tname = trader.optString("name", "");
         JSONArray positions = trader.optJSONArray("positions");
         int nPos = positions != null ? positions.length() : 0;
-        double uplSum = 0;
+        double uplSum = 0, marginSum = 0;
         for (int i = 0; i < nPos; i++) {
             JSONObject p = positions.optJSONObject(i);
-            if (p != null) uplSum += p.optDouble("upl", 0);
+            if (p == null) continue;
+            uplSum += p.optDouble("upl", 0);
+            double lv = p.optDouble("lever", 0);
+            if (lv > 0) marginSum += p.optDouble("position_value", 0) / lv;
         }
+        ensurePerp(tname);   // 持仓页也预载明细（4 摘要的可用保证金取精确值）
+        boolean perpReady = perpData != null && tname.equals(perpFor);
+        double avail = perpReady ? perpData.optDouble("available", Double.NaN)
+                : (trader.optDouble("equity", 0) > 0
+                        ? trader.optDouble("equity", 0) - marginSum : Double.NaN);
 
-        // 3 项摘要
+        // 4 项摘要（v1.11：+可用保证金）
         LinearLayout sum = w.h();
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-1, -2);
         slp.setMargins(0, (int) t.dp(10), 0, (int) t.dp(4));
@@ -450,6 +503,8 @@ public class MainActivity extends Activity {
         sum.addView(statBox("账户权益", "$" + Theme.fmtUsd(trader.optDouble("equity", 0)), t.c(R.color.text_primary), true));
         sum.addView(statBox("持仓价值", "$" + Theme.fmtUsd(trader.optDouble("notional", 0)), t.c(R.color.text_primary), false));
         sum.addView(statBox("未实现盈亏", Theme.fmtPnl(uplSum), uplSum >= 0 ? t.c(R.color.up) : t.c(R.color.down), false));
+        sum.addView(statBox("可用保证金", Double.isNaN(avail) ? "—" : "$" + Theme.fmtUsd(avail),
+                t.c(R.color.text_primary), false));
         body.addView(sum);
 
         // 两段切换：持仓 / 交易明细
@@ -486,6 +541,8 @@ public class MainActivity extends Activity {
                     body.addView(emptyText(ready ? "暂无成交" : "正在加载交易明细…"));
                 }
             } else {
+                // 动作筛选 chips（v1.11）：全部 / 开仓·加仓 / 减仓·平仓 / 强平
+                body.addView(fillFilterChips(fills));
                 // ⚡ 高频：同一币种 1 小时内 ≥ 3 笔
                 java.util.Set<String> hotSyms = new java.util.HashSet<>();
                 long[] tsArr = new long[fills.length()];
@@ -504,14 +561,21 @@ public class MainActivity extends Activity {
                     if (cnt >= 3) hotSyms.add(symArr[i]);
                 }
                 String addrShort = Theme.shortAddr(trader.optString("address", ""));
-                for (int i = 0; i < fills.length(); i++)
-                    body.addView(fillRow(fills.optJSONObject(i), addrShort, hotSyms));
+                int shown = 0;
+                for (int i = 0; i < fills.length(); i++) {
+                    JSONObject f = fills.optJSONObject(i);
+                    if (f == null) continue;
+                    if (!"all".equals(monitorFillFilter) && !monitorFillFilter.equals(fillGroup(f))) continue;
+                    body.addView(fillRow(f, addrShort, hotSyms));
+                    shown++;
+                }
+                if (shown == 0) body.addView(emptyText("该筛选下暂无成交"));
             }
         }
 
         LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(-1, -2);
         hlp.setMargins(0, (int) t.dp(12), 0, 0);
-        LinearLayout hint = w.aiBar("持仓为 clearinghouseState 实时快照，明细取 userFills 逐笔成交；ROE = uPnL ÷ 保证金，红涨绿跌。");
+        LinearLayout hint = w.aiBar("持仓为 clearinghouseState 实时快照，明细取 userFills / 币安 bapi 逐笔成交；ROE = uPnL ÷ 保证金，红涨绿跌。");
         hint.setLayoutParams(hlp);
         body.addView(hint);
 
@@ -539,7 +603,7 @@ public class MainActivity extends Activity {
                 } else if (name.equals(perpFor)) {
                     perpFailed = true;   // 加载失败：界面显示重试，不再永远"正在加载"
                 }
-                if (curTab == 1 && "fills".equals(monitorSeg)) showTab(1);
+                if (curTab == 1) showTab(1);
             });
         }).start();
     }
@@ -645,6 +709,45 @@ public class MainActivity extends Activity {
         return row;
     }
 
+    /** 成交分组（v1.11 明细筛选）：强平 / 平仓类 / 开仓类 / 其他（只进"全部"）。 */
+    private String fillGroup(JSONObject f) {
+        String dir = f.optString("dir", "");
+        if (dir.contains("Liquidat")) return "liq";
+        if (dir.contains("Close")) return "close";
+        if (dir.contains("Open") || dir.contains(">")) return "open";
+        return "other";
+    }
+
+    private View fillFilterChips(JSONArray fills) {
+        int nOpen = 0, nClose = 0, nLiq = 0;
+        for (int i = 0; i < fills.length(); i++) {
+            JSONObject f = fills.optJSONObject(i);
+            if (f == null) continue;
+            String g = fillGroup(f);
+            if ("open".equals(g)) nOpen++;
+            else if ("close".equals(g)) nClose++;
+            else if ("liq".equals(g)) nLiq++;
+        }
+        LinearLayout row = w.h();
+        String[][] defs = {{"全部 " + fills.length(), "all"}, {"开仓·加仓 " + nOpen, "open"},
+                {"减仓·平仓 " + nClose, "close"}, {"强平 " + nLiq, "liq"}};
+        for (int i = 0; i < defs.length; i++) {
+            final String k = defs[i][1];
+            TextView c = chip(defs[i][0], k.equals(monitorFillFilter));
+            c.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            c.setPadding((int) t.dp(10), (int) t.dp(5), (int) t.dp(10), (int) t.dp(5));
+            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-2, -2);
+            if (i > 0) clp.setMargins((int) t.dp(6), 0, 0, 0);
+            c.setLayoutParams(clp);
+            c.setOnClickListener(v -> { monitorFillFilter = k; showTab(1); });
+            row.addView(c);
+        }
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, -2);
+        rlp.setMargins(0, 0, 0, (int) t.dp(8));
+        row.setLayoutParams(rlp);
+        return row;
+    }
+
     // ---------------------------------------------------------------- 屏3 信号（替代原「告警中心」）
 
     private View buildSignalsPage() {
@@ -686,19 +789,91 @@ public class MainActivity extends Activity {
             body.addView(hero);
         }
 
+        // 筛选 chips（v1.11）：全部 / 未读 / 共识提及 / 大额开仓 / 风险预警（带条数）
+        int nAll = 0, nU = 0, nCon = 0, nBig = 0, nRk = 0;
+        for (int i = 0; i < signalCards.length(); i++) {
+            JSONObject s = signalCards.optJSONObject(i);
+            if (s == null) continue;
+            String ty = signalTypeOf(s);
+            if (ty.isEmpty()) continue;
+            nAll++;
+            if (s.optInt("unread", 0) == 1) nU++;
+            if ("consensus".equals(ty)) nCon++;
+            else if ("big".equals(ty)) nBig++;
+            else if ("risk".equals(ty)) nRk++;
+        }
+        LinearLayout chips = w.h();
+        LinearLayout.LayoutParams chlp = new LinearLayout.LayoutParams(-1, -2);
+        chlp.setMargins(0, signalCards.length() > 0 ? 0 : (int) t.dp(10), 0, (int) t.dp(10));
+        chips.setLayoutParams(chlp);
+        String[][] defs = {{"全部 " + nAll, "all"}, {"未读 " + nU, "unread"},
+                {"共识提及 " + nCon, "consensus"}, {"大额开仓 " + nBig, "big"}, {"风险预警 " + nRk, "risk"}};
+        for (int i = 0; i < defs.length; i++) {
+            final String k = defs[i][1];
+            TextView c = chip(defs[i][0], k.equals(signalFilter));
+            c.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            c.setPadding((int) t.dp(10), (int) t.dp(5), (int) t.dp(10), (int) t.dp(5));
+            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-2, -2);
+            if (i > 0) clp.setMargins((int) t.dp(6), 0, 0, 0);
+            c.setLayoutParams(clp);
+            c.setOnClickListener(v -> { signalFilter = k; showTab(2); });
+            chips.addView(c);
+        }
+        body.addView(chips);
+
+        int shown = 0;
         for (int i = 0; i < signalCards.length(); i++) {
             JSONObject sg = signalCards.optJSONObject(i);
-            View v = sg != null ? signalItem(sg) : null;
-            if (v != null) body.addView(v);
+            if (sg == null || !matchSignalFilter(sg)) continue;
+            View v = signalItem(sg);
+            if (v != null) { body.addView(v); shown++; }
         }
-        if (signalCards.length() == 0) {
-            TextView empty = w.tv("暂无信号", 14, t.c(R.color.text_dim), Typeface.NORMAL);
+        if (shown == 0) {
+            String msg = signalCards.length() == 0 ? "暂无信号"
+                    : !"all".equals(signalFilter) ? "该筛选下暂无信号" : "暂无信号";
+            TextView empty = w.tv(msg, 14, t.c(R.color.text_dim), Typeface.NORMAL);
             empty.setGravity(Gravity.CENTER);
-            body.addView(empty, new LinearLayout.LayoutParams(-1, (int) t.dp(120)));
+            body.addView(empty, new LinearLayout.LayoutParams(-1, (int) t.dp(90)));
         }
+
+        // 触发规则说明（v1.11，固定文案）
+        TextView rule = w.tv("触发规则：大额开仓 ≥ $100K；距强平 < 10% 或 ROE < -50%；1 小时内 ≥ 2 位 KOL 提及同一币种。同类型同币种 1 小时只留 1 条（合并计数，证据里标「近 1 小时同类合并 N 条」）；点开卡片或动作即自动已读。",
+                11.5f, t.c(R.color.text_dim), Typeface.NORMAL);
+        rule.setLineSpacing(0, 1.65f);
+        rule.setBackground(t.roundedStroke(t.c(R.color.bg_card), t.c(R.color.border), 10f, 1f));
+        rule.setPadding((int) t.dp(10), (int) t.dp(8), (int) t.dp(10), (int) t.dp(8));
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, -2);
+        rlp.setMargins(0, (int) t.dp(2), 0, (int) t.dp(10));
+        rule.setLayoutParams(rlp);
+        body.addView(rule);
         sv.addView(body);
         page.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1f));
         return page;
+    }
+
+    /** 信号类型归一（兼容旧服务端 category 映射；big_open→big）；空 = 不进信号（如平仓）。 */
+    private String signalTypeOf(JSONObject s) {
+        String type = s.optString("type", "");
+        if (type.isEmpty()) {
+            String cat = s.optString("category", "");
+            if ("repeat_mention".equals(cat)) type = "consensus";
+            else if ("liquidation".equals(cat)) type = "risk";
+            else if ("big_open".equals(cat)) type = "big";
+        }
+        if ("big_open".equals(type)) type = "big";
+        return type;
+    }
+
+    private boolean matchSignalFilter(JSONObject s) {
+        String type = signalTypeOf(s);
+        if (type.isEmpty()) return false;
+        switch (signalFilter) {
+            case "unread": return s.optInt("unread", 0) == 1;
+            case "consensus": return "consensus".equals(type);
+            case "big": return "big".equals(type);
+            case "risk": return "risk".equals(type);
+            default: return true;
+        }
     }
 
     /** 信号卡：类型标签 + 优先级 → 结论 → 证据 → 怎么看 → 时间 + 动作。 */
@@ -838,6 +1013,7 @@ public class MainActivity extends Activity {
         final String tab = actTab;
         final String trader = s.optString("trader", "");
         card.setOnClickListener(v -> {
+            markAllRead();   // 点开即自动已读（v1.11 处理闭环）
             if ("monitor".equals(tab)) openMonitorFor(trader);
             else showTab(0);
         });
