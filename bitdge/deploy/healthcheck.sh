@@ -33,6 +33,7 @@ site_checks(){ # 返回 0=全过 1=有失败（逐项写日志）
   check health    "$SITE/api/health"                 '"ok":true'
   check feed      "$SITE/api/feed?type=all&limit=3"  '"cards"'
   check watchlist "$SITE/api/watchlist"              '"traders"'
+  check perp      "$SITE/api/perp/%E7%86%AC%E9%B9%B0" '"fills_total"'
   check homepage  "$SITE/"                           '连接中断，重试中'
   # WS 握手：101 后连接挂起等数据，curl 会等到超时——只取状态码判断，退出码忽略
   code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 8 --http1.1 \

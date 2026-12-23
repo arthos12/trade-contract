@@ -245,23 +245,33 @@ def binance_fills(pid, proxy=None):
     """币安带单成交流水（bapi 官方接口，旧项目 orderwatch 生产验证数月）。
 
     逐笔：时间/币种/方向/均价/数量/已实现盈亏。软限流（11012005）单 tick 放弃下轮补。
+    翻页取最近 3 页（150 笔，覆盖活跃交易员约 6-8 周）；该接口无 orderId，
+    tid 用 时间|币种|方向|数量|均价 并在同 tick 同键时追加序号防重。
     """
     if not pid:
         raise RuntimeError("未配置 portfolio_id")
     url = f"{BINANCE}/bapi/futures/v1/friendly/future/copy-trade/lead-portfolio/order-history"
-    d = None
-    for attempt in range(3):  # 软限流 11012005 在 tick 内退避重试（6s/12s，旧 orderwatch 验证策略）
-        if attempt:
-            time.sleep(6 * attempt)
-        d = http_json(url, {"portfolioId": int(pid), "pageNumber": 1, "pageSize": 50}, proxy)
-        if d.get("code") in ("000000", None):
-            break
-        if str(d.get("code")) != "11012005":
+    orders = []
+    for page in (1, 2, 3):
+        d = None
+        for attempt in range(3):  # 软限流 11012005 在 tick 内退避重试（6s/12s，旧 orderwatch 验证策略）
+            if attempt:
+                time.sleep(6 * attempt)
+            d = http_json(url, {"portfolioId": int(pid), "pageNumber": page, "pageSize": 50}, proxy)
+            if d.get("code") in ("000000", None):
+                break
+            if str(d.get("code")) != "11012005":
+                raise RuntimeError(f"Binance: {d.get('message') or d.get('code')}")
+        if d.get("code") not in ("000000", None):
             raise RuntimeError(f"Binance: {d.get('message') or d.get('code')}")
-    if d.get("code") not in ("000000", None):
-        raise RuntimeError(f"Binance: {d.get('message') or d.get('code')}")
+        items = ((d.get("data") or {}).get("list") or [])
+        orders.extend(items)
+        if len(items) < 50:
+            break
+        time.sleep(1)
     out = []
-    for o in ((d.get("data") or {}).get("list") or []):
+    seen_tid = set()
+    for o in orders:
         qty, px = num(o.get("executedQty")), num(o.get("avgPrice"))
         ps = (o.get("positionSide") or "LONG").upper()
         side_raw = (o.get("side") or "").upper()
@@ -271,9 +281,14 @@ def binance_fills(pid, proxy=None):
             if sym.endswith(suf):
                 sym = sym[:-len(suf)]
                 break
+        tid = f"{o.get('orderTime')}|{sym}|{side_raw}|{qty}|{px}"
+        n = 1
+        while tid in seen_tid:
+            tid = f"{o.get('orderTime')}|{sym}|{side_raw}|{qty}|{px}#{n}"
+            n += 1
+        seen_tid.add(tid)
         out.append({
-            "tid": str(o.get("orderId") or o.get("orderHash")
-                        or f"{o.get('orderTime')}|{sym}|{side_raw}|{qty}"),
+            "tid": tid,
             "time": int(o.get("orderTime") or 0),
             "symbol": sym,
             "side": "buy" if side_raw == "BUY" else "sell",
@@ -465,7 +480,26 @@ def collect_trader(trader, tstate):
             snap["fills"] = bfills[-200:]
             snap["fills_note"] = "币安带单成交流水（bapi 官方接口）"
         except Exception:
+            bfills = []
             snap["fills"] = []  # 失败由外层记录，静默兜底
+        # 成交进动态流（与 HL 同口径）；老状态无 seen_tids 时静默建基线，不补发历史（防刷屏）
+        if tstate.get("seen_tids") is None:
+            tstate["seen_tids"] = [f["tid"] for f in bfills][-3000:]
+        else:
+            seen = set(tstate.get("seen_tids") or [])
+            for f in bfills:
+                if f["tid"] in seen:
+                    continue
+                events.append({
+                    "type": "fill",
+                    "title": f"【{name}】成交 {f['symbol']}",
+                    "body": fill_text(f),
+                    "link": link,
+                    "data": {"trader": name, "platform": platform,
+                             "address": trader.get("address", ""), **f},
+                })
+            tstate["seen_tids"] = list(dict.fromkeys(
+                (tstate.get("seen_tids") or []) + [f["tid"] for f in bfills]))[-3000:]
         if not initialized:
             tstate["positions"] = cur
             tstate["initialized"] = True

@@ -1131,7 +1131,7 @@ async function renderPerp(){
       '<td style="text-align:left;color:var(--text-dim)">—</td></tr>';
   }).join('');
   var fillTable =
-    '<div class="pcard"><h3>交易记录<span class="cnt">最近 ' + fills.length + ' 笔 · 双向</span></h3>' +
+    '<div class="pcard"><h3>交易记录<span class="cnt">窗口内 ' + (d.fills_total != null ? d.fills_total : fills.length) + ' 笔 · 显示最近 ' + fills.length + ' 笔 · 双向</span></h3>' +
     '<div style="overflow-x:auto"><table class="ptable"><thead><tr>' +
     '<th>时间</th><th>币种</th><th>方向</th><th>价格</th><th>数量</th><th>金额</th><th>已实现盈亏</th><th>Hash</th>' +
     '</tr></thead><tbody>' + (fillRows || '<tr><td colspan="8" style="text-align:center;color:var(--text-dim)">暂无成交记录</td></tr>') + '</tbody></table></div></div>';

@@ -529,7 +529,7 @@ def perp_detail(name: str, period: str = Query("1w")):
         "spot_est": max(equity - notional, 0.0),
         "positions": pos,
         "curve": cwin[-400:],
-        "fills": list(reversed(wfills[-8:])),
+        "fills": list(reversed(wfills[-30:])),  # 前端表格展示上限 30（与 index.html slice(0,30) 对齐；旧值 8 只够半天数据）
         "fills_total": len(wfills),
         "fills_note": snap.get("fills_note") or "",
         "bias": {
