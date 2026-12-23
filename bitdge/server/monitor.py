@@ -302,8 +302,10 @@ def serve():
     log(f"API 启动：http://{host}:{port}（web_dir={'有' if os.path.isdir(web_dir) else '无'}）")
     # timeout_graceful_shutdown=5：SIGTERM 后 5 秒强关，避免 WS 长连接拖住优雅停机
     # （不设置时重启会卡到 systemd 超时，API 中断 20-90s，前端显示"API 连接失败"）
+    # ws_ping_interval=20：协议级 ping 每 20s 一帧，nginx 默认 60s 读超时不触发，WS 不再周期性断连
     uvicorn.run(api.app, host=host, port=port, log_level="warning",
-                timeout_graceful_shutdown=5)
+                timeout_graceful_shutdown=5,
+                ws_ping_interval=20, ws_ping_timeout=30)
 
 
 def main():

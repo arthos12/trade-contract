@@ -810,32 +810,38 @@ async function fetchJson(path){
   }
 }
 async function refresh(){
-  try {
-    var d = await fetchJson('/api/feed?type=all&limit=100');
-    state.feed = d.cards; state.counts = d.counts;
-    var sig = null;
-    try { sig = await fetchJson('/api/signals?limit=50'); } catch (e) {}
-    if (sig && sig.signals){
-      state.signals = sig.signals;
-      state.alerts = state.alerts || [];
-      state.sigCounts = sig.counts || {};
-      state.unread = state.sigCounts.unread != null ? state.sigCounts.unread
-        : sig.signals.filter(function(s){ return s.unread; }).length;
-    } else {
-      // 旧服务端回退：原始告警本地映射为三类信号
-      var a = await fetchJson('/api/alerts?limit=50');
-      state.alerts = a.alerts; state.unread = a.unread;
-      state.signals = (a.alerts || []).map(alertToSig).filter(Boolean);
-      state.sigCounts = { total: state.signals.length,
-        high: state.signals.filter(function(s){ return s.priority === '高优先'; }).length, unread: state.unread };
-    }
-    var w = await fetchJson('/api/watchlist');
-    state.watchlist = w;
-    var ai = await fetchJson('/api/ai-insight');
-    renderFeed(); renderAi(ai); renderStats(w); renderMiniAlerts(); renderDetailPanes();
+  /* 五路并行 + 粒度化容错：信号/名单/AI 任一路抖动只保留上次数据，不再拖垮整页报"连接中断"
+     （旧逻辑串行 all-or-nothing，feed 之外任何一路失败都会丢弃已拿到的数据并亮断线条）；
+     只有主数据 feed 失败才判为断线 */
+  var r = await Promise.allSettled([
+    fetchJson('/api/feed?type=all&limit=100'),
+    fetchJson('/api/signals?limit=50'),
+    fetchJson('/api/alerts?limit=50'),
+    fetchJson('/api/watchlist'),
+    fetchJson('/api/ai-insight')
+  ]);
+  var feed = r[0], sig = r[1], al = r[2], watch = r[3], ai = r[4];
+  if (feed.status === 'fulfilled'){ state.feed = feed.value.cards; state.counts = feed.value.counts; }
+  if (sig.status === 'fulfilled' && sig.value && sig.value.signals){
+    state.signals = sig.value.signals;
+    state.alerts = state.alerts || [];
+    state.sigCounts = sig.value.counts || {};
+    state.unread = state.sigCounts.unread != null ? state.sigCounts.unread
+      : sig.value.signals.filter(function(s){ return s.unread; }).length;
+  } else if (al.status === 'fulfilled'){
+    // 旧服务端回退：原始告警本地映射为三类信号
+    state.alerts = al.value.alerts; state.unread = al.value.unread;
+    state.signals = (al.value.alerts || []).map(alertToSig).filter(Boolean);
+    state.sigCounts = { total: state.signals.length,
+      high: state.signals.filter(function(s){ return s.priority === '高优先'; }).length, unread: state.unread };
+  }
+  if (watch.status === 'fulfilled'){ state.watchlist = watch.value; }
+  renderFeed(); renderStats(state.watchlist); renderMiniAlerts(); renderDetailPanes();
+  if (ai.status === 'fulfilled') renderAi(ai.value);
+  if (feed.status === 'fulfilled'){
     setConn(true);
     _retryArmed = false;
-  } catch (e) {
+  } else {
     setConn(false);
     // 断线 5 秒后主动重试（不等 30s 轮询），最多连续 3 次后回退到常规轮询
     if (!_retryArmed){
