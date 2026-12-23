@@ -517,7 +517,10 @@ public class MainActivity extends Activity {
         sgl.setMargins(0, (int) t.dp(8), 0, (int) t.dp(10));
         seg.setLayoutParams(sgl);
         seg.addView(segTab("持仓 " + nPos, "pos".equals(monitorSeg), () -> { monitorSeg = "pos"; showTab(1); }));
-        seg.addView(segTab("交易明细" + (cachedFills != null ? " " + cachedFills.length() : ""),
+        // 优先显示服务端 fills_total（窗口内总笔数），明细列表本身最多 30 条
+        int fillsTotal = havePerp ? perpData.optInt("fills_total", cachedFills != null ? cachedFills.length() : 0)
+                : 0;
+        seg.addView(segTab("交易明细 " + fillsTotal,
                 "fills".equals(monitorSeg), () -> { monitorSeg = "fills"; showTab(1); }));
         body.addView(seg);
 
@@ -907,6 +910,12 @@ public class MainActivity extends Activity {
         clp.setMargins(0, 0, 0, (int) t.dp(10));
         card.setLayoutParams(clp);
 
+        // 时效（与 /api/signals 的 age_min/stale 对齐）：>60 分钟 = 已过期，整卡降透明度
+        long ageMin = s.has("age_min") && !s.isNull("age_min") ? s.optLong("age_min")
+                : (s.optLong("ts", 0) > 0 ? (System.currentTimeMillis() / 1000 - s.optLong("ts", 0)) / 60 : -1);
+        boolean stale = s.has("stale") ? s.optBoolean("stale", false) : (ageMin > 60);
+        if (stale) card.setAlpha(0.62f);
+
         LinearLayout sh = w.h();
         TextView tag = w.tv(typeLabel, 11, fg, Typeface.BOLD);
         tag.setBackground(t.rounded(bg, 5f));
@@ -919,6 +928,15 @@ public class MainActivity extends Activity {
         plp.setMargins((int) t.dp(7), 0, 0, 0);
         prio.setLayoutParams(plp);
         sh.addView(prio);
+        if (stale) {
+            TextView exp = w.tv("已过期", 10.5f, t.c(R.color.text_dim), Typeface.BOLD);
+            exp.setBackground(t.roundedStroke(t.c(R.color.bg_elev), t.c(R.color.border), 99f, 1f));
+            exp.setPadding((int) t.dp(7), (int) t.dp(2), (int) t.dp(7), (int) t.dp(2));
+            LinearLayout.LayoutParams elp = new LinearLayout.LayoutParams(-2, -2);
+            elp.setMargins((int) t.dp(7), 0, 0, 0);
+            exp.setLayoutParams(elp);
+            sh.addView(exp);
+        }
         if (s.optInt("unread", 0) == 1) {
             View dot = new View(this);
             dot.setBackground(t.rounded(t.c(R.color.up), 99f));
@@ -987,7 +1005,10 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams sflp = new LinearLayout.LayoutParams(-1, -2);
         sflp.setMargins(0, (int) t.dp(9), 0, 0);
         sf.setLayoutParams(sflp);
-        sf.addView(w.tv(Theme.cardTime(s), 11.5f, t.c(R.color.text_dim), Typeface.NORMAL));
+        String ageTxt = ageMin < 0 ? "" : ageMin < 60 ? ageMin + " 分钟前"
+                : String.format(java.util.Locale.US, "%.1f 小时前", ageMin / 60.0);
+        sf.addView(w.tv(Theme.cardTime(s) + (ageTxt.isEmpty() ? "" : " · " + ageTxt),
+                11.5f, stale ? t.c(R.color.text_dim) : t.c(R.color.text_secondary), Typeface.NORMAL));
         JSONArray acts = s.optJSONArray("actions");
         String actLabel = "";
         String actTab = "big_open".equals(ftype) || "risk".equals(ftype) ? "monitor" : "feed";
@@ -1013,7 +1034,8 @@ public class MainActivity extends Activity {
         final String tab = actTab;
         final String trader = s.optString("trader", "");
         card.setOnClickListener(v -> {
-            markAllRead();   // 点开即自动已读（v1.11 处理闭环）
+            // 点开仅跳转，不清已读（旧逻辑 markAllRead 会让未读角标整体消失；
+            // 与网页口径对齐：全部已读只走顶部按钮）
             if ("monitor".equals(tab)) openMonitorFor(trader);
             else showTab(0);
         });
