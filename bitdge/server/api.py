@@ -349,7 +349,12 @@ def signals(limit: int = Query(50)):
         merged.append(sig)
     merged.sort(key=lambda s: s["ts"], reverse=True)
     out = merged[:min(limit, 100)]
+    # 时效标注：信号价值随时间衰减，>60 分钟视为过期（信号本体就是"近1小时合并"口径）
+    now = time.time()
     for s in out:
+        ts = float(s.get("ts") or 0)
+        s["age_min"] = int((now - ts) // 60) if ts else None
+        s["stale"] = bool(ts and now - ts > 3600)
         if s["count"] > 1:
             s["evidence"] = list(s["evidence"]) + [f"近 1 小时同类合并 {s['count']} 条"]
     return {"signals": out, "counts": {
