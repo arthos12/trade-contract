@@ -1,0 +1,4 @@
+# Bitdge 6 小时巡检（2026-12-23 用户定）：接口异常自动重启 + Bark 告警
+# 脚本：/opt/bitdge/deploy/healthcheck.sh（仓库副本 bitdge/deploy/healthcheck.sh）
+# 日志：/opt/bitdge/server/logs/healthcheck.log
+17 */6 * * * root /opt/bitdge/deploy/healthcheck.sh >>/opt/bitdge/server/logs/healthcheck.log 2>&1
