@@ -137,6 +137,16 @@ try:
 except Exception as e:
     print("FAIL data-hl", type(e).__name__)
 
+# 5b) 熬鹰币安成交流水：last-good 机制下 fills_total 应恒 >0（掉到0=采集断）
+try:
+    p = get("/api/perp/%E7%86%AC%E9%B9%B0")
+    if int(p.get("fills_total") or 0) > 0:
+        print("ok data-aoying-fills")
+    else:
+        print("FAIL data-aoying-fills(熬鹰成交流水为空," + str(p.get("fills_note") or "") + ")")
+except Exception as e:
+    print("FAIL data-aoying", type(e).__name__)
+
 # 6) 截断审计：top100 推文中"…+链接/结尾"或尾部…的卡片应 ≤2（GraphQL 补全文后的容差）
 try:
     import re

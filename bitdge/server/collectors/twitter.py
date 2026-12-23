@@ -408,7 +408,10 @@ def _flatten_tweet_result(result):
         tw = tw.get("tweet") or {}
     legacy = tw.get("legacy") or {}
     user = (tw.get("core") or {}).get("user_results", {}).get("result") or {}
+    ucore = user.get("core") or {}
     uleg = user.get("legacy") or {}
+    uavatar = user.get("avatar") or {}
+    urel = user.get("relationship_counts") or {}
     tid = tw.get("rest_id") or ""
     if not tid:
         return None
@@ -420,7 +423,8 @@ def _flatten_tweet_result(result):
             rt = rt.get("tweet") or {}
         inner = rt or tw
         ru = (inner.get("core") or {}).get("user_results", {}).get("result") or {}
-        rsn = ((ru.get("legacy") or {}).get("screen_name")) or ""
+        rcore = ru.get("core") or {}
+        rsn = rcore.get("screen_name") or (ru.get("legacy") or {}).get("screen_name") or ""
         rt_prefix = f"RT @{rsn}: " if rsn else ""
     ileg = inner.get("legacy") or {}
     text = ileg.get("full_text") or ""
@@ -432,12 +436,17 @@ def _flatten_tweet_result(result):
     if media:
         # 附件占位短链从正文剥掉（保留其余链接）
         text = re.sub(r"\s*https://t\.co/\w+\s*$", "", text).strip()
+    def _av(a):
+        if isinstance(a, str):
+            return a
+        return (a or {}).get("image_url_https") or (a or {}).get("image_url") or ""
     return {
-        "screen_name": uleg.get("screen_name") or "",
-        "name": uleg.get("name") or "",
-        "followers": uleg.get("followers_count") or 0,
-        "avatar": uleg.get("profile_image_url_https") or "",
-        "verified": bool(user.get("is_blue_verified") or uleg.get("verified")),
+        "screen_name": ucore.get("screen_name") or uleg.get("screen_name") or "",
+        "name": ucore.get("name") or uleg.get("name") or "",
+        "followers": urel.get("followers") or uleg.get("followers_count") or 0,
+        "avatar": _av(uavatar) or uleg.get("profile_image_url_https") or "",
+        "verified": bool(user.get("is_blue_verified") or uleg.get("verified")
+                        or ((user.get("verification") or {}).get("verified"))),
         "text": re.sub(r"\s+", " ", text),
         "coins": extract_coins(text),
         "media": media,
@@ -664,9 +673,10 @@ def fetch_account(account, cfg=None):
     cfg: 全局配置（proxy / twitter_auth_token / twitter_ct0 / twitter_backend / chrome_binary）
     后端优先级（config.twitter_backend 可指定，默认 auto）：
       fixture（ account 配了 fixture 文件时优先，用于开发联调）
-      → graphql（guest 身份 UserTweets，权威全文无截断，不耗用户 cookie，2026-12-23 起主通道）
-      → srv（cookie 认证嵌入时间线，graphql 挂/私密账号时降级）
+      → srv（cookie 认证嵌入时间线=新鲜时间序，主通道；每条推文经 GraphQL detail 补权威全文）
       → syndication（无认证兜底，字段少）
+      注：graphql UserTweets 不列默认链——guest 拿到的是 Highlights 视图（置顶/陈旧），
+         仅作 detail 补全文用；手动 backend=graphql 仍可强制。
     """
     cfg = cfg or {}
     proxy = account.get("proxy", cfg.get("proxy", None))
@@ -683,26 +693,24 @@ def fetch_account(account, cfg=None):
     token = (account.get("auth_token") or cfg.get("twitter_auth_token") or "").strip()
     ct0 = (account.get("ct0") or cfg.get("twitter_ct0") or "").strip()
     backend = (cfg.get("twitter_backend") or "auto").lower()
-    order = {"selenium": ["graphql", "srv", "syndication"],
-             "srv": ["srv", "graphql", "syndication"],
-             "graphql": ["graphql", "syndication"],
+    order = {"selenium": ["srv", "syndication"],
+             "srv": ["srv", "syndication"],
+             "graphql": ["graphql", "srv", "syndication"],
              "syndication": ["syndication"]}.get(
-        backend, ["graphql", "srv", "syndication"])
+        backend, ["srv", "syndication"])
     if not (token and ct0):
         order = [b for b in order if b != "srv"]
 
     errors = []
-    tried_gql = False
     for be in order:
         try:
             if be == "graphql":
-                tried_gql = True
                 tweets = fetch_graphql(sn, token, proxy)
                 if not tweets:
                     raise RuntimeError("graphql 无数据")
             elif be == "srv":
-                tweets = fetch_srv_syndication(sn, token, ct0, proxy,
-                                               enrich_all=tried_gql)
+                # enrich_all=True：srv 两种截断模式（末尾…/静默切断）都经 GraphQL detail 补权威全文
+                tweets = fetch_srv_syndication(sn, token, ct0, proxy, enrich_all=True)
             elif be == "selenium":
                 if not token:
                     raise RuntimeError("无 auth_token")

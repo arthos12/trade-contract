@@ -232,7 +232,9 @@ def feed(type: str = Query("all"),
     elif type == "trade":
         kinds = TRADE_KINDS
 
-    rows = store.latest_events(limit=500)
+    # 行窗口必须远大于事件总量：批量回填会把"高id但旧时间"的行刷进来，
+    # 按 id 取窗口会把真正的新推文挤出feed（2026-12-23 回填事故）
+    rows = store.latest_events(limit=3000)
     cards = []
     for ev in rows:
         if kinds and ev["kind"] not in kinds:
@@ -254,17 +256,14 @@ def feed(type: str = Query("all"),
         return float(c.get("ts") or 0)
     cards.sort(key=_t, reverse=True)
     cards = cards[:min(limit, 300)]
-    counts = {
-        "all": 0, "tweet": 0, "trade": 0, "high": 0,
-    }
-    for ev in rows:
-        c = _card(ev)
+    counts = {"all": 0, "tweet": 0, "trade": 0, "high": 0}
+    for c in cards:   # 复用已构建卡片统计（旧代码对 rows 二次 _card，浪费且口径不一致）
         if c["card"] == "tweet":
             counts["tweet"] += 1
         elif c["card"] == "trade":
             counts["trade"] += 1
-        if c["card"] == "alert" or (ev["data"] or {}).get("category") in HIGH_CATEGORIES \
-           or (ev["kind"] == "tweet" and (ev["data"] or {}).get("coins")):
+        if c["card"] == "alert" or c.get("category") in HIGH_CATEGORIES \
+           or (c["card"] == "tweet" and c.get("coins")):
             counts["high"] += 1
     counts["all"] = counts["tweet"] + counts["trade"]
     return {"cards": cards, "counts": counts}
