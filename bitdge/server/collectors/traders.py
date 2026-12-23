@@ -481,7 +481,9 @@ def collect_trader(trader, tstate):
             snap["fills_note"] = "币安带单成交流水（bapi 官方接口）"
         except Exception:
             # 失败保留上次成功数据（币安限流是瞬时的，不清空——用户看到"没数据"的元凶），
-            # 无历史则如实标注，下一轮自动重试
+            # 无历史则如实标注，下一轮自动重试；bfills 必须置空列表，
+            # 否则下方 seen_tids 建基线处引用未赋值变量直接崩掉整个 tick
+            bfills = []
             last_good = ((tstate.get("snapshot") or {}).get("fills")) or []
             snap["fills"] = last_good
             snap["fills_note"] = ("币安成交流水暂不可用（限流/网络），显示最近成功数据"
