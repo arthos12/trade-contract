@@ -136,6 +136,23 @@ try:
         print("FAIL data-hl-fills(龙王1周窗口0成交)")
 except Exception as e:
     print("FAIL data-hl", type(e).__name__)
+
+# 6) 截断审计：top100 推文中"…+链接/结尾"或尾部…的卡片应 ≤2（GraphQL 补全文后的容差）
+try:
+    import re
+    d = get("/api/feed?type=tweet&limit=100")
+    def trunc(t):
+        if not t:
+            return False
+        t = t.rstrip()
+        return bool(re.search(r"…\s*(https?://|$|pic\.)", t)) or t.endswith("…")
+    n = sum(1 for c in (d.get("cards") or []) if trunc(c.get("text")) or trunc(c.get("text_zh")))
+    if n > 2:
+        print(f"FAIL data-truncated(top100中{n}条截断)")
+    else:
+        print(f"ok data-truncated({n}条)")
+except Exception as e:
+    print("FAIL data-trunc", type(e).__name__)
 PY
 )
   rc=0

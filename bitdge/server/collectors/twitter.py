@@ -201,6 +201,91 @@ def fetch_srv_syndication(screen_name, auth_token, ct0, proxy=None):
     return _untruncate_srv(out, proxy)
 
 
+# GraphQL（guest 身份，不走用户 cookie，降风控）：补截断推文全文/Blue 长文/媒体。
+# bearer 与 queryId 会随 X 前端轮换：401 code 89 = bearer 死；404 Query not found = queryId 死。
+_GQL_BEARER = ("AAAAAAAAAAAAAAAAAAAAANRILgAAAAAAnNwIzUejRCOuH5E6I8xnZz4puTs"
+               "%3D1Zv7ttfk8LF81IUq16cHjhLTvJu4FA33AGWWjCpTnA")
+_GQL_QID_TWEET = "U8lc5aomF5krJzZ9vJ9wxg"   # TweetResultByRestId
+_GQL = "https://x.com/i/api/graphql"
+
+
+def _guest_token_fresh(proxy=None):
+    """用当前 bearer 激活 guest token（缓存 1h）。401 说明 _GQL_BEARER 需人工更新。"""
+    if _CACHE.get("guest2") and _CACHE.get("guest2_ts", 0) > time.time() - 3600:
+        return _CACHE["guest2"]
+    req = urllib.request.Request(
+        "https://api.x.com/1.1/guest/activate.json", method="POST",
+        headers={"User-Agent": UA, "authorization": f"Bearer {_GQL_BEARER}"})
+    d = json.loads(_opener(proxy).open(req, timeout=15).read().decode())
+    _CACHE["guest2"] = d["guest_token"]
+    _CACHE["guest2_ts"] = time.time()
+    return _CACHE["guest2"]
+
+
+def fetch_tweet_detail(tweet_id, proxy=None):
+    """TweetResultByRestId 取单条推文的完整口径：
+    - 普通推：legacy.full_text；Blue 长文：note_tweet.result.text（full_text 只给 ~140/280）
+    - 转发：自动下钻 retweeted_status_result 取原推全文
+    返回 {"text": 全文, "media": [...]}，失败抛异常。仅 guest token，不消耗用户 cookie。"""
+    variables = json.dumps({"tweetId": str(tweet_id), "withCommunity": False,
+                            "includePromotedContent": False, "withVoice": True,
+                            "withSafetyModeUserFields": True, "withSuperFollowsUserFields": True})
+    url = (f"{_GQL}/{_GQL_QID_TWEET}/TweetResultByRestId?variables="
+           + urllib.parse.quote(variables) + "&features=" + urllib.parse.quote(json.dumps(_FEATURES)))
+    headers = {"User-Agent": UA, "authorization": f"Bearer {_GQL_BEARER}",
+               "x-guest-token": _guest_token_fresh(proxy), "accept": "*/*"}
+    d = json.loads(http_text(url, proxy, headers=headers, timeout=20, retries=1))
+    r = ((d.get("data") or {}).get("tweetResult") or {}).get("result") or {}
+    if r.get("__typename") == "TweetWithVisibilityResults":
+        r = r.get("tweet") or {}
+    if not r:
+        raise RuntimeError("tweetResult 空")
+    leg = r.get("legacy") or {}
+    text = leg.get("full_text") or ""
+    inner = r
+    rt = (leg.get("retweeted_status_result") or {}).get("result") or {}
+    if rt:
+        if rt.get("__typename") == "TweetWithVisibilityResults":
+            rt = rt.get("tweet") or {}
+        inner = rt or r
+        ileg = inner.get("legacy") or {}
+        text = ileg.get("full_text") or text
+    nt = ((inner.get("note_tweet") or {}).get("note_tweet_results") or {}).get("result") or {}
+    if nt.get("text"):
+        text = nt["text"]
+    media = _media_from_entities((inner.get("legacy") or {}).get("entities"))
+    return {"text": re.sub(r"\s+", " ", text).strip(), "media": media}
+
+
+def _enrich_srv_tweet(t, proxy=None):
+    """把 srv 截断推文补成全文：优先 GraphQL（真全文/长文/媒体），失败退 oEmbed，再失败保留截断。"""
+    tid = t["tweet_id"]
+    try:
+        d = fetch_tweet_detail(tid, proxy)
+        if len(d["text"]) > len(t["text"]):
+            full = d["text"]
+            m_rt = re.match(r"^(RT @\w+):\s*", t["text"])
+            if t.get("is_retweet") and m_rt and not full.startswith("RT @"):
+                full = f"{m_rt.group(1)}: {full}"
+            nt = dict(t, text=full, coins=extract_coins(full))
+            if d["media"] and not nt.get("media"):
+                nt["media"] = d["media"]
+            return nt
+        return t
+    except Exception:
+        pass
+    try:
+        full = fetch_oembed_text(t["tweet_url"], proxy)
+        if len(full) > len(t["text"]):
+            m_rt = re.match(r"^(RT @\w+):\s*", t["text"])
+            if t.get("is_retweet") and m_rt and not full.startswith("RT @"):
+                full = f"{m_rt.group(1)}: {full}"
+            return dict(t, text=full, coins=extract_coins(full))
+    except Exception:
+        pass
+    return t
+
+
 def fetch_oembed_text(tweet_url, proxy=None):
     """oEmbed 无需认证取推文原始全文（srv/嵌入时间线只给展示截断文本，末尾"…"）。
     <br> 转空格、去标签、HTML 实体反转义。失败抛异常。"""
@@ -217,32 +302,23 @@ def fetch_oembed_text(tweet_url, proxy=None):
 
 
 def _untruncate_srv(out, proxy=None):
-    """srv 时间线是嵌入展示口径：长推文被截断（正文末尾"…"）。逐条用 oEmbed 补全文——
-    转发推补 "RT @原作者: " 前缀保持口径一致；oEmbed 失败或返回更短则保留原截断文本。
-    只对截断条目发请求（每轮扫描量小），条目间小睡 0.8s 防突刺。"""
+    """srv 时间线是嵌入展示口径：长推文被截断（正文末尾"…"）。逐条补全文——
+    GraphQL TweetResultByRestId（真全文/Blue 长文/媒体，guest 身份）→ oEmbed 兜底 →
+    保留截断。转发推补 "RT @原作者: " 前缀保持口径一致。只对截断条目发请求，条目间小睡防突刺。"""
     fixed = []
     for t in out:
         if not (t.get("text") or "").endswith("…"):
             fixed.append(t)
             continue
-        try:
-            full = fetch_oembed_text(t["tweet_url"], proxy)
-            if len(full) > len(t["text"]):
-                m_rt = re.match(r"^(RT @\w+):\s*", t["text"])
-                if t.get("is_retweet") and m_rt and not full.startswith("RT @"):
-                    full = f"{m_rt.group(1)}: {full}"
-                t = dict(t, text=full, coins=extract_coins(full))
-                time.sleep(0.8)
-        except Exception:
-            pass
-        fixed.append(t)
+        fixed.append(_enrich_srv_tweet(t, proxy))
+        time.sleep(0.8)
     return fixed
 
 
 # ------------------------------------------------------------------ 通道 2：GraphQL（auth_token）
 
-_BEARER = ("Bearer AAAAAAAAAAAAAAAAAAAAANRILgAAAAAAnNwIzUejRCOxWdwS1y"
-           "-3p5NTnI0=")
+_BEARER = ("Bearer AAAAAAAAAAAAAAAAAAAAANRILgAAAAAAnNwIzUejRCOuH5E6I8xnZz4puTs"
+           "%3D1Zv7ttfk8LF81IUq16cHjhLTvJu4FA33AGWWjCpTnA")  # 带 Bearer 前缀（_GQL_BEARER 不带），轮换时一起换
 _FEATURES = {
     "responsive_web_graphql_exclude_directive_enabled": True,
     "verified_phone_label_enabled": False,
