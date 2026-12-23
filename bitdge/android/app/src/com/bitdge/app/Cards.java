@@ -313,6 +313,15 @@ public class Cards {
         badge.setLayoutParams(blp);
         badge.setGravity(Gravity.CENTER);
         row.addView(badge);
+        if (c.optInt("merged", 1) > 1) {   // 服务端合并卡：60秒内同向批量成交 ×N
+            TextView mg = tv("×" + c.optInt("merged") + " 笔合并", 11, t.c(R.color.text_dim), Typeface.BOLD);
+            mg.setBackground(t.roundedStroke(t.c(R.color.bg_elev), t.c(R.color.border), 99f, 1f));
+            mg.setPadding((int) t.dp(7), (int) t.dp(2), (int) t.dp(7), (int) t.dp(2));
+            LinearLayout.LayoutParams mglp = new LinearLayout.LayoutParams(-2, -2);
+            mglp.setMargins((int) t.dp(6), 0, 0, 0);
+            mg.setLayoutParams(mglp);
+            row.addView(mg);
+        }
         card.addView(row);
 
         double pnl = c.optDouble("closed_pnl", 0);

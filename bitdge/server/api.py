@@ -206,6 +206,9 @@ def _card(ev):
             "margin": margin,
             "upl": upl,
             "roe": roe,
+            # 成交卡字段（fill；仓位事件无这些字段=None）
+            "px": d.get("px"), "sz": d.get("sz"), "notional": d.get("notional"),
+            "closed_pnl": d.get("closed_pnl"), "dir": d.get("dir"),
         })
     elif ev["kind"] == "alert":
         card["card"] = "alert"
@@ -219,6 +222,52 @@ def _card(ev):
 @app.get("/api/health")
 def health():
     return {"ok": True, "ts": time.time(), "version": "1.0.0"}
+
+
+def _merge_fills(cards):
+    """成交卡展示层合并：同交易员+同币种+同开/平+60秒内 → 一张摘要卡（防批量成交刷屏）。
+    仅影响动态流展示；DB 与 /api/perp 交易明细保留逐笔。direction 取 dir 的 Open/Close。"""
+    out = []
+    for c in cards:
+        if c.get("kind") != "fill" or not c.get("trader"):
+            out.append(c)
+            continue
+        act = "close" if "Close" in (c.get("dir") or "") else "open"
+        key = (c.get("trader"), c.get("symbol"), act)
+        if out and out[-1].get("_mkey") == key and abs(float(c.get("ts") or 0) - float(out[-1].get("ts") or 0)) <= 60:
+            g = out[-1]
+            g["_n"] = g.get("_n", 1) + 1
+            g["_sz"] = g.get("_sz", 0.0) + float(c.get("sz") or 0)
+            g["_pnl"] = g.get("_pnl", 0.0) + float(c.get("closed_pnl") or 0)
+            g["_pxvol"] = g.get("_pxvol", 0.0) + float(c.get("px") or 0) * float(c.get("sz") or 0)
+            g["ts"] = max(float(g.get("ts") or 0), float(c.get("ts") or 0))
+            g["id"] = max(int(g.get("id") or 0), int(c.get("id") or 0))
+            continue
+        c["_mkey"] = key
+        c["_n"] = 1
+        out.append(c)
+    for g in out:
+        n = g.pop("_n", 1)
+        g.pop("_mkey", None)
+        if n <= 1:
+            continue
+        sz = g.pop("_sz", 0.0)
+        pnl = g.pop("_pnl", 0.0)
+        pxvol = g.pop("_pxvol", 0.0)
+        px_avg = pxvol / sz if sz else 0.0
+        act_cn = "平仓" if "Close" in (g.get("dir") or "") else "开仓"
+        g["merged"] = n
+        g["title"] = f"【{g.get('trader')}】{act_cn} {g.get('symbol')} ×{n}"
+        parts = [f"{sz:.4g} 个 @ 均价 {px_avg:,.0f}"]
+        if abs(pnl) > 1e-9:
+            parts.append(("合计已实现 " + ("+" if pnl > 0 else "−") + f"${abs(pnl):,.0f}"))
+        g["body"] = "｜".join(parts)
+        # 回填聚合值到卡片顶层（渲染器读顶层）
+        g["sz"], g["px"] = sz, px_avg
+        g["notional"] = pxvol
+        g["closed_pnl"] = pnl
+        g["time"] = _iso_cn(g.get("ts"))
+    return out
 
 
 @app.get("/api/feed")
@@ -255,17 +304,20 @@ def feed(type: str = Query("all"),
             return float(c.get("created_at") or c.get("ts") or 0)
         return float(c.get("ts") or 0)
     cards.sort(key=_t, reverse=True)
+    cards = _merge_fills(cards)          # 批量成交合并为摘要卡（防刷屏，DB 不动）
     cards = cards[:min(limit, 300)]
-    counts = {"all": 0, "tweet": 0, "trade": 0, "high": 0}
+    counts = {"all": 0, "tweet": 0, "trade": 0, "fill": 0, "high": 0}
     for c in cards:   # 复用已构建卡片统计（旧代码对 rows 二次 _card，浪费且口径不一致）
         if c["card"] == "tweet":
             counts["tweet"] += 1
+        elif c.get("kind") == "fill":
+            counts["fill"] += 1
         elif c["card"] == "trade":
             counts["trade"] += 1
         if c["card"] == "alert" or c.get("category") in HIGH_CATEGORIES \
            or (c["card"] == "tweet" and c.get("coins")):
             counts["high"] += 1
-    counts["all"] = counts["tweet"] + counts["trade"]
+    counts["all"] = counts["tweet"] + counts["trade"] + counts["fill"]
     return {"cards": cards, "counts": counts}
 
 

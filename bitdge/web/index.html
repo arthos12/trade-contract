@@ -113,6 +113,14 @@ a{color:inherit;text-decoration:none}
 .lb img{max-width:94vw;max-height:92vh;border-radius:10px;object-fit:contain}
 .tweet-media{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px;margin:8px 0 10px}
 .tweet-media img{width:100%;max-height:380px;object-fit:cover;border-radius:8px;cursor:zoom-in}
+/* 成交摘要行（弱化：单行小字，不与推文/开单同级大卡，防刷屏） */
+.fill-row{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;background:var(--bg-card);border:1px solid var(--border);border-radius:10px;padding:8px 12px;margin-bottom:6px;font-size:13px;color:var(--text-secondary)}
+.fill-row .pn-long{color:var(--up)}.fill-row .pn-short{color:var(--down)}
+.fill-row .fill-detail{color:var(--text-dim);font-size:12.5px}
+.fill-row .fill-merged{font-size:11px;font-weight:800;color:var(--text-dim);border:1px dashed var(--border);border-radius:99px;padding:0 6px}
+.fill-row .fill-time{margin-left:auto;font-size:11.5px;color:var(--text-dim)}
+.fill-row .dot-pn-long,.fill-row .dot-pn-short{width:7px;height:7px;border-radius:99px;flex:none;align-self:center}
+.fill-row .dot-pn-long{background:var(--up)}.fill-row .dot-pn-short{background:var(--down)}
 .tweet-media img{width:100%;max-height:320px;object-fit:cover;border-radius:10px;border:1px solid var(--border-soft);cursor:zoom-in;display:block}
 .tags{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px}
 .tag-coin{font-size:12.5px;font-weight:700;padding:4px 10px;border-radius:6px;background:var(--bg-elev);color:var(--text-secondary);border:1px solid var(--border)}
@@ -318,6 +326,7 @@ a{color:inherit;text-decoration:none}
             <span class="fchip on" data-f="all">全部 <span class="n" id="c-all">0</span></span>
             <span class="fchip" data-f="tweet">推特 <span class="n" id="c-tweet">0</span></span>
             <span class="fchip" data-f="trade">合约开单 <span class="n" id="c-trade">0</span></span>
+            <span class="fchip" data-f="fill">成交 <span class="n" id="c-fill">0</span></span>
             <span class="fchip" data-f="high">🔥 高信号 <span class="n" id="c-high">0</span></span>
             <span style="margin-left:auto;display:flex;gap:7px">
               <select class="sel" id="flt-src"><option value="">全部来源</option><option value="tweet">推特 KOL</option><option value="trade">合约交易员</option></select>
@@ -642,15 +651,38 @@ function signalCard(s){
 /* ================= 渲染 ================= */
 function cardHtml(c){
   if (c.card === 'tweet') return tweetCard(c);
+  if (c.kind === 'fill') return fillRow(c);   // 成交一律紧凑摘要行（含批量合并卡），弱化展示不刷版
   if (c.card === 'trade') return tradeCard(c);
   if (c.card === 'alert') return alertCard(c);
   return '';
 }
+/* 成交摘要行：单行弱化样式。merged>1 为服务端合并卡（同交易员+同币种+同开/平+60秒内）。 */
+function fillRow(c){
+  var dir = c.dir || '';
+  var isLong = dir.indexOf('Long') >= 0 || (dir.indexOf('Short') < 0 && c.side === 'buy');
+  var act = dir.indexOf('Liquidat') >= 0 ? '强平' : dir.indexOf('Close') >= 0 ? '平仓'
+          : dir.indexOf('Open') >= 0 ? '开仓' : dir.indexOf('>') >= 0 ? '反手' : '成交';
+  var cls = isLong ? 'pn-long' : 'pn-short';
+  var txt = c.merged > 1 ? esc(c.body || '')
+    : esc((c.sz != null ? Number(c.sz).toLocaleString('en-US',{maximumFractionDigits:4}) + ' 个' : '')
+        + (c.px ? ' @ $' + fmtPrice(c.px) : '')
+        + (c.notional ? ' · 名义 $' + fmtUsd(c.notional) : '')
+        + (Math.abs(c.closed_pnl || 0) > 1e-9 ? ' · 已实现 ' + fmtPnl(c.closed_pnl) : ''));
+  return '<div class="fill-row" data-id="' + c.id + '">' +
+    '<span class="dot-' + cls + '"></span>' +
+    '<b>' + esc(c.trader || '') + '</b> ' +
+    '<span class="' + cls + '">' + (isLong ? '多' : '空') + ' · ' + act + '</span> ' +
+    '<b>' + esc(c.symbol || '') + '</b>' +
+    (c.merged > 1 ? ' <span class="fill-merged">×' + c.merged + '</span>' : '') +
+    '<span class="fill-detail">' + txt + '</span>' +
+    '<span class="fill-time" title="北京时间">' + fmtCN(c.ts) + '</span></div>';
+}
 function visibleByFilter(c){
   var f = state.filter;
-  if (f === 'all') return c.card === 'tweet' || c.card === 'trade';
+  if (f === 'all') return c.card === 'tweet' || c.card === 'trade' || c.kind === 'fill';
   if (f === 'tweet') return c.card === 'tweet';
-  if (f === 'trade') return c.card === 'trade';
+  if (f === 'trade') return c.card === 'trade' && c.kind !== 'fill';  // 仅仓位变动（开/加/减/平）
+  if (f === 'fill') return c.kind === 'fill';                          // 逐笔/合并成交
   if (f === 'high') return c.card === 'alert' || (c.coins || []).length > 0;
   return true;
 }
@@ -661,6 +693,7 @@ function renderFeed(){
   $('c-all').textContent = state.counts.all || 0;
   $('c-tweet').textContent = state.counts.tweet || 0;
   $('c-trade').textContent = state.counts.trade || 0;
+  $('c-fill').textContent = state.counts.fill || 0;
   $('c-high').textContent = state.counts.high || 0;
   $('nb-feed').textContent = (state.counts.all || 0);
 }
