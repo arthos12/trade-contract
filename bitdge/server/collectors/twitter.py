@@ -34,6 +34,8 @@ CTX.verify_mode = ssl.CERT_NONE
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
 
+from html import unescape as _html_unescape
+
 SYNDICATION = "https://cdn.syndication.twimg.com/timeline/profile"
 GRAPHQL = "https://x.com/i/api/graphql/oMVvBdwgoFUxB1XSe6VnRw/UserTweets"
 
@@ -196,7 +198,45 @@ def fetch_srv_syndication(screen_name, auth_token, ct0, proxy=None):
             "is_retweet": text.startswith("RT @"),
             "created_at": ts,
         })
-    return out
+    return _untruncate_srv(out, proxy)
+
+
+def fetch_oembed_text(tweet_url, proxy=None):
+    """oEmbed 无需认证取推文原始全文（srv/嵌入时间线只给展示截断文本，末尾"…"）。
+    <br> 转空格、去标签、HTML 实体反转义。失败抛异常。"""
+    api = "https://publish.x.com/oembed?url=" + urllib.parse.quote(tweet_url, safe="")
+    d = json.loads(http_text(api, proxy, headers={"User-Agent": UA, "accept": "application/json"},
+                             timeout=15))
+    m = re.search(r"<p[^>]*>(.*?)</p>", d.get("html") or "", re.S)
+    if not m:
+        raise RuntimeError("oembed 响应无正文")
+    txt = re.sub(r"<br\s*/?>", " ", m.group(1))
+    txt = re.sub(r"</a><a", "</a> <a", txt)  # 相邻链接标签间补空格（防 t.co 粘连）
+    txt = re.sub(r"<[^>]+>", "", txt)
+    return re.sub(r"\s+", " ", _html_unescape(txt)).strip()
+
+
+def _untruncate_srv(out, proxy=None):
+    """srv 时间线是嵌入展示口径：长推文被截断（正文末尾"…"）。逐条用 oEmbed 补全文——
+    转发推补 "RT @原作者: " 前缀保持口径一致；oEmbed 失败或返回更短则保留原截断文本。
+    只对截断条目发请求（每轮扫描量小），条目间小睡 0.8s 防突刺。"""
+    fixed = []
+    for t in out:
+        if not (t.get("text") or "").endswith("…"):
+            fixed.append(t)
+            continue
+        try:
+            full = fetch_oembed_text(t["tweet_url"], proxy)
+            if len(full) > len(t["text"]):
+                m_rt = re.match(r"^(RT @\w+):\s*", t["text"])
+                if t.get("is_retweet") and m_rt and not full.startswith("RT @"):
+                    full = f"{m_rt.group(1)}: {full}"
+                t = dict(t, text=full, coins=extract_coins(full))
+                time.sleep(0.8)
+        except Exception:
+            pass
+        fixed.append(t)
+    return fixed
 
 
 # ------------------------------------------------------------------ 通道 2：GraphQL（auth_token）
