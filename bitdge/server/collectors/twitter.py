@@ -140,7 +140,7 @@ def _media_from_entities(ent):
     return out
 
 
-def fetch_srv_syndication(screen_name, auth_token, ct0, proxy=None):
+def fetch_srv_syndication(screen_name, auth_token, ct0, proxy=None, enrich_all=False):
     """带 cookie 的嵌入时间线（auth_token + ct0 + x-csrf-token）。
 
     本服务器（腾讯云新加坡）实测可用：私密账号（需为粉丝）与公开账号均可抓，
@@ -198,7 +198,7 @@ def fetch_srv_syndication(screen_name, auth_token, ct0, proxy=None):
             "is_retweet": text.startswith("RT @"),
             "created_at": ts,
         })
-    return _untruncate_srv(out, proxy)
+    return _untruncate_srv(out, proxy, enrich_all)
 
 
 # GraphQL（guest 身份，不走用户 cookie，降风控）：补截断推文全文/Blue 长文/媒体。
@@ -301,13 +301,14 @@ def fetch_oembed_text(tweet_url, proxy=None):
     return re.sub(r"\s+", " ", _html_unescape(txt)).strip()
 
 
-def _untruncate_srv(out, proxy=None):
-    """srv 时间线是嵌入展示口径：长推文被截断（正文末尾"…"）。逐条补全文——
-    GraphQL TweetResultByRestId（真全文/Blue 长文/媒体，guest 身份）→ oEmbed 兜底 →
-    保留截断。转发推补 "RT @原作者: " 前缀保持口径一致。只对截断条目发请求，条目间小睡防突刺。"""
+def _untruncate_srv(out, proxy=None, enrich_all=False):
+    """srv 时间线是嵌入展示口径：长推文被截断（末尾"…"是其中一种模式，另有 110-170 字
+    的无标记静默截断）。enrich_all=True（graphql 不可用降级到 srv 的账号）时逐条补全文，
+    否则只对带"…"的条目补。GraphQL TweetResultByRestId（guest 身份）→ oEmbed 兜底 →
+    保留截断。转发推补 "RT @原作者: " 前缀保持口径一致。"""
     fixed = []
     for t in out:
-        if not (t.get("text") or "").endswith("…"):
+        if not enrich_all and not (t.get("text") or "").endswith("…"):
             fixed.append(t)
             continue
         fixed.append(_enrich_srv_tweet(t, proxy))
@@ -361,8 +362,45 @@ def _guest_token(proxy=None):
     raise last
 
 
+def _parse_ts(v):
+    """created_at 兼容：epoch 毫秒(int/floatstr) 或 'Wed Dec 23 11:35:08 +0000 2026' 字符串。"""
+    try:
+        if isinstance(v, (int, float)):
+            return int(v / 1000) if v > 1e12 else int(v)
+        v = str(v or "").strip()
+        if v.isdigit():
+            n = int(v)
+            return int(n / 1000) if n > 1e12 else n
+        from datetime import datetime as _dt
+        return int(_dt.strptime(v, "%a %b %d %H:%M:%S %z %Y").timestamp())
+    except Exception:
+        return int(time.time())
+
+
+def _resolve_user_id(screen_name, proxy=None):
+    """UserByScreenName 把 handle 解析成数字 userId（UserTweets 现只收 userId）。缓存 7 天。"""
+    key = "uid_" + screen_name.lower()
+    if _CACHE.get(key) and _CACHE.get(key + "_ts", 0) > time.time() - 7 * 86400:
+        return _CACHE[key]
+    variables = json.dumps({"screen_name": screen_name,
+                            "withSafetyModeUserFields": True, "withSuperFollowsUserFields": True})
+    url = (f"{_GQL}/AMIBMjtxEEATh4z8V9GtRg/UserByScreenName?variables="
+           + urllib.parse.quote(variables) + "&features=" + urllib.parse.quote(json.dumps(_FEATURES)))
+    headers = {"User-Agent": UA, "authorization": f"Bearer {_GQL_BEARER}",
+               "x-guest-token": _guest_token_fresh(proxy), "accept": "*/*"}
+    d = json.loads(http_text(url, proxy, headers=headers, timeout=20, retries=1))
+    uid = str((((d.get("data") or {}).get("user") or {}).get("result") or {}).get("rest_id") or "")
+    if not uid:
+        raise RuntimeError("UserByScreenName 未解析到 userId")
+    _CACHE[key] = uid
+    _CACHE[key + "_ts"] = time.time()
+    return uid
+
+
 def _flatten_tweet_result(result):
-    """从 GraphQL timeline item 里抠出统一 tweet dict。"""
+    """从 GraphQL timeline item 里抠出统一 tweet dict。
+    权威全文口径：Blue 长文下钻 note_tweet；转发下钻 retweeted_status_result 取原推全文
+    并重建 "RT @原作者: " 前缀；媒体取内层 entities（原推的图）。"""
     tw = (result.get("tweet") or result)
     if "result" in tw:
         tw = tw["result"]
@@ -374,10 +412,26 @@ def _flatten_tweet_result(result):
     tid = tw.get("rest_id") or ""
     if not tid:
         return None
-    text = legacy.get("full_text") or ""
-    # 去掉 t.co 短链尾巴的图片占位
-    text = re.sub(r"\s*https://t\.co/\w+\s*$", "", text).strip()
-    media = _media_from_entities(legacy.get("entities"))
+    inner = tw
+    rt_prefix = ""
+    rt = (legacy.get("retweeted_status_result") or {}).get("result") or {}
+    if rt:
+        if rt.get("__typename") == "TweetWithVisibilityResults":
+            rt = rt.get("tweet") or {}
+        inner = rt or tw
+        ru = (inner.get("core") or {}).get("user_results", {}).get("result") or {}
+        rsn = ((ru.get("legacy") or {}).get("screen_name")) or ""
+        rt_prefix = f"RT @{rsn}: " if rsn else ""
+    ileg = inner.get("legacy") or {}
+    text = ileg.get("full_text") or ""
+    nt = ((inner.get("note_tweet") or {}).get("note_tweet_results") or {}).get("result") or {}
+    if nt.get("text"):
+        text = nt["text"]
+    text = (rt_prefix + text).strip()
+    media = _media_from_entities(ileg.get("entities"))
+    if media:
+        # 附件占位短链从正文剥掉（保留其余链接）
+        text = re.sub(r"\s*https://t\.co/\w+\s*$", "", text).strip()
     return {
         "screen_name": uleg.get("screen_name") or "",
         "name": uleg.get("name") or "",
@@ -387,45 +441,35 @@ def _flatten_tweet_result(result):
         "text": re.sub(r"\s+", " ", text),
         "coins": extract_coins(text),
         "media": media,
-        "replies": legacy.get("reply_count") or 0,
-        "retweets": legacy.get("retweet_count") or 0,
-        "likes": legacy.get("favorite_count") or 0,
+        "replies": ileg.get("reply_count") or 0,
+        "retweets": ileg.get("retweet_count") or 0,
+        "likes": ileg.get("favorite_count") or 0,
         "tweet_id": str(tid),
-        "tweet_url": f"https://x.com/{uleg.get('screen_name')}/status/{tid}",
-        "is_retweet": bool(legacy.get("retweeted_status_result")),
-        "created_at": int((legacy.get("created_at") or 0) / 1000) or int(time.time()),
+        "tweet_url": f"https://x.com/{uleg.get('screen_name') or ''}/status/{tid}",
+        "is_retweet": bool(rt),
+        "created_at": _parse_ts(legacy.get("created_at")),
     }
 
 
-def fetch_graphql(screen_name, auth_token, proxy=None):
-    """auth_token cookie 方式拉 UserTweets。失败抛异常。"""
-    if not auth_token:
-        raise RuntimeError("未配置 twitter_auth_token")
-    guest = _guest_token(proxy)
-    variables = json.dumps({
-        "screen_name": screen_name,
-        "count": 20,
-        "withSafetyModeUserFields": True,
-        "withSuperFollowsUserFields": True,
-    })
-    features = json.dumps(_FEATURES)
-    url = (f"{GRAPHQL}?variables={urllib.parse.quote(variables)}"
-           f"&features={urllib.parse.quote(features)}")
-    headers = {
-        "User-Agent": UA,
-        "authorization": _BEARER,
-        "x-guest-token": guest,
-        "cookie": f"auth_token={auth_token}",
-        "content-type": "application/json",
-        "accept": "*/*",
-    }
-    raw = http_text(url, proxy, headers=headers)
-    d = json.loads(raw)
-    entries = (((d.get("data") or {}).get("user") or {})
-               .get("result") or {}).get("timeline_v2") or {}
-    entries = ((entries.get("timeline") or {}).get("instructions") or [])
+def fetch_graphql(screen_name, auth_token=None, proxy=None):
+    """guest 身份拉 UserTweets（2026-12-23 重写成主通道）：
+    UserByScreenName 解析 userId → UserTweets(userId) → _flatten 抠权威全文。
+    不消耗用户 cookie；长文(note_tweet)/转发(下钻原推)均为全文，无 srv 的两种截断模式。
+    私密账号（需粉丝）guest 取不到 → 返回空列表，由调用方降级到 srv。"""
+    uid = _resolve_user_id(screen_name, proxy)
+    variables = json.dumps({"userId": uid, "count": 20, "includePromotedContent": False,
+                            "withSafetyModeUserFields": True, "withSuperFollowsUserFields": True,
+                            "withDownvotePerspective": False, "withReactionsMetadata": False,
+                            "withReactionsPerspective": False, "withVoice": True})
+    url = (f"{_GQL}/7_KBXBpG0zBPRN6UCIV0-w/UserTweets?variables="
+           + urllib.parse.quote(variables) + "&features=" + urllib.parse.quote(json.dumps(_FEATURES)))
+    headers = {"User-Agent": UA, "authorization": f"Bearer {_GQL_BEARER}",
+               "x-guest-token": _guest_token_fresh(proxy), "accept": "*/*"}
+    d = json.loads(http_text(url, proxy, headers=headers, timeout=25, retries=1))
+    res = (((d.get("data") or {}).get("user") or {}).get("result") or {})
+    tl = res.get("timeline") or res.get("timeline_v2") or {}
     out = []
-    for ins in entries:
+    for ins in ((tl.get("timeline") or {}).get("instructions") or []):
         if ins.get("type") not in ("TimelineAddEntries", "TimelineReplaceEntry"):
             continue
         for ent in ins.get("entries") or []:
@@ -620,9 +664,8 @@ def fetch_account(account, cfg=None):
     cfg: 全局配置（proxy / twitter_auth_token / twitter_ct0 / twitter_backend / chrome_binary）
     后端优先级（config.twitter_backend 可指定，默认 auto）：
       fixture（ account 配了 fixture 文件时优先，用于开发联调）
-      → selenium（字段全、抗风控，需 Chrome + auth_token）
-      → srv（cookie 认证嵌入时间线，需 auth_token + ct0，本服务器实测主通道）
-      → graphql（纯 HTTP，依赖 guest token 可用）
+      → graphql（guest 身份 UserTweets，权威全文无截断，不耗用户 cookie，2026-12-23 起主通道）
+      → srv（cookie 认证嵌入时间线，graphql 挂/私密账号时降级）
       → syndication（无认证兜底，字段少）
     """
     cfg = cfg or {}
@@ -640,27 +683,30 @@ def fetch_account(account, cfg=None):
     token = (account.get("auth_token") or cfg.get("twitter_auth_token") or "").strip()
     ct0 = (account.get("ct0") or cfg.get("twitter_ct0") or "").strip()
     backend = (cfg.get("twitter_backend") or "auto").lower()
-    order = {"selenium": ["selenium", "srv", "graphql", "syndication"],
+    order = {"selenium": ["graphql", "srv", "syndication"],
              "srv": ["srv", "graphql", "syndication"],
              "graphql": ["graphql", "syndication"],
              "syndication": ["syndication"]}.get(
-        backend, ["selenium", "srv", "graphql", "syndication"])
+        backend, ["graphql", "srv", "syndication"])
     if not (token and ct0):
         order = [b for b in order if b != "srv"]
 
     errors = []
+    tried_gql = False
     for be in order:
         try:
-            if be == "selenium":
+            if be == "graphql":
+                tried_gql = True
+                tweets = fetch_graphql(sn, token, proxy)
+                if not tweets:
+                    raise RuntimeError("graphql 无数据")
+            elif be == "srv":
+                tweets = fetch_srv_syndication(sn, token, ct0, proxy,
+                                               enrich_all=tried_gql)
+            elif be == "selenium":
                 if not token:
                     raise RuntimeError("无 auth_token")
                 tweets = fetch_selenium(sn, token, proxy, cfg.get("chrome_binary"))
-            elif be == "srv":
-                tweets = fetch_srv_syndication(sn, token, ct0, proxy)
-            elif be == "graphql":
-                tweets = fetch_graphql(sn, token, proxy) if token else []
-                if not tweets:
-                    raise RuntimeError("graphql 无数据")
             else:
                 tweets = fetch_syndication(sn, proxy)
             for t in tweets:
@@ -818,7 +864,7 @@ def collect_account(account, cfg, tstate):
         events.append({
             "type": "tweet",
             "title": f"【{name}】发推",
-            "body": (t["text"][:120] + "…") if len(t["text"]) > 120 else t["text"],
+            "body": t["text"],   # 全文：body 不截断（展示端用 data.text；body 供旧客户端/列表兜底）
             "link": t["tweet_url"],
             "data": data,
         })

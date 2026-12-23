@@ -153,6 +153,39 @@ try:
         print(f"ok data-truncated({n}条)")
 except Exception as e:
     print("FAIL data-trunc", type(e).__name__)
+
+# 7) 源站比对审计：最新 20 张推文卡逐条对源站（GraphQL 权威全文）——文字/媒体不一致>2 即 FAIL
+try:
+    import re as _re, sys as _sys
+    _sys.path.insert(0, "/opt/bitdge/server")
+    from collectors import twitter as _tw
+    d = get("/api/feed?type=tweet&limit=20")
+    bad = 0
+    checked = 0
+    for c in (d.get("cards") or []):
+        m = _re.search(r"/status/(\d+)", c.get("tweet_url") or c.get("link") or "")
+        if not m:
+            continue
+        tid = m.group(1)
+        checked += 1
+        try:
+            src = _tw.fetch_tweet_detail(tid)
+        except Exception:
+            continue   # 源站偶发失败不算不一致（删除/限流等）
+        stored = (c.get("text") or "").strip()
+        def _norm(t):
+            t = _re.sub(r"\s*https://t\.co/\w+\s*$", "", (t or "").strip())
+            t = _re.sub(r"^RT @\w+:\s*", "", t)
+            return _re.sub(r"\s+", " ", t)
+        if _norm(stored) != _norm(src["text"]):
+            bad += 1
+            print(f"FAIL data-srcdiff(id={c.get('id')},stored{len(stored)}vs src{len(src['text'])})")
+    if bad > 2:
+        print(f"FAIL data-srcdiff-total({bad}/{checked}条与源站不一致)")
+    else:
+        print(f"ok data-srcdiff({checked}条比对,{bad}条差异)")
+except Exception as e:
+    print("FAIL data-srcdiff", type(e).__name__)
 PY
 )
   rc=0

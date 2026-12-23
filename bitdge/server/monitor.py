@@ -169,7 +169,7 @@ def _import_recent_tweets(account_cfg, n=10):
                 data["text_zh"] = zh
         store.add_event("tweet", name,
                         f"【{name}】发推",
-                        (t["text"][:120] + "…") if len(t["text"]) > 120 else t["text"],
+                        t["text"],   # 全文：body 不截断（同 collect_account 口径）
                         t["tweet_url"], data)
     if tweets:
         log(f"回填 {name}：{len(tweets)} 条进动态流（通道 {channel}）")
