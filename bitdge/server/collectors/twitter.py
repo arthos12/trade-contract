@@ -63,6 +63,13 @@ def http_text(url, proxy=None, headers=None, timeout=20, retries=2):
     raise last
 
 
+def _norm_text(text):
+    """推文正文归一化：折叠行内空白但保留换行段落（\n 是原文排版，展示端 pre-wrap 渲染）。
+    币极高亮/译文/比对均以行为单位处理，兼容换行。"""
+    lines = [re.sub(r"[ \t\u00a0]+", " ", ln).strip() for ln in (text or "").split("\n")]
+    return "\n".join([ln for ln in lines if ln]).strip()
+
+
 def extract_coins(text):
     seen, out = set(), []
     for m in COIN_RE.finditer(text or ""):
@@ -187,7 +194,7 @@ def fetch_srv_syndication(screen_name, auth_token, ct0, proxy=None, enrich_all=F
             "followers": u.get("followers_count") or 0,
             "verified": bool(u.get("verified") or u.get("is_blue_verified")),
             "avatar": u.get("profile_image_url_https") or "",
-            "text": re.sub(r"\s+", " ", text).strip(),
+            "text": _norm_text(text),
             "coins": extract_coins(text),
             "media": media,
             "replies": t.get("reply_count") or 0,
@@ -254,7 +261,7 @@ def fetch_tweet_detail(tweet_id, proxy=None):
     if nt.get("text"):
         text = nt["text"]
     media = _media_from_entities((inner.get("legacy") or {}).get("entities"))
-    return {"text": re.sub(r"\s+", " ", text).strip(), "media": media}
+    return {"text": _norm_text(text), "media": media}
 
 
 def _enrich_srv_tweet(t, proxy=None):
@@ -447,7 +454,7 @@ def _flatten_tweet_result(result):
         "avatar": _av(uavatar) or uleg.get("profile_image_url_https") or "",
         "verified": bool(user.get("is_blue_verified") or uleg.get("verified")
                         or ((user.get("verification") or {}).get("verified"))),
-        "text": re.sub(r"\s+", " ", text),
+        "text": _norm_text(text),
         "coins": extract_coins(text),
         "media": media,
         "replies": ileg.get("reply_count") or 0,
