@@ -149,6 +149,34 @@ a{color:inherit;text-decoration:none}
 .v-up{color:var(--up)} .v-down{color:var(--down)}
 .trade-pnl .roe{font-size:12.5px;font-weight:700;padding:3px 9px;border-radius:6px}
 .trade-pnl .link{margin-left:auto;font-size:13px;color:var(--accent-indigo);cursor:pointer}
+/* 开单卡三分组（价格/仓位/风险）——design-bitdge-trade-card v1.0 §② */
+.mini-btn{font-size:11px;font-weight:700;color:var(--accent-indigo);background:var(--accent-indigo-bg);border:1px solid var(--accent-indigo);border-radius:7px;padding:4px 9px;margin-left:auto}
+.dgrid{display:grid;grid-template-columns:1.15fr 1.1fr 1fr;gap:9px;margin:10px 0}
+.dgroup{background:var(--bg-elev);border:1px solid var(--border-soft);border-radius:11px;padding:10px 12px;min-width:0}
+.dgroup .gt{font-size:10.5px;font-weight:800;color:var(--text-dim);letter-spacing:.3px;margin-bottom:7px;display:flex;align-items:center;gap:5px}
+.dgroup .gt i{width:6px;height:6px;border-radius:99px;display:inline-block;background:var(--accent-sky)}
+.dgroup.pos .gt i{background:var(--accent-indigo)}
+.dgroup.risk .gt i{background:var(--accent-amber)}
+.dgroup .kv{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:3px 0;font-size:11.5px}
+.dgroup .kv .k{color:var(--text-dim);white-space:nowrap}
+.dgroup .kv .v{font-size:13px;font-weight:800;white-space:nowrap}
+.dgroup .kv .v.sm{font-size:11.5px;font-weight:700;color:var(--text-secondary)}
+.dgroup.risk.degraded{border-style:dashed;border-color:var(--accent-amber);background:var(--accent-amber-bg)}
+.dgroup.risk.degraded .kv .v{color:var(--accent-amber)}
+.dgroup.risk.ok{border-color:var(--accent-amber)}
+.dgroup.risk.ok .kv .v{color:var(--accent-amber)}
+.risk-note{font-size:10.5px;line-height:1.45;color:var(--text-secondary);margin-top:5px;padding-top:5px;border-top:1px solid var(--border-soft)}
+.expand{background:var(--bg-inset);border:1px solid var(--border);border-top:none;border-radius:0 0 12px 12px;padding:9px 14px;margin:-6px 0 10px}
+.expand.hide{display:none}
+.erow{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--border-soft);font-size:11.5px}
+.erow:last-child{border-bottom:none}
+.erow .t{color:var(--text-dim);width:52px;flex:none}
+.erow .m{font-weight:800}
+.erow .px{color:var(--text-secondary);margin-left:auto}
+@media(max-width:760px){
+  .dgrid{grid-template-columns:1fr 1fr;gap:7px}
+  .dgroup.risk{grid-column:1/-1}
+}
 
 .detail-col .dc-h{font-size:16px;font-weight:800;margin-bottom:14px;display:flex;align-items:center;gap:8px}
 .detail-col .dc-h .live{font-size:11px;color:var(--down);font-weight:700}
@@ -455,13 +483,20 @@ function fmtPrice(v){
   if (Math.abs(v) >= 1) return v.toFixed(2);
   return v.toFixed(5);
 }
+/* 金额全站统一 K/M/B（与 Hyperliquid 一致），不做万/亿混用 */
 function fmtUsd(v){
   if (v == null || isNaN(v)) return '—';
   var a = Math.abs(v);
-  if (a >= 1e8) return (v/1e8).toFixed(2) + ' 亿';
-  if (a >= 1e4) return (v/1e4).toFixed(1) + ' 万';
-  if (a >= 1000) return (v/1e3).toFixed(1) + 'K';
+  if (a >= 1e9) return (v/1e9).toFixed(2) + 'B';
+  if (a >= 1e6) return (v/1e6).toFixed(1) + 'M';
+  if (a >= 1e3) return (v/1e3).toFixed(1) + 'K';
   return v.toFixed(0);
+}
+/* ROE：绝对值 <0.1% 显示两位小数，避免 +0.0%；恰为 0 显示 0.0% */
+function fmtRoe(roe){
+  if (roe == null || isNaN(roe)) return null;
+  var a = Math.abs(roe);
+  return (roe >= 0 ? '+' : '') + (a > 0 && a < 0.1 ? roe.toFixed(2) : roe.toFixed(1)) + '%';
 }
 function fmtNum(v){
   if (!v && v !== 0) return '0';
@@ -474,6 +509,8 @@ function fmtPnl(v){
   if (v == null || isNaN(v)) return '—';
   return (v >= 0 ? '+$' : '-$') + fmtUsd(Math.abs(v)).replace(' ', '');
 }
+/* P0：线上缺失 pnlClass（同 fmtMoney 一家族），盈亏着色回退 */
+function pnlClass(v){ return (v || 0) >= 0 ? 'pn-long' : 'pn-short'; }
 function hlCash(text){
   return esc(text).replace(/\$([A-Za-z][A-Za-z0-9]{1,9})/g, '<span class="cash">$$$1</span>');
 }
@@ -562,27 +599,62 @@ function sideBadge(c){
   var txt = (long ? '开多' : '开空') + (act && c.action !== 'open' ? ' · ' + act : c.action === 'open' ? ' · 新仓' : '');
   return '<span class="side-badge ' + (long ? 'side-long' : 'side-short') + '">' + txt + '</span>';
 }
-function tradeCard(c){
+/* 强平价三态（design-bitdge-trade-card v1.0 §③）：不满足单仓区间的失真值一律降级「—」，禁止直出离谱数字 */
+function validLiq(c){
+  var liq = Number(c.liq_px), entry = Number(c.entry), mark = Number(c.mark);
+  if (!liq || !entry || !mark || isNaN(liq) || isNaN(entry) || isNaN(mark) || liq <= 0) return false;
+  if (Math.abs(mark - liq) / mark >= 1) return false;   // 偏离标记价 ≥100% 视为失真
+  if (c.side === 'long')  return liq < entry;            // 多头：强平低于开仓
+  if (c.side === 'short') return liq > entry && liq < entry * 3;  // 空头：强平高于开仓但 <3 倍
+  return false;
+}
+function liqDistText(c){
+  if (!validLiq(c)) return null;
+  var d = Math.abs(Number(c.mark) - Number(c.liq_px)) / Number(c.mark) * 100;
+  return d > 99 ? '>99%' : d.toFixed(1) + '%';           // 距离封顶 >99%，不输出 624.3%/13224.0%
+}
+function tradeCard(c, members){
   var up = (c.upl || 0) >= 0;
-  var liqDist = (c.liq_px && c.mark) ? Math.abs(c.mark - c.liq_px) / c.mark * 100 : null;
+  var roe = fmtRoe(c.roe);
+  var liqOk = validLiq(c), liqDist = liqDistText(c);
+  var merged = (members && members.length > 1) ? members.length : (c.merged > 1 ? c.merged : 0);
+  var expId = 'exp-' + c.id;
+  var rows = (members && members.length > 1) ? members.map(function(m){
+      var act = { open: '新仓', add: '加仓', reduce: '减仓', close: '平仓' }[m.action] || '变动';
+      return '<div class="erow"><span class="t">' + fmtCN(m.ts).slice(6) + '</span><span class="m">' + act + '</span>' +
+        '<span class="mono">' + (m.sz ? Number(m.sz).toLocaleString('en-US',{maximumFractionDigits:2}) + ' ' + esc(c.symbol || '') : '') +
+        (m.px ? ' @ $' + fmtPrice(m.px) : '') + '</span>' +
+        '<span class="px mono">' + (m.notional ? '名义 $' + fmtUsd(m.notional) : '') + '</span></div>';
+    }).join('') : '';
   return '<div class="card" data-id="' + c.id + '">' +
     '<div class="card-hd">' +
       '<div class="avatar ' + avatarClass(c.trader || '') + '">' + esc((c.trader || '?').charAt(0)) + '</div>' +
       '<div class="who"><div class="n">' + esc(c.trader || '') + '</div>' +
-      '<div class="sub mono">' + esc(shortAddr(c.address || '')) + ' · ' + esc((c.platform || '').toUpperCase()) + ' 交易员</div></div>' +
-      '<span class="src-tag src-hl">合约开单</span><span class="time-r" title="北京时间">' + fmtCN(c.ts) + '</span>' +
+      '<div class="sub mono">' + esc(shortAddr(c.address || '')) + ' · ' + esc((c.platform || '').toUpperCase()) + '</div></div>' +
+      '<span class="time-r" title="北京时间">' + fmtCN(c.ts) + '</span>' +
     '</div>' +
-    '<div class="trade-row"><span class="trade-coin">' + esc(c.symbol || '') + ' <small>PERP</small></span>' + sideBadge(c) + '</div>' +
-    '<div class="trade-grid">' +
-      '<div class="tg"><div class="k">开仓价</div><div class="v mono">$' + fmtPrice(c.entry) + '</div></div>' +
-      '<div class="tg"><div class="k">标记价</div><div class="v mono">$' + fmtPrice(c.mark) + '</div></div>' +
-      '<div class="tg"><div class="k">强平价</div><div class="v mono" style="color:var(--accent-amber)">$' + fmtPrice(c.liq_px) + (liqDist != null ? '<small style="font-size:10px"> 距' + liqDist.toFixed(1) + '%</small>' : '') + '</div></div>' +
-      '<div class="tg"><div class="k">仓位</div><div class="v mono">$' + fmtUsd(c.position_value) + '</div></div>' +
-      '<div class="tg"><div class="k">杠杆</div><div class="v mono">' + esc(String(c.lever || '—')) + 'x</div></div>' +
+    '<div class="trade-row"><span class="trade-coin">' + esc(c.symbol || '') + ' <small>PERP</small></span>' + sideBadge(c) +
+    (merged > 1 ? '<span class="sig-tag" style="color:var(--text-dim);border-color:var(--border);font-size:10.5px">连续 ×' + merged + '</span>' : '') +
+    (rows ? '<button class="mini-btn" type="button" onclick="$(\'' + expId + '\').classList.toggle(\'hide\')">明细 ›</button>' : '') + '</div>' +
+    '<div class="dgrid">' +
+      '<div class="dgroup"><div class="gt"><i></i>价格</div>' +
+        '<div class="kv"><span class="k">开仓均价</span><span class="v mono">$' + fmtPrice(c.entry) + '</span></div>' +
+        '<div class="kv"><span class="k">标记价</span><span class="v mono">$' + fmtPrice(c.mark) + '</span></div>' +
+      '</div>' +
+      '<div class="dgroup pos"><div class="gt"><i></i>仓位</div>' +
+        '<div class="kv"><span class="k">名义价值</span><span class="v mono">$' + fmtUsd(c.position_value) + '</span></div>' +
+        '<div class="kv"><span class="k">杠杆</span><span class="v mono">' + esc(String(c.lever || '—')) + 'x · ' + (c.side === 'long' ? '多' : '空') + '</span></div>' +
+      '</div>' +
+      '<div class="dgroup risk ' + (liqOk ? 'ok' : 'degraded') + '"><div class="gt"><i></i>风险 · 强平</div>' +
+        '<div class="kv"><span class="k">强平价</span><span class="v mono">' + (liqOk ? '$' + fmtPrice(c.liq_px) : '—') + '</span></div>' +
+        '<div class="kv"><span class="k">距强平</span><span class="v sm mono">' + (liqDist || '不适用') + '</span></div>' +
+        (liqOk ? '' : '<div class="risk-note">跨保证金无单仓强平价；以保证金与杠杆为风控参考</div>') +
+      '</div>' +
     '</div>' +
+    (rows ? '<div class="expand hide" id="' + expId + '">' + rows + '</div>' : '') +
     '<div class="trade-pnl">' +
       '<span class="lbl">未实现盈亏</span><span class="val mono ' + (up ? 'v-up' : 'v-down') + '">' + fmtPnl(c.upl) + '</span>' +
-      (c.roe != null && !isNaN(c.roe) ? '<span class="roe" style="background:var(--' + (up ? 'up' : 'down') + '-bg);color:var(--' + (up ? 'up' : 'down') + ')">ROE ' + (c.roe >= 0 ? '+' : '') + c.roe.toFixed(1) + '%</span>' : '') +
+      (roe ? '<span class="roe" style="background:var(--' + (up ? 'up' : 'down') + '-bg);color:var(--' + (up ? 'up' : 'down') + ')">ROE ' + roe + '</span>' : '') +
       (c.link ? '<a class="link" href="' + esc(c.link) + '" target="_blank" rel="noopener">查看详情 ↗</a>' : '') +
     '</div></div>';
 }
@@ -649,12 +721,31 @@ function signalCard(s){
 }
 
 /* ================= 渲染 ================= */
-function cardHtml(c){
+function cardHtml(c, members){
   if (c.card === 'tweet') return tweetCard(c);
   if (c.kind === 'fill') return fillRow(c);   // 成交一律紧凑摘要行（含批量合并卡），弱化展示不刷版
-  if (c.card === 'trade') return tradeCard(c);
+  if (c.card === 'trade') return tradeCard(c, members);
   if (c.card === 'alert') return alertCard(c);
   return '';
+}
+/* 同「交易员+币种+方向」30 分钟内连续开单（开/加/减）合并为 1 张主卡 + 可展开明细，消除刷屏（design v1.0 §④） */
+function mergeTrades(cards){
+  var out = [], map = {};
+  cards.forEach(function(c){
+    if (c.card !== 'trade' || c.kind === 'fill' || !c.trader || !c.symbol || !c.side){
+      out.push({ c: c }); return;
+    }
+    var key = [c.trader, c.symbol, c.side].join('|');
+    var g = map[key];
+    if (g && c.ts - g.last <= 1800){ g.items.push(c); g.last = c.ts; return; }  // 30 分钟窗口
+    g = { items: [c], last: c.ts }; map[key] = g;
+    out.push({ c: c, g: g });
+  });
+  return out.map(function(o){
+    if (!o.g || o.g.items.length < 2) return cardHtml(o.c);
+    var items = o.g.items.slice().sort(function(a, b){ return b.ts - a.ts; });  // 新→旧
+    return cardHtml(items[0], items);                                          // 最新为主卡
+  }).join('');
 }
 /* 成交摘要行：单行弱化样式。merged>1 为服务端合并卡（同交易员+同币种+同开/平+60秒内）。 */
 function fillRow(c){
@@ -688,7 +779,7 @@ function visibleByFilter(c){
 }
 function renderFeed(){
   rebuildWhoOptions();
-  var html = applyFeedFilters(state.feed.filter(visibleByFilter)).map(cardHtml).join('');
+  var html = mergeTrades(applyFeedFilters(state.feed.filter(visibleByFilter)));
   $('feed').innerHTML = html || '<div class="empty">暂无动态 — 等待监控信号</div>';
   $('c-all').textContent = state.counts.all || 0;
   $('c-tweet').textContent = state.counts.tweet || 0;
@@ -807,7 +898,7 @@ function renderDetailPanes(){
         var roe = margin ? p.upl / margin * 100 : 0;
         return '<div class="watch-item"><b style="width:52px">' + esc(p.symbol) + '</b>' +
           '<span class="' + (p.side === 'long' ? 'pn-long' : 'pn-short') + '" style="width:34px">' + (p.side === 'long' ? '多' : '空') + '</span>' +
-          '<span class="n">' + esc(String(p.lever || '—')) + 'x · ' + fmtMoney(p.position_value) + '</span>' +
+          '<span class="n">' + esc(String(p.lever || '—')) + 'x · ' + fmtUsd(p.position_value) + '</span>' +
           '<span class="' + pnlClass(roe) + '" style="font-weight:800">' + (roe >= 0 ? '+' : '') + roe.toFixed(1) + '%</span></div>';
       }).join('')
     : '<div style="color:var(--text-dim);font-size:13px">当前无持仓</div>';
@@ -816,8 +907,8 @@ function renderDetailPanes(){
   $('dc-fills-body').innerHTML = fills.length ? fills.map(function(f){
     return '<div class="watch-item"><span class="tm2" style="width:108px;font-size:11.5px;color:var(--text-dim)">' + fmtCN(f.ts) + '</span>' +
       '<b style="width:46px">' + esc(f.symbol || '') + '</b>' +
-      '<span class="n">' + esc(f.side === 'buy' ? '买入' : '卖出') + ' ' + fmtMoney(f.position_value || 0) + '</span>' +
-      (f.closed_pnl ? '<span class="' + pnlClass(f.closed_pnl) + '" style="font-weight:700">' + (f.closed_pnl >= 0 ? '+' : '') + fmtMoney(f.closed_pnl) + '</span>' : '') + '</div>';
+      '<span class="n">' + esc(f.side === 'buy' ? '买入' : '卖出') + ' ' + fmtUsd(f.position_value || 0) + '</span>' +
+      (f.closed_pnl ? '<span class="' + pnlClass(f.closed_pnl) + '" style="font-weight:700">' + (f.closed_pnl >= 0 ? '+' : '') + fmtUsd(f.closed_pnl) + '</span>' : '') + '</div>';
   }).join('') : '<div style="color:var(--text-dim);font-size:13px">暂无成交记录</div>';
 }
 
