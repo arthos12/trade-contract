@@ -214,16 +214,21 @@ bark_notify(){ # $1=消息；返回非零=发送失败
   set -a; . /opt/bitdge/bitdge.env; set +a
   python3 - "$1" <<'PY'
 import os, sys, urllib.parse, urllib.request
-key = (os.environ.get("BARK_KEY") or "").strip()
-if not key:
+# BARK_KEY 支持逗号分隔多 key（2026-12-25 起双 key 并行）：逐个推送，任一失败即返回非零
+keys = [k.strip() for k in (os.environ.get("BARK_KEY") or "").split(",") if k.strip()]
+if not keys:
     sys.exit(2)
 server = (os.environ.get("BARK_SERVER") or "https://api.day.app").rstrip("/")
-url = (f"{server}/{key}/{urllib.parse.quote('Bitdge巡检')}/{urllib.parse.quote(sys.argv[1])}"
-       f"?group=Bitdge&sound=alarm&level=timeSensitive")
-try:
-    urllib.request.urlopen(url, timeout=15)
-except Exception as e:
-    print(f"bark send failed: {e}", file=sys.stderr)
+fails = []
+for key in keys:
+    url = (f"{server}/{key}/{urllib.parse.quote('Bitdge巡检')}/{urllib.parse.quote(sys.argv[1])}"
+           f"?group=Bitdge&sound=alarm&level=timeSensitive")
+    try:
+        urllib.request.urlopen(url, timeout=15)
+    except Exception as e:
+        fails.append(f"{key[:4]}…: {e}")
+if fails:
+    print(f"bark send failed: {' | '.join(fails)}", file=sys.stderr)
     sys.exit(1)
 PY
 }

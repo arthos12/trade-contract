@@ -39,8 +39,9 @@ class Pusher:
     # ---------------------------------------------------------------- Bark
 
     def _bark(self, title, body, link=""):
-        key = (self.cfg.get("bark_key") or "").strip()
-        if not key:
+        # bark_key 支持逗号分隔多 key（2026-12-25 用户定"老的也要继续使用"）：逐个推送，全部成功才算成功
+        keys = [k.strip() for k in str(self.cfg.get("bark_key") or "").split(",") if k.strip()]
+        if not keys:
             return False, "未配置 bark_key"
         server = (self.cfg.get("bark_server") or "https://api.day.app").rstrip("/")
         q = urllib.parse.quote
@@ -49,18 +50,25 @@ class Pusher:
                   "level": "timeSensitive"}
         if link:
             params["url"] = link
-        path = f"/{key}/{q(title)}/{q(body)}?{urllib.parse.urlencode(params)}"
-        err = ""
-        for base in (server, server.replace("https://", "http://")):
-            try:
-                req = urllib.request.Request(base + path, headers={"User-Agent": UA})
-                resp = _opener(self.cfg.get("proxy")).open(req, timeout=15).read().decode("utf-8", "ignore")
-                if '"code":200' in resp or '"code": 200' in resp:
-                    return True, ""
-                err = resp[:120]
-            except Exception as e:
-                err = f"{type(e).__name__}: {e}"
-        return False, err
+        qs = "?" + urllib.parse.urlencode(params)
+        errs = []
+        for key in keys:
+            path = f"/{key}/{q(title)}/{q(body)}{qs}"
+            err = ""
+            ok = False
+            for base in (server, server.replace("https://", "http://")):
+                try:
+                    req = urllib.request.Request(base + path, headers={"User-Agent": UA})
+                    resp = _opener(self.cfg.get("proxy")).open(req, timeout=15).read().decode("utf-8", "ignore")
+                    if '"code":200' in resp or '"code": 200' in resp:
+                        ok = True
+                        break
+                    err = resp[:120]
+                except Exception as e:
+                    err = f"{type(e).__name__}: {e}"
+            if not ok:
+                errs.append(f"{key[:4]}…:{err}")
+        return (not errs), "; ".join(errs)
 
     # ---------------------------------------------------------------- Telegram
 
