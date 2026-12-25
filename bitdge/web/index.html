@@ -1253,7 +1253,7 @@ async function renderPerp(){
   var fillRows = fills.map(function(f){
     var dc = dirCn(f.dir, f.side);
     var big = (f.notional || 0) >= 100000;
-    return '<tr><td style="text-align:left" class="mono">' + fmtTime({ ts: (f.time || 0) / 1000 }) + '</td>' +
+    return '<tr><td style="text-align:left" class="mono">' + fmtCN((f.time || 0) / 1000) + '</td>' +
       '<td style="text-align:left;font-weight:700">' + esc(f.symbol || '') + '</td>' +
       '<td style="text-align:left"><span class="dir ' + dc[1] + '">' + (dc[1] === 'long' ? '多' : '空') + '</span><span class="act">' + dc[0] + '</span>' +
       (big ? ' <span class="badge-fire">🔥大额</span>' : '') + '</td>' +
