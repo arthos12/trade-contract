@@ -214,6 +214,9 @@ def _card(ev):
         card["card"] = "alert"
         card.update({k: d.get(k) for k in ("category", "level", "trader", "kol",
                                            "symbol", "coin", "dist", "pnl")})
+        # big_open 告警的币种在 data.ref（持仓快照）里，顶层 symbol 可能为空
+        if not card.get("symbol"):
+            card["symbol"] = (d.get("ref") or {}).get("symbol") or ""
     return card
 
 
@@ -224,49 +227,82 @@ def health():
     return {"ok": True, "ts": time.time(), "version": "1.0.0"}
 
 
+_MERGE_WINDOW = 1800   # 同交易员+同币种同方向连续成交/加仓的展示合并窗口（秒，30 分钟一波）
+
+
 def _merge_fills(cards):
-    """成交卡展示层合并：同交易员+同币种+同开/平+60秒内 → 一张摘要卡（防批量成交刷屏）。
-    仅影响动态流展示；DB 与 /api/perp 交易明细保留逐笔。direction 取 dir 的 Open/Close。"""
+    """成交/仓位变动卡展示层合并（防刷屏，DB 与 /api/perp 交易明细保留逐笔）。
+
+    合并键：fill=交易员+币种+开/平；add/reduce=交易员+币种+动作；big_open 告警=交易员+币种。
+    龙王式高频加仓约 80 秒一波、每波拆几十笔同秒成交（2026-12-25 动态流 100 卡 69 张龙王）：
+    同 key 在 600 秒窗口内一律并入同一张摘要卡（不要求相邻，中间夹推文/别的卡也不断链），
+    卡片时间/持仓状态取窗口内最新一笔，DB 逐笔不变。direction 取 dir 的 Open/Close。
+    """
     out = []
+    groups = {}   # key -> 进行中的摘要卡（窗口以组内最新一笔时间计）
     for c in cards:
-        if c.get("kind") != "fill" or not c.get("trader"):
+        k = c.get("kind")
+        if not c.get("trader") or (k != "fill" and k not in ("add", "reduce")
+                                   and not (k == "alert" and c.get("category") == "big_open")):
             out.append(c)
             continue
-        act = "close" if "Close" in (c.get("dir") or "") else "open"
-        key = (c.get("trader"), c.get("symbol"), act)
-        if out and out[-1].get("_mkey") == key and abs(float(c.get("ts") or 0) - float(out[-1].get("ts") or 0)) <= 60:
-            g = out[-1]
-            g["_n"] = g.get("_n", 1) + 1
-            g["_sz"] = g.get("_sz", 0.0) + float(c.get("sz") or 0)
-            g["_pnl"] = g.get("_pnl", 0.0) + float(c.get("closed_pnl") or 0)
-            g["_pxvol"] = g.get("_pxvol", 0.0) + float(c.get("px") or 0) * float(c.get("sz") or 0)
-            g["ts"] = max(float(g.get("ts") or 0), float(c.get("ts") or 0))
-            g["id"] = max(int(g.get("id") or 0), int(c.get("id") or 0))
+        if k == "alert":
+            key = (c.get("trader"), c.get("symbol"), "big_open")
+        elif k == "fill":
+            key = (c.get("trader"), c.get("symbol"),
+                   "close" if "Close" in (c.get("dir") or "") else "open")
+        else:
+            key = (c.get("trader"), c.get("symbol"), k)
+        g = groups.get(key)
+        if g is not None and abs(float(c.get("ts") or 0) - float(g.get("ts") or 0)) > _MERGE_WINDOW:
+            g = None                      # 窗口过期：另起新组
+        if g is None:
+            c["_mkey"] = key
+            c["_n"] = 1
+            out.append(c)
+            groups[key] = c
             continue
-        c["_mkey"] = key
-        c["_n"] = 1
-        out.append(c)
+        g["_n"] = g.get("_n", 1) + 1
+        g["_sz"] = g.get("_sz", 0.0) + float(c.get("sz") or 0)
+        g["_pnl"] = g.get("_pnl", 0.0) + float(c.get("closed_pnl") or 0)
+        g["_pxvol"] = g.get("_pxvol", 0.0) + float(c.get("px") or 0) * float(c.get("sz") or 0)
+        g["ts"] = max(float(g.get("ts") or 0), float(c.get("ts") or 0))
+        g["id"] = max(int(g.get("id") or 0), int(c.get("id") or 0))
+        g["body"] = c.get("body") or g.get("body")   # 仓位/告警类合并展示最新状态
+        if k in ("add", "reduce"):   # 仓位卡渲染读顶层字段，同步成最新一笔的持仓状态
+            for f in ("entry", "mark", "liq_px", "position_value", "lever", "margin", "upl", "roe"):
+                g[f] = c.get(f)
     for g in out:
         n = g.pop("_n", 1)
         g.pop("_mkey", None)
         if n <= 1:
             continue
-        sz = g.pop("_sz", 0.0)
-        pnl = g.pop("_pnl", 0.0)
-        pxvol = g.pop("_pxvol", 0.0)
-        px_avg = pxvol / sz if sz else 0.0
-        act_cn = "平仓" if "Close" in (g.get("dir") or "") else "开仓"
         g["merged"] = n
-        g["title"] = f"【{g.get('trader')}】{act_cn} {g.get('symbol')} ×{n}"
-        parts = [f"{sz:.4g} 个 @ 均价 {px_avg:,.0f}"]
-        if abs(pnl) > 1e-9:
-            parts.append(("合计已实现 " + ("+" if pnl > 0 else "−") + f"${abs(pnl):,.0f}"))
-        g["body"] = "｜".join(parts)
-        # 回填聚合值到卡片顶层（渲染器读顶层）
-        g["sz"], g["px"] = sz, px_avg
-        g["notional"] = pxvol
-        g["closed_pnl"] = pnl
         g["time"] = _iso_cn(g.get("ts"))
+        k = g.get("kind")
+        if k == "fill":
+            sz = g.pop("_sz", 0.0)
+            pnl = g.pop("_pnl", 0.0)
+            pxvol = g.pop("_pxvol", 0.0)
+            px_avg = pxvol / sz if sz else 0.0
+            act_cn = "平仓" if "Close" in (g.get("dir") or "") else "开仓"
+            g["title"] = f"【{g.get('trader')}】{act_cn} {g.get('symbol')} ×{n}"
+            parts = [f"{sz:.4g} 个 @ 均价 {px_avg:,.0f}"]
+            if abs(pnl) > 1e-9:
+                parts.append(("合计已实现 " + ("+" if pnl > 0 else "−") + f"${abs(pnl):,.0f}"))
+            g["body"] = "｜".join(parts)
+            # 回填聚合值到卡片顶层（渲染器读顶层）
+            g["sz"], g["px"] = sz, px_avg
+            g["notional"] = pxvol
+            g["closed_pnl"] = pnl
+        else:
+            g.pop("_sz", None); g.pop("_pnl", None); g.pop("_pxvol", None)
+            if k == "alert":
+                g["title"] = f"【{g.get('trader')}】大额{'开仓' if '开仓' in (g.get('title') or '') else '加仓'} {g.get('symbol')} ×{n}"
+            else:
+                act_cn = "加仓" if k == "add" else "减仓"
+                g["title"] = f"【{g.get('trader')}】{act_cn} {g.get('symbol')} ×{n}"
+            g["body"] = (g.get("body") or "") + f"｜{_MERGE_WINDOW // 60} 分钟内第 {n} 次"
     return out
 
 
