@@ -898,7 +898,7 @@ function renderDetailPanes(){
         var roe = margin ? p.upl / margin * 100 : 0;
         return '<div class="watch-item"><b style="width:52px">' + esc(p.symbol) + '</b>' +
           '<span class="' + (p.side === 'long' ? 'pn-long' : 'pn-short') + '" style="width:34px">' + (p.side === 'long' ? '多' : '空') + '</span>' +
-          '<span class="n">' + esc(String(p.lever || '—')) + 'x · ' + fmtUsd(p.position_value) + '</span>' +
+          '<span class="n">' + esc(String(p.lever || '—')) + 'x · $' + fmtUsd(p.position_value) + '</span>' +
           '<span class="' + pnlClass(roe) + '" style="font-weight:800">' + (roe >= 0 ? '+' : '') + roe.toFixed(1) + '%</span></div>';
       }).join('')
     : '<div style="color:var(--text-dim);font-size:13px">当前无持仓</div>';
@@ -907,8 +907,8 @@ function renderDetailPanes(){
   $('dc-fills-body').innerHTML = fills.length ? fills.map(function(f){
     return '<div class="watch-item"><span class="tm2" style="width:108px;font-size:11.5px;color:var(--text-dim)">' + fmtCN(f.ts) + '</span>' +
       '<b style="width:46px">' + esc(f.symbol || '') + '</b>' +
-      '<span class="n">' + esc(f.side === 'buy' ? '买入' : '卖出') + ' ' + fmtUsd(f.position_value || 0) + '</span>' +
-      (f.closed_pnl ? '<span class="' + pnlClass(f.closed_pnl) + '" style="font-weight:700">' + (f.closed_pnl >= 0 ? '+' : '') + fmtUsd(f.closed_pnl) + '</span>' : '') + '</div>';
+      '<span class="n">' + esc(f.side === 'buy' ? '买入' : '卖出') + (f.notional ? ' $' + fmtUsd(f.notional) : ' —') + '</span>' +
+      (f.closed_pnl ? '<span class="' + pnlClass(f.closed_pnl) + '" style="font-weight:700">' + (f.closed_pnl >= 0 ? '+' : '−') + '$' + fmtUsd(Math.abs(f.closed_pnl)) + '</span>' : '') + '</div>';
   }).join('') : '<div style="color:var(--text-dim);font-size:13px">暂无成交记录</div>';
 }
 
